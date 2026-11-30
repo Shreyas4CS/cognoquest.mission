@@ -1721,7 +1721,7 @@ const View = {
     this.cur = v;
     for (const [k, id] of [['home', '#vHome'], ['cam', '#vCam'], ['app', '#vApp'], ['admin', '#vAdmin']]) $(id).hidden = k !== v;
     document.body.style.overflow = v === 'cam' ? 'hidden' : '';
-    if (v === 'app'){ AI.init(); if (!Link.peer) Link.start(); Page.set(Page.cur, true); if (Source.kind === 'none' && Source.want === 'laptop' && LS.get('autoCam', false)) Source.laptop(); }
+    if (v === 'app'){ AI.init(); if (!Link.peer) Link.start(); Page.set(Page.cur, true); }
     if (v === 'admin') Admin.enter();
     if (v !== 'cam' && Cam.joined) Cam.leave();
     if (v !== 'app'){ Drive.stopAll(); if (Source.local){ Source.stopLocal(); if (Source.kind === 'laptop') Source.show('none'); } }
@@ -1895,7 +1895,7 @@ $('#eraseBtn').onclick = async () => {
 };
 // stage
 $('#srcSeg').addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (!b) return; b.dataset.src === 'laptop' ? Source.laptop() : Source.phone(); });
-$('#emLaptop').onclick = () => { LS.set('autoCam', true); Source.laptop(); };
+$('#emLaptop').onclick = () => Source.laptop();
 $('#emRobot').onclick = () => Source.phone();
 $$('[data-v]').forEach(b => b.onclick = () => {
   const v = b.dataset.v;
