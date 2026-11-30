@@ -872,3 +872,105 @@ details.more[open]>summary .i{transform:rotate(180deg)}
 .sline2{position:absolute;left:8%;right:8%;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#FF8A3D,transparent);animation:beam 1.6s ease-in-out infinite alternate}
 #vCam .join details summary{cursor:pointer;color:var(--muted);font-size:.85rem;font-weight:700;list-style:none;display:flex;align-items:center;justify-content:center;gap:.3rem}
 .cpw-b p b{display:inline;font-size:inherit;font-family:inherit;margin:0;color:var(--ink)}
+
+/* =====================================================================
+   RESPONSIVE v2 · touch, tablets, phones, landscape phones
+   ===================================================================== */
+/* touch devices: no sticky hover lifts, no grey tap flash, no double-tap zoom on controls */
+button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.capbtn,.key{touch-action:none}
+@media (hover:none){
+  .ibtn:hover,.obj:hover,.nextcta:hover,.hchip:hover{transform:none;box-shadow:none}
+  .obj.sel:hover{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 16%,transparent)}
+  .ibtn:active,.btn:active,.obj:active,.nextcta:active,.stp:active{transform:scale(.96)}
+  .gi button{opacity:1}
+}
+.stage:fullscreen{height:100%;max-height:none;border-radius:0;aspect-ratio:auto}
+
+/* tablets in landscape (iPad etc.): keep camera + panel side by side */
+@media (min-width:900px) and (max-width:1180px) and (min-height:561px){
+  .agrid{grid-template-columns:minmax(0,1.15fr) minmax(330px,1fr)}
+  .stagecol{position:sticky;top:calc(var(--hh) + 1.1rem)}
+  .stage{aspect-ratio:auto;height:min(calc((100vw - 3.3rem)*.53*.75),calc(100dvh - var(--hh) - 13rem))}
+}
+
+/* phones (portrait) */
+@media (max-width:760px){
+  html:has(#vApp:not([hidden])){scroll-padding-top:46svh}
+  .ahead{position:relative;padding-top:env(safe-area-inset-top)}
+  .ahead>div{padding-left:max(.8rem,env(safe-area-inset-left));padding-right:max(.8rem,env(safe-area-inset-right))}
+  .agrid{padding:.6rem max(.6rem,env(safe-area-inset-left)) calc(1rem + env(safe-area-inset-bottom));gap:.75rem}
+
+  /* camera stays pinned at the top while you scroll the panel underneath */
+  .stagecol{display:contents}
+  .stage{position:sticky;top:0;z-index:20;aspect-ratio:auto;height:min(75vw,44svh);min-height:200px;border-radius:0 0 20px 20px;margin:-.6rem calc(-1 * max(.6rem,env(safe-area-inset-left))) 0;box-shadow:0 12px 28px -14px rgba(13,19,38,.55)}
+  .st-tl{max-width:calc(100% - 110px)}
+  .st-tl .pill:not(:first-child){display:none}
+  .hud{top:38px;max-width:92%;flex-wrap:wrap;justify-content:center}
+
+  /* toolbar: even grid of large touch targets */
+  .toolbar{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.35rem;margin-top:0;padding:.45rem}
+  .toolbar .seg{grid-column:1/-1}
+  .toolbar .ibtn{width:100%;height:42px;border-radius:12px}
+  .toolbar .zone{grid-column:1/-1;order:0;padding:.15rem .25rem}
+  .toolbar .zone input{flex:1}
+
+  /* panels */
+  .phead h1{font-size:1.5rem}
+  .phead .tag{margin-left:auto}
+  .addrow .inp{min-width:0}
+  .olist{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .obj{padding:.55rem;min-height:56px}
+
+  /* shutter card: big shutter left, count right, clear button tucked under */
+  .capzone{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.4rem .9rem}
+  .capzone>.btn{grid-column:2;justify-self:start;padding:.35rem .7rem;font-size:.78rem}
+  .capbtn{width:78px;height:78px;grid-row:span 2}
+  .capbtn::after{width:54px;height:54px}
+  .capinfo b{font-size:1.7rem}
+
+  /* gallery: two-row horizontal swipe strip instead of a tall scroll box */
+  .gallery{grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(2,64px);grid-auto-columns:64px;max-height:none;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:1rem}
+  .gallery .gi{scroll-snap-align:start}
+  .gallery:has(.gempty){display:block}
+
+  .strip{scroll-snap-type:x proximity}.shot{scroll-snap-align:start}
+
+  /* toasts: centred above the thumb zone */
+  .toasts{left:.75rem;right:.75rem;bottom:calc(.75rem + env(safe-area-inset-bottom));align-items:stretch}
+  .toast{max-width:none}
+
+  /* modals become bottom sheets */
+  .modal{padding:0;align-items:end}
+  .modal .box,.modal .box.wide{width:100%;max-height:88dvh;border-radius:24px 24px 0 0;padding:1.15rem 1.15rem calc(1.15rem + env(safe-area-inset-bottom))}
+
+  .cam-top{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+}
+@media (max-width:420px){
+  .toolbar{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .olist{grid-template-columns:1fr 1fr}
+  .dsrow{grid-template-columns:1fr 1fr 1fr}
+  .stat b{font-size:1.15rem}
+  .pipe{gap:.35rem}
+  .hright .ibtn{width:34px;height:34px}
+}
+
+/* phones in landscape: camera left (fills the height), panel right, each scrolls on its own */
+@media (orientation:landscape) and (max-height:560px) and (max-width:1180px){
+  :root{--hh:54px}
+  .ahead{position:sticky;height:var(--hh);padding-top:0}
+  .ahead>div{flex-wrap:nowrap;height:100%;padding:0 max(.8rem,env(safe-area-inset-right)) 0 max(.8rem,env(safe-area-inset-left))}
+  .ahead .logo{height:28px}
+  .stepper{order:0;width:auto;margin:0 auto;padding:3px}
+  .stp{flex:none;padding:.3rem .55rem .3rem .3rem}
+  .stp small{display:none}
+  .stp .sn{width:24px;height:24px;font-size:.8rem}
+  .hchip span{display:none}
+  #vApp .agrid{grid-template-columns:minmax(0,1.2fr) minmax(280px,1fr);height:calc(100dvh - var(--hh));grid-template-rows:minmax(0,1fr);align-items:stretch;padding:.5rem max(.6rem,env(safe-area-inset-right)) 0 max(.6rem,env(safe-area-inset-left));gap:.7rem}
+  #vApp .stagecol{display:block;position:relative;top:0;min-height:0;overflow-y:auto;padding-bottom:.6rem;scrollbar-width:none}
+  #vApp .stage{position:relative;height:calc(100dvh - var(--hh) - 1rem);min-height:0;aspect-ratio:auto;margin:0;border-radius:16px}
+  #vApp .side{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(.8rem + env(safe-area-inset-bottom))}
+  .toolbar{display:flex;margin-top:.5rem}
+  .toolbar .ibtn{width:38px;height:38px}
+  .modal .box{max-height:94dvh}
+}
