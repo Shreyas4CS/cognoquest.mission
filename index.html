@@ -307,6 +307,7 @@
         <button class="ibtn zoomb" data-v="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" id="zoomTxt">1x</b></button>
         <button class="ibtn" data-v="focus" title="Auto focus · click to lock. Click the video to focus on a spot"><svg class="i"><use href="#i-focus"/></svg></button>
         <span class="sep"></span>
+        <label class="zone scanl" title="Where the AI looks for signs and objects">Look at<select class="inp" id="scanSel"><option value="wide">Left + centre + right</option><option value="left">Left side</option><option value="center">Centre only</option><option value="right">Right side</option></select></label>
         <label class="zone" title="Size of the box the AI looks at">AI box <input type="range" id="zone" min="40" max="100" step="5"><output id="zoneOut" class="mono">70%</output></label>
         <button class="ibtn" data-v="full" title="Full screen"><svg class="i"><use href="#i-full"/></svg></button>
       </div>
@@ -637,7 +638,7 @@ function classifyWith(M, e, strict=1){
 /* =====================================================================
    BRAIN · the trained model (Step 2)
    ===================================================================== */
-const S = Object.assign({team:'', blePrefix:'Cogno', strict:1, zone:70, trim:0, turn:70, speed:50, rot:false, mirror:false, flip:false, assist:true, practice:false}, LS.get('settings', {}));
+const S = Object.assign({team:'', blePrefix:'Cogno', strict:1, zone:70, trim:0, turn:70, speed:50, rot:false, mirror:false, flip:false, assist:true, practice:false, scan:'wide'}, LS.get('settings', {}));
 const saveS = () => LS.set('settings', S);
 const Brain = {
   model:null, running:false, sent:null,
@@ -853,6 +854,19 @@ function grab(){
   return proc;
 }
 const zoneBox = (W, H) => { const s = Math.min(W, H)*S.zone/100; return {x:(W - s)/2, y:(H - s)/2, s}; };
+/* where the AI looks: one square, or left + centre + right so signs at the side of the road are seen too */
+function scanBoxes(W, H){
+  const c = zoneBox(W, H), m = Math.round(W*.02), L = {x:m, y:c.y, s:c.s}, Rt = {x:W - c.s - m, y:c.y, s:c.s};
+  const mode = S.scan || 'wide';
+  if (mode === 'left') return [L]; if (mode === 'right') return [Rt]; if (mode === 'center' || W - c.s < c.s*.25) return [c];
+  return [L, c, Rt];
+}
+/* run the AI on each box and keep the most confident sign (falls back to the centre box) */
+function classifyBoxes(classify, f, boxes){
+  let best = null, base = null;
+  for (const b of boxes){ const r = classify(AI.embed(f, b)); if (!r) continue; if (b === boxes[Math.floor(boxes.length/2)]) base = {r, b}; if (r.c && (!best || r.conf > best.r.conf)) best = {r, b}; }
+  return best || base || {r:null, b:boxes[Math.floor(boxes.length/2)]};
+}
 
 /* =====================================================================
    WI-FI LINK (laptop side) · WebRTC via PeerJS
@@ -1119,7 +1133,7 @@ const Cam = {
       const v = $('#camLocal');
       if (v.videoWidth){
         const k = 360/Math.max(v.videoWidth, v.videoHeight); cv.width = Math.round(v.videoWidth*k); cv.height = Math.round(v.videoHeight*k); x.drawImage(v, 0, 0, cv.width, cv.height);
-        const r = classifyWith(this.model, AI.embed(cv, zoneBox(cv.width, cv.height)), 1);
+        const r = classifyBoxes(e => classifyWith(this.model, e, 1), cv, scanBoxes(cv.width, cv.height)).r;
         $('#camDetDot').style.background = r?.c ? r.c.color : 'var(--faint)'; $('#camDetName').textContent = r?.c ? r.c.name : 'Looking…'; $('#camDetPct').textContent = r?.c ? Math.round(r.conf*100) + '%' : '';
       }
       await sleep(300);
@@ -1570,7 +1584,7 @@ const Engine = {
       if (q?.data){ this.qr = {loc:q.location, t:performance.now()}; const now = Date.now(); if (q.data !== this.lastQR || now - this.lastQRT > 4000){ this.lastQR = q.data; this.lastQRT = now; Mission.onQR(q.data); } }
     }
     if (AI.ready && Brain.model && Page.cur !== 'collect'){
-      const r = Brain.classify(AI.embed(f, zoneBox(W, H))); this.res = r;
+      const hit = classifyBoxes(e => Brain.classify(e), f, scanBoxes(W, H)), r = hit.r; this.res = r; this.box = hit.b;
       if (r?.c){ this.unk = 0; this.cand = this.cand.id === r.c.id ? {id:r.c.id, n:this.cand.n + 1} : {id:r.c.id, n:1}; if (this.cand.n >= 3) this.cur = r.c; }
       else { this.cand = {id:null, n:0}; if (++this.unk >= 2) this.cur = null; }
       if (this.cur && Mission.state === 'run' && Mission.m?.cap === 'auto') Mission.autoCapture();
@@ -2050,12 +2064,14 @@ function frame(){
   if (ov.width !== Math.round(W*dpr) || ov.height !== Math.round(H*dpr)){ ov.width = Math.round(W*dpr); ov.height = Math.round(H*dpr); }
   const x = ov.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
   if (Source.kind === 'none' || !proc.width) return;
-  const rc = contentRect(W, H, proc.width, proc.height), k = rc.w/proc.width, b = zoneBox(proc.width, proc.height);
+  const rc = contentRect(W, H, proc.width, proc.height), k = rc.w/proc.width, boxes = Page.cur === 'collect' ? [zoneBox(proc.width, proc.height)] : scanBoxes(proc.width, proc.height);
+  const b = boxes.length > 1 ? (boxes.find(o => o.x === Engine.box?.x && Engine.cur) || boxes[1]) : boxes[0];
   const mx = px => S.mirror ? rc.x + rc.w - px*k : rc.x + px*k;
   const col = Page.cur === 'collect' ? (Shoot.on ? '#F0434F' : Data.byId(selId)?.color || '#fff') : Engine.cur ? Engine.cur.color : 'rgba(255,255,255,.85)';
   const solid = Shoot.on || (Page.cur !== 'collect' && !!Engine.cur);
-  x.fillStyle = 'rgba(13,19,38,.32)'; x.beginPath(); x.rect(rc.x, rc.y, rc.w, rc.h);
-  const bx = Math.min(mx(b.x), mx(b.x + b.s)), by = rc.y + b.y*k, bs = b.s*k; x.rect(bx + bs, by, -bs, bs); x.fill('evenodd');
+  const bx = Math.min(mx(b.x), mx(b.x + b.s)), by = rc.y + b.y*k, bs = b.s*k;
+  if (boxes.length === 1){ x.fillStyle = 'rgba(13,19,38,.32)'; x.beginPath(); x.rect(rc.x, rc.y, rc.w, rc.h); x.rect(bx + bs, by, -bs, bs); x.fill('evenodd'); }
+  else for (const o of boxes){ if (o === b && solid) continue; const ox = Math.min(mx(o.x), mx(o.x + o.s)); x.setLineDash([8, 10]); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.45)'; rr(x, ox, rc.y + o.y*k, o.s*k, o.s*k, 18); x.stroke(); x.setLineDash([]); }
   dash = (dash + .6) % 28;
   x.setLineDash(solid ? [] : [14, 10]); x.lineDashOffset = -dash; x.lineWidth = solid ? 4 : 2.5; x.strokeStyle = col; rr(x, bx, by, bs, bs, 18); x.stroke(); x.setLineDash([]);
   x.lineWidth = 5; x.lineCap = 'round'; const L = Math.min(34, bs*.18);
@@ -2314,6 +2330,8 @@ $('#stage').addEventListener('click', e => {
   ring.style.left = (e.clientX - sr.left) + 'px'; ring.style.top = (e.clientY - sr.top) + 'px'; $('#stage').appendChild(ring); setTimeout(() => ring.remove(), 900);
   Source.focusStep({x, y});
 });
+$('#scanSel').value = S.scan || 'wide';
+$('#scanSel').addEventListener('change', e => { S.scan = e.target.value; saveS(); Engine.reset(); toast({wide:'AI looks left, centre and right', left:'AI looks at the left side', center:'AI looks at the centre', right:'AI looks at the right side'}[S.scan]); });
 $('#zone').value = S.zone; setRange($('#zone')); $('#zoneOut').textContent = S.zone + '%';
 $('#zone').addEventListener('input', e => { S.zone = +e.target.value; setRange(e.target); $('#zoneOut').textContent = S.zone + '%'; saveS(); });
 // collect
