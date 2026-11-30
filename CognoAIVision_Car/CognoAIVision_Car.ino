@@ -78,7 +78,7 @@
 //   A turns right / D turns left -> SWAP_SIDES true
 #define INVERT_LEFT  false
 #define INVERT_RIGHT false
-#define SWAP_SIDES   false
+#define SWAP_SIDES   true 
 
 // ---------- BLE ----------
 BLEServer*         pServer = nullptr;

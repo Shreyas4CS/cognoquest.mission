@@ -280,6 +280,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
 input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--brand)}
 
 .side{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.side>*{flex-shrink:0}
 /* desktop: the camera column stays put, only the right-hand panel scrolls */
 @media (min-width:1181px){
   #vApp .agrid{height:calc(100vh - var(--hh));height:calc(100dvh - var(--hh));grid-template-rows:minmax(0,1fr);align-items:stretch;padding-bottom:0}

@@ -1224,11 +1224,10 @@ const Shoot = {
     cv.getContext('2d').drawImage(f, b.x, b.y, b.s, b.s, 0, 0, 224, 224);
     const url = cv.toDataURL('image/jpeg', .85), e = AI.ready ? AI.embed(cv, {x:0, y:0, s:224}) : null;
     const r = await Data.addImage(c.id, url, e); this.n++;
-    flashStage(); addGalleryItem(r, true); renderSelCount();
+    addGalleryItem(r, true); renderSelCount();
   },
   stop(){
     if (!this.on) return; this.on = false; clearInterval(this.t); this.btn?.classList.remove('on');
-    const c = Data.byId(selId); if (c && this.n) toast(`${c.name}: +${this.n} photo${this.n > 1 ? 's' : ''}`, 'ok');
     renderObjects(); renderStepper(); renderMode();
   }
 };
