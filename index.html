@@ -83,6 +83,8 @@
   <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
   <symbol id="i-sign" viewBox="0 0 24 24"><path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17h.01"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-speak" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
   <symbol id="i-arrowup" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
   <symbol id="i-arrowdown" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
@@ -307,7 +309,7 @@
         <button class="ibtn zoomb" data-v="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" id="zoomTxt">1x</b></button>
         <button class="ibtn" data-v="focus" title="Auto focus · click to lock. Click the video to focus on a spot"><svg class="i"><use href="#i-focus"/></svg></button>
         <span class="sep"></span>
-        <label class="zone scanl" title="Where the AI looks for signs and objects">Look at<select class="inp" id="scanSel"><option value="wide">Left + centre + right</option><option value="left">Left side</option><option value="center">Centre only</option><option value="right">Right side</option></select></label>
+        <span class="zone scanl" title="The AI always looks at the left, centre and right of the picture">Look at<span class="lockv"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Left + centre + right</span></span>
         <label class="zone" title="Size of the box the AI looks at">AI box <input type="range" id="zone" min="40" max="100" step="5"><output id="zoneOut" class="mono">70%</output></label>
         <button class="ibtn" data-v="full" title="Full screen"><svg class="i"><use href="#i-full"/></svg></button>
       </div>
@@ -332,7 +334,7 @@
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-plus"/></svg>Add a condition</h2></div><div class="pb" id="rForm"></div></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-rules"/></svg>Your conditions</h2><div class="r"><span class="tag" id="rCount">0 on</span></div></div><div class="pb"><div class="rlist" id="rList"></div></div></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-eye"/></svg>Live check</h2></div><div class="pb" id="rLive"></div></div>
-      <div class="panel"><div class="pb hint" style="padding-top:1rem;line-height:1.6"><b>How it works on the track:</b> conditions switch on when the mission starts. An <b>auto zone</b> switches off the keyboard and the robot drives itself straight with its gyro until it sees the zone-end board. A <b>stop</b> holds the robot. Press <kbd>O</kbd> to take over in an emergency (−5).</div></div>
+      <div class="panel"><div class="pb hint" style="padding-top:1rem;line-height:1.6"><b>How it works on the track:</b> conditions switch on when the mission starts. An <b>auto zone</b> switches off the keyboard and the robot drives itself until it sees the zone-end board. <b>Moves</b> (turns, forward, reverse, custom moves) run for the seconds you set: test them in the test zone and tune the time. A <b>stop</b> holds the robot. Press <kbd>O</kbd> to take over in an emergency (−5).</div></div>
       <button class="nextcta" id="toTrain2"></button>
     </aside>
 
@@ -367,16 +369,15 @@
         <div class="ph"><h2><svg class="i"><use href="#i-key"/></svg>Drive</h2><div class="r"><span class="dirpill" id="dirPill"><svg class="i"><use href="#i-stop"/></svg>STOPPED</span></div></div>
         <div class="pb">
           <div class="drive">
-            <div class="kb" id="kbd"><div class="key turnk" data-k="q" title="Exact turn left 90°">Q<small>90°</small></div><div class="key" data-k="f">W</div><div class="key turnk" data-k="e" title="Exact turn right 90°">E<small>90°</small></div><div class="key" data-k="l">A</div><div class="key" data-k="b">S</div><div class="key" data-k="r">D</div><div class="key space" data-k="stop">SPACE · STOP</div></div>
+            <div class="kb" id="kbd"><div class="key turnk" data-k="q" title="Timed turn left (set the time in Tuning)">Q<small>turn</small></div><div class="key" data-k="f">W</div><div class="key turnk" data-k="e" title="Timed turn right (set the time in Tuning)">E<small>turn</small></div><div class="key" data-k="l">A</div><div class="key" data-k="b">S</div><div class="key" data-k="r">D</div><div class="key space" data-k="stop">SPACE · STOP</div></div>
             <div><div class="gauge"><svg viewBox="0 0 240 150"><path d="M20 130a100 100 0 0 1 200 0" fill="none" stroke="var(--line2)" stroke-width="16" stroke-linecap="round"/><path id="gArc" d="M20 130a100 100 0 0 1 200 0" fill="none" stroke="url(#rg)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="transition:stroke-dashoffset .25s"/><text class="gv" x="120" y="118" text-anchor="middle" id="gVal">0</text><text class="gu" x="120" y="142" text-anchor="middle" id="gSub">SPEED 50%</text></svg></div>
-              <div class="wbars"><div class="wbar"><span>L</span><span class="t"><i id="wlB"></i></span><output id="wl">0</output></div><div class="wbar"><span>R</span><span class="t"><i id="wrB"></i></span><output id="wr">0</output></div></div><div class="gyro" id="gyroBox"></div></div>
+              <div class="wbars"><div class="wbar"><span>L</span><span class="t"><i id="wlB"></i></span><output id="wl">0</output></div><div class="wbar"><span>R</span><span class="t"><i id="wrB"></i></span><output id="wr">0</output></div></div></div>
           </div>
           <div class="numrow" id="numrow"></div>
-          <p class="hint" style="text-align:center;margin-top:.5rem"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows · <kbd>Q</kbd>/<kbd>E</kbd> exact 90° turn (<kbd>Shift</kbd> 45°) · <kbd>1</kbd>–<kbd>0</kbd> speed · <kbd>C</kbd> capture · <kbd>H</kbd> peek · <kbd>O</kbd> take over</p>
+          <p class="hint" style="text-align:center;margin-top:.5rem"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows · <kbd>Q</kbd>/<kbd>E</kbd> timed turn (<kbd>Shift</kbd> half) · <kbd>1</kbd>–<kbd>0</kbd> speed · <kbd>C</kbd> capture · <kbd>H</kbd> peek · <kbd>O</kbd> take over</p>
           <details class="more"><summary><svg class="i"><use href="#i-chev"/></svg>Tuning</summary>
             <div class="fgrid" style="margin-top:.6rem"><label class="field"><span>Trim (if it drifts) <output id="trimOut" class="mono">0</output></span><input type="range" id="trim" min="-25" max="25" step="1"></label><label class="field"><span>Turn strength <output id="turnOut" class="mono">70%</output></span><input type="range" id="turn" min="30" max="100" step="5"></label></div>
-            <div class="tgrow" style="margin-top:.6rem">Gyro straight assist (keeps W / S straight)<span class="toggle" id="assistT" role="switch"></span></div>
-            <div class="row wrap" style="margin-top:.5rem"><button class="btn btn--sm" id="gyroZero"><svg class="i"><use href="#i-compass"/></svg>Set heading to 0°</button><button class="btn btn--sm" id="gyroCal"><svg class="i"><use href="#i-target"/></svg>Re-calibrate gyro</button></div>
+            <label class="field" style="margin-top:.6rem"><span>Q / E turn time (tune until one press = 90°) <output id="qeOut" class="mono">0.7 s</output></span><input type="range" id="qeSecs" min="0.2" max="2" step="0.05"></label>
             <label class="field" style="margin-top:.6rem">Robot Bluetooth name starts with<input class="inp" id="blePrefix" maxlength="20"></label>
           </details>
         </div>
@@ -638,7 +639,7 @@ function classifyWith(M, e, strict=1){
 /* =====================================================================
    BRAIN · the trained model (Step 2)
    ===================================================================== */
-const S = Object.assign({team:'', blePrefix:'Cogno', strict:1, zone:70, trim:0, turn:70, speed:50, rot:false, mirror:false, flip:false, assist:true, practice:false, scan:'wide'}, LS.get('settings', {}));
+const S = Object.assign({team:'', blePrefix:'Cogno', strict:1, zone:70, trim:0, turn:70, speed:50, rot:false, mirror:false, flip:false, assist:true, practice:false, scan:'wide', qeSecs:.7}, LS.get('settings', {}));
 const saveS = () => LS.set('settings', S);
 const Brain = {
   model:null, running:false, sent:null,
@@ -1205,7 +1206,7 @@ const BLE = {
     this.fw = null; this.fwG = false; this.gyro = false; this.heading = null; this.inbuf = '';
     try { const tx = await svc.getCharacteristic(TXU); if (!tx._cq){ tx._cq = true; tx.addEventListener('characteristicvaluechanged', e => this.onData(e.target.value)); } await tx.startNotifications(); } catch {}
     this.connected = true; this.connecting = false; this.busy = false; this.latest = null; this.q = [];
-    toast('Robot connected over Bluetooth', 'ok'); renderBle(); this.send('S'); this.send('H'); this.send(`K,${S.assist ? 1 : 0}`);
+    toast('Robot connected over Bluetooth', 'ok'); renderBle(); this.send('S'); this.send('H');
   },
   onDisc(){ const was = this.connected; this.connected = false; this.rx = null; renderBle(); if (was && this.dev){ toast('Robot disconnected. Reconnecting…', 'warn'); this.reconnect(); } },
   async reconnect(){ for (let i = 0; i < 6 && !this.connected && this.dev; i++){ await sleep(1500); try { await this.connect(this.dev); return; } catch { this.connecting = false; renderBle(); } } },
@@ -1218,7 +1219,7 @@ const BLE = {
   },
   onLine(ln){
     const p = ln.split(','), k = p[0];
-    if (k === 'I'){ this.fw = p[1] || '?'; this.fwG = p.length >= 4; this.gyro = p[3] === '1'; renderGyro(); Rules.renderBar(); if (this.fwG && !this.gyro) toast('Robot says: no gyro found. Turns use timing, auto zones drive without heading hold.', 'warn'); }
+    if (k === 'I'){ this.fw = p[1] || '?'; this.fwG = p.length >= 4; this.gyro = p[3] === '1'; renderGyro(); Rules.renderBar(); }
     else if (k === 'Y'){ this.heading = (+p[1] || 0)/10; renderGyro(); }
     else if (k === 'TD') Rules.turnDone(p[1]);
     else if (k === 'B') Rules.bump(+p[1]/10);
@@ -1271,7 +1272,7 @@ const Drive = {
     renderDrive();
   },
   stopAll(){ this.keys.clear(); this.shift = false; this.update(); if (BLE.connected && !Rules.lock()){ BLE.latest = null; BLE.send('S'); } },
-  turn(deg){ if (Rules.lock()){ Rules.blocked(); return; } this.keys.clear(); clearInterval(this.hb); this.hb = 0; Rules.startTurn(deg, null); }
+  turn(dir, k = 1){ if (Rules.lock()){ Rules.blocked(); return; } this.keys.clear(); clearInterval(this.hb); this.hb = 0; const sp = Math.max(40, S.turn); Rules.startMove([{l:dir*sp, r:-dir*sp, ms:S.qeSecs*1000*k}], null, dir < 0 ? 'Q turn left' : 'E turn right'); }
 };
 function renderDrive(){
   $$('#kbd .key[data-k]').forEach(k => k.classList.toggle('on', Drive.keys.has(k.dataset.k)));
@@ -1291,63 +1292,88 @@ function renderDrive(){
 
 /* =====================================================================
    CONDITIONS (Step 2) · "when the AI sees X, the robot does Y"
-   The laptop decides, the robot obeys. Active during the mission
-   (and in practice mode). Zones lock manual driving or cap the speed.
+   The laptop decides, the robot obeys. Moves are timed (no gyro needed),
+   so teams tune seconds and speed themselves.
    ===================================================================== */
+const MOVES = {f:'Forward', b:'Reverse', l:'Spin left', r:'Spin right', s:'Stop'};
 const ACT = {
-  stopw:{t:'Stop while it is seen', s:'Stop until gone', d:'Waits while the sign is in view, e.g. until the red light turns green.', ic:'i-stop', c:'#F0434F'},
-  stop: {t:'Stop for a few seconds', s:'Stop & wait', d:'Stops, waits, then you drive on.', ic:'i-clock', c:'#D93A4A', secs:1},
-  auto: {t:'Auto zone · robot drives', s:'Auto zone', d:'Manual is switched off. The robot drives straight by itself (gyro) at a safe speed until the zone ends.', ic:'i-robot', c:'#7C5CFF', speed:1, zone:1},
-  zone: {t:'Speed zone · you steer', s:'Speed zone', d:'You keep driving, but the speed is capped until the zone ends.', ic:'i-gauge', c:'#1E9BFF', speed:1, zone:1},
-  slow: {t:'Slow down for a few seconds', s:'Slow down', d:'Caps the speed for a few seconds, e.g. at a speed breaker.', ic:'i-slow', c:'#D69A00', speed:1, secs:1},
-  left: {t:'Turn left 90°', s:'Turn left', d:'An exact 90° turn with the gyro.', ic:'i-turnl', c:'#10C08A', turn:-90},
-  right:{t:'Turn right 90°', s:'Turn right', d:'An exact 90° turn with the gyro.', ic:'i-turnr', c:'#10C08A', turn:90},
-  uturn:{t:'U-turn 180°', s:'U-turn', d:'Turns all the way round with the gyro.', ic:'i-uturn', c:'#10C08A', turn:180},
-  end:  {t:'End the zone', s:'End zone', d:'For a "zone end" board. Ends any speed zone or auto zone.', ic:'i-flag', c:'#08946A'}
+  stopw:{g:'Stop', t:'Stop until gone', d:'Waits while the sign is in view, e.g. until the red light turns green.', ic:'i-stop', c:'#F0434F'},
+  stop: {g:'Stop', t:'Stop & wait', d:'Stops for the seconds you set, then you drive on.', ic:'i-clock', c:'#D93A4A', secs:[1, 15, 1]},
+  slow: {g:'Speed', t:'Slow down', d:'Caps the speed for some seconds, e.g. at a speed breaker.', ic:'i-slow', c:'#D69A00', speed:1, secs:[1, 15, 1]},
+  zone: {g:'Speed', t:'Speed zone', d:'You keep driving, but the speed is capped until the zone ends.', ic:'i-gauge', c:'#1E9BFF', speed:1, zone:1},
+  auto: {g:'Speed', t:'Auto zone', d:'Manual is off. The robot drives straight by itself until the zone ends.', ic:'i-robot', c:'#7C5CFF', speed:1, zone:1},
+  end:  {g:'Speed', t:'End zone', d:'For a "zone end" board. Ends any speed zone or auto zone.', ic:'i-flag', c:'#08946A'},
+  left: {g:'Move', t:'Turn left', d:'Spins left for the seconds you set. Find the time that gives 90°.', ic:'i-turnl', c:'#10C08A', speed:1, secs:[.1, 3, .1], move:1},
+  right:{g:'Move', t:'Turn right', d:'Spins right for the seconds you set.', ic:'i-turnr', c:'#10C08A', speed:1, secs:[.1, 3, .1], move:1},
+  uturn:{g:'Move', t:'U-turn', d:'Spins round for the seconds you set.', ic:'i-uturn', c:'#10C08A', speed:1, secs:[.1, 4, .1], move:1},
+  fwd:  {g:'Move', t:'Go forward', d:'Drives forward for the seconds you set, e.g. across a crossing.', ic:'i-arrowup', c:'#0FA37A', speed:1, secs:[.1, 5, .1], move:1},
+  back: {g:'Move', t:'Reverse', d:'Backs up for the seconds you set.', ic:'i-arrowdown', c:'#0FA37A', speed:1, secs:[.1, 5, .1], move:1},
+  seq:  {g:'Move', t:'Custom moves', d:'Your own list of moves, e.g. stop 1 s, spin right 0.7 s, forward 1 s.', ic:'i-list', c:'#0B74CF', move:1},
+  honk: {g:'Signal', t:'Honk', d:'Beeps the horn on the laptop and keeps going.', ic:'i-bell', c:'#E07A1F'},
+  say:  {g:'Signal', t:'Say it', d:'The laptop speaks your sentence out loud.', ic:'i-speak', c:'#E07A1F'},
+  photo:{g:'Signal', t:'Take a photo', d:'Captures a mission photo, like pressing C.', ic:'i-shot', c:'#FF4F87'},
+  count:{g:'Signal', t:'Count it', d:'Counts how many times it is seen and shows the count.', ic:'i-plus', c:'#636D8C'}
 };
-const RULE_DEF = {act:'stopw', secs:3, speed:30, until:'label', endLabel:'', maxSecs:20, min:.7, on:true};
+const ACT_DEF = {stop:{secs:3}, slow:{secs:4, speed:40}, zone:{speed:30}, auto:{speed:30}, left:{secs:.7, speed:60}, right:{secs:.7, speed:60}, uturn:{secs:1.4, speed:60}, fwd:{secs:1, speed:50}, back:{secs:1, speed:50},
+  seq:{steps:[{m:'s', secs:1, speed:50}, {m:'r', secs:.7, speed:60}, {m:'f', secs:1, speed:50}]}, honk:{beeps:2}};
+const RULE_DEF = {act:'stopw', secs:3, speed:30, until:'label', endLabel:'', maxSecs:20, min:.7, delay:0, once:false, beeps:2, text:'', steps:null, on:true};
+const fmtS = v => (Math.round(v*10)/10).toString().replace(/\.0$/, '') + ' s';
 function zoneEndText(r, b){ return r.until === 'label' && r.endLabel ? `until it sees ${b(r.endLabel)} (max ${r.maxSecs} s)` : `for ${r.secs} s`; }
+function stepsText(st){ return (st || []).map(s => s.m === 's' ? `stop ${fmtS(s.secs)}` : `${MOVES[s.m].toLowerCase()} ${fmtS(s.secs)} at ${s.speed}%`).join(' → '); }
 function ruleText(r, html = true){
   const b = s => html ? `<b>${esc(s)}</b>` : s;
-  const what = {stopw:`${b('stop')} until it is gone`, stop:`${b('stop')} for ${r.secs} s`, auto:`${b('robot drives itself')} at ${r.speed}%, manual off, ${zoneEndText(r, b)}`,
-    zone:`${b('speed limit ' + r.speed + '%')} ${zoneEndText(r, b)}`, slow:`${b('slow to ' + r.speed + '%')} for ${r.secs} s`, end:b('end the zone')}[r.act] || b(ACT[r.act].t);
-  return `When the AI sees ${b(r.label || '…')} → ${what}`;
+  const what = {stopw:`${b('stop')} until it is gone`, stop:`${b('stop')} for ${fmtS(r.secs)}`, slow:`${b('slow to ' + r.speed + '%')} for ${fmtS(r.secs)}`,
+    zone:`${b('speed limit ' + r.speed + '%')} ${zoneEndText(r, b)}`, auto:`${b('robot drives itself')} at ${r.speed}%, manual off, ${zoneEndText(r, b)}`, end:b('end the zone'),
+    left:`${b('turn left')} for ${fmtS(r.secs)} at ${r.speed}%`, right:`${b('turn right')} for ${fmtS(r.secs)} at ${r.speed}%`, uturn:`${b('U-turn')} for ${fmtS(r.secs)} at ${r.speed}%`,
+    fwd:`${b('go forward')} for ${fmtS(r.secs)} at ${r.speed}%`, back:`${b('reverse')} for ${fmtS(r.secs)} at ${r.speed}%`, seq:`${b('do')}: ${esc(stepsText(r.steps))}`,
+    honk:`${b('honk')} ${r.beeps} time${r.beeps > 1 ? 's' : ''}`, say:`${b('say')} “${esc(r.text || r.label || '…')}”`, photo:b('take a photo'), count:b('count it')}[r.act];
+  return `When the AI sees ${b(r.label || '…')}${r.delay > 0 ? `, wait ${fmtS(r.delay)}, then` : ' →'} ${what}${r.once ? ' (only once)' : ''}`;
 }
 /* suggested conditions from the label names */
 function suggestFor(name, all){
-  const n = name.toLowerCase();
-  if (/\b(end|ends|over|finish|exit)\b/.test(n)) return {act:'end'};
-  if (/u.?turn/.test(n)) return {act:'uturn'};
-  if (/red|stop/.test(n)) return {act:'stopw'};
-  if (/school|hospital|zone|silen|children|kids|hump|crossing/.test(n)){ const end = all.find(o => o !== name && norm(o).startsWith(norm(name)) && /end|over|exit/i.test(o)); return {act:'auto', speed:30, until:end ? 'label' : 'time', endLabel:end || '', secs:8}; }
-  if (/breaker|bump|slow|speed/.test(n)) return {act:'slow', speed:40, secs:4};
-  if (/left/.test(n)) return {act:'left'};
-  if (/right/.test(n)) return {act:'right'};
+  const n = name.toLowerCase(), D = a => ({act:a, ...JSON.parse(JSON.stringify(ACT_DEF[a] || {}))});
+  if (/\b(end|ends|over|finish|exit)\b/.test(n)) return D('end');
+  if (/u.?turn|closed/.test(n)) return D('uturn');
+  if (/crossing/.test(n)) return D('slow');
+  if (/red|stop|tram/.test(n)) return D('stopw');
+  if (/school|hospital|zone|silen|children|kids/.test(n)){ const end = all.find(o => o !== name && norm(o).startsWith(norm(name)) && /end|over|exit/i.test(o)); return {...D(/hospital/.test(n) ? 'zone' : 'auto'), until:end ? 'label' : 'time', endLabel:end || '', secs:8}; }
+  if (/breaker|bump|hump|slow|roundabout/.test(n)) return D('slow');
+  if (/bus/.test(n)) return D('stop');
+  if (/horn|honk/.test(n)) return D('honk');
+  if (/left/.test(n)) return D('left');
+  if (/right/.test(n)) return D('right');
   return null;
+}
+function moveSteps(r){
+  const t = S.trim/100, sp = r.speed || 50, ms = (r.secs || 1)*1000;
+  const one = (m, s, x) => ({m, ms:x, ...{f:{l:Math.round(s*(1 + t)), r:Math.round(s*(1 - t))}, b:{l:-Math.round(s*(1 + t)), r:-Math.round(s*(1 - t))}, l:{l:-s, r:s}, r:{l:s, r:-s}, s:{l:0, r:0}}[m]});
+  if (r.act === 'seq') return (r.steps || []).map(s => one(s.m, s.speed || 50, (s.secs || 1)*1000));
+  return [one({left:'l', right:'r', uturn:'r', fwd:'f', back:'b'}[r.act], sp, ms)];
 }
 
 const Rules = {
-  list:(LS.get('rules', []) || []).map(r => ({...RULE_DEF, ...r})),
-  form:null, zone:null, act:null, armed:{}, gone:{}, hb:0, stats:null, lastBlock:0,
+  list:(LS.get('rules', []) || []).map(r => ({...RULE_DEF, ...r})).filter(r => ACT[r.act]),
+  form:null, zone:null, act:null, armed:{}, gone:{}, done:{}, pending:[], counts:{}, hb:0, stats:null, lastBlock:0,
   save(){ LS.set('rules', this.list); },
   on(){ return this.list.filter(r => r.on); },
-  active(){ return View.cur === 'app' && Page.cur === 'mission' && this.on().length > 0 && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && S.practice)); },
+  active(){ return View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && S.practice)); },
   inRun(){ return Mission.state === 'run' && !!this.stats; },
   lock(){
-    if (this.act && this.act.kind !== 'slow') return {kind:this.act.kind === 'turn' ? 'turn' : 'stop'};
+    if (this.act && this.act.kind !== 'slow') return {kind:this.act.kind === 'move' ? 'move' : 'stop'};
     if (this.zone?.r.act === 'auto') return {kind:'auto', speed:this.zone.r.speed};
     return null;
   },
   cap(){ let c = 100; if (this.zone?.r.act === 'zone') c = Math.min(c, this.zone.r.speed); if (this.act?.kind === 'slow') c = Math.min(c, this.act.r.speed); return c; },
   startRun(m){
-    this.clear(); this.armed = {}; this.gone = {};
-    this.stats = {log:[], overrides:0, bumps:0, lifts:0, handled:{}};
+    this.clear(); this.armed = {}; this.gone = {}; this.done = {}; this.counts = {};
+    this.stats = {log:[], overrides:0, handled:{}, counts:this.counts};
     const signs = (m.route || []).filter(x => x.sign).map(x => x.name);
     const none = signs.filter(s => !this.on().some(r => norm(r.label) === norm(s) || norm(r.endLabel) === norm(s)));
     if (none.length) setTimeout(() => toast(`No condition for: ${none.join(', ')}. The robot will not react to ${none.length > 1 ? 'them' : 'it'}.`, 'bad'), 1200);
   },
   /* every AI frame (only while active) */
   onFrame(){
+    if (!this.on().length) return;
     const now = performance.now(), cur = Engine.cur, conf = Engine.res?.conf || 0;
     for (const r of this.list){
       const seen = !!cur && norm(cur.name) === norm(r.label);
@@ -1358,94 +1384,102 @@ const Rules = {
     if (!cur) return;
     const z = this.zone?.r;
     if (z && z.until === 'label' && z.endLabel && norm(cur.name) === norm(z.endLabel) && conf >= z.min*.9){ this.handled(cur.name); this.endZone(`${cur.name} seen`); }
-    for (const r of this.on()) if (norm(r.label) === norm(cur.name) && conf >= r.min && this.armed[r.id] !== false) this.fire(r);
+    for (const r of this.on()) if (norm(r.label) === norm(cur.name) && conf >= r.min && this.armed[r.id] !== false && !(r.once && this.done[r.id])) this.fire(r);
   },
   fire(r){
-    const a = r.act, now = performance.now();
-    if (a === 'end'){ this.armed[r.id] = false; if (this.zone){ this.handled(r.label); this.endZone(`${r.label} seen`); } return; }
-    if (ACT[a].zone){
+    this.armed[r.id] = false; this.done[r.id] = true; this.handled(r.label);
+    if (r.delay > 0){ this.pending.push({r, at:performance.now() + r.delay*1000}); this.log(r.label, `Seen · acting in ${fmtS(r.delay)}`); this.renderBar(); return; }
+    this.run(r);
+  },
+  run(r){
+    const a = r.act, now = performance.now(), A = ACT[a];
+    if (a === 'end'){ if (this.zone) this.endZone(`${r.label} seen`); return; }
+    if (A.zone){
       if (this.zone?.r.id === r.id) return;
-      this.armed[r.id] = false; this.handled(r.label);
       this.zone = {r, t0:now, until:now + (r.until === 'label' && r.endLabel ? r.maxSecs : r.secs)*1000};
-      this.note(r, a === 'auto' ? `Auto zone: robot drives at ${r.speed}%, manual off` : `Speed zone: max ${r.speed}%`, a === 'auto' ? 'violet' : 'sky');
+      this.note(r, a === 'auto' ? `Auto zone: robot drives at ${r.speed}%, manual off` : `Speed zone: max ${r.speed}%`, 'ok');
       beep(740, .08); setTimeout(() => beep(990, .1), 120); this.apply(); return;
     }
-    if (this.act && this.act.kind !== 'slow') return;                  // already stopping or turning
-    this.armed[r.id] = false; this.handled(r.label);
-    if (a === 'stop'){ this.act = {r, kind:'stop', t0:now, until:now + r.secs*1000}; this.note(r, `Stop for ${r.secs} s`, 'bad'); beep(330, .2); }
+    if (a === 'honk'){ for (let i = 0; i < r.beeps; i++) setTimeout(() => beep(520, .16), i*260); this.note(r, `Honk ×${r.beeps}`, 'ok'); return; }
+    if (a === 'say'){ try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(r.text || r.label)); } catch {} this.note(r, `Said “${r.text || r.label}”`, 'ok'); return; }
+    if (a === 'photo'){ if (Mission.state === 'run'){ Mission.capture(); this.log(r.label, 'Took a photo'); } else toast(`${r.label} → photo (only during a mission)`, 'warn'); return; }
+    if (a === 'count'){ this.counts[r.label] = (this.counts[r.label] || 0) + 1; this.note(r, `Count: ${this.counts[r.label]}`, 'ok'); this.renderBar(); return; }
+    if (this.act && this.act.kind !== 'slow') return;                  // already stopping or moving
+    if (a === 'stop'){ this.act = {r, kind:'stop', t0:now, until:now + r.secs*1000}; this.note(r, `Stop for ${fmtS(r.secs)}`, 'bad'); beep(330, .2); }
     else if (a === 'stopw'){ this.act = {r, kind:'stopw', t0:now, lastSeen:now, until:now + 30000}; this.note(r, 'Stop until it is gone', 'bad'); beep(330, .2); }
-    else if (a === 'slow'){ this.act = {r, kind:'slow', t0:now, until:now + r.secs*1000}; this.note(r, `Slow to ${r.speed}% for ${r.secs} s`, 'warn'); beep(520, .1); }
-    else { this.note(r, ACT[a].t, 'ok'); this.startTurn(ACT[a].turn, r); return; }
+    else if (a === 'slow'){ this.act = {r, kind:'slow', t0:now, until:now + r.secs*1000}; this.note(r, `Slow to ${r.speed}% for ${fmtS(r.secs)}`, 'warn'); beep(520, .1); }
+    else if (A.move){ this.note(r, a === 'seq' ? 'Custom moves' : A.t, 'ok'); this.startMove(moveSteps(r), r); return; }
     this.apply();
   },
-  /* exact turn: gyro on the robot; old firmware gets a timed spin */
-  startTurn(deg, r){
-    const now = performance.now(); this.act = {r:r || null, kind:'turn', t0:now, until:now + 5000, deg};
-    if (BLE.connected){
-      BLE.latest = null;
-      if (BLE.fwG) BLE.send(`G,${deg},60`);
-      else { this.act.timed = true; this.act.until = now + Math.abs(deg)*5.5; }
-    } else this.act.until = now + 900;
-    this.apply();
+  /* timed moves: each step for its time, then back to manual */
+  startMove(steps, r, name){
+    if (!steps.length) return;
+    const now = performance.now(); this.act = {r:r || null, kind:'move', steps, i:0, stepEnd:now + steps[0].ms, name:name || (r ? r.label : 'Move')};
+    BLE.latest = null; this.apply();
   },
-  turnDone(){ if (this.act?.kind === 'turn' && !this.act.timed) this.endAct(); },
+  turnDone(){},
   /* timers, 10x a second */
   time(){
     const now = performance.now();
-    if (!this.active()){ if (this.zone || this.act) this.clear(true); return; }
+    if (!this.active()){
+      const manual = this.act?.kind === 'move' && !this.act.r && View.cur === 'app' && Page.cur === 'mission';   // Q / E work any time
+      if (!manual){ if (this.zone || this.act || this.pending.length){ this.pending = []; this.clear(true); } return; }
+    }
+    for (const p of this.pending.filter(p => now >= p.at)){ this.pending = this.pending.filter(x => x !== p); this.run(p.r); }
     const a = this.act;
     if (a){
       if (a.kind === 'stopw' && now - a.lastSeen > 1000) this.endAct('Sign gone, drive on');
-      else if (now > a.until){ if (a.kind === 'turn' && a.timed) BLE.send('S'); this.endAct(a.kind === 'stopw' ? 'Waited 30 s, drive on' : a.kind === 'turn' && !a.timed && BLE.connected ? 'Turn took too long' : ''); }
+      else if (a.kind === 'move'){ if (now >= a.stepEnd){ a.i++; if (a.i >= a.steps.length) this.endAct(''); else { a.stepEnd = now + a.steps[a.i].ms; this.apply(); } } }
+      else if (now > a.until) this.endAct(a.kind === 'stopw' ? 'Waited 30 s, drive on' : '');
     }
     if (this.zone && now > this.zone.until) this.endZone(this.zone.r.until === 'label' && this.zone.r.endLabel ? 'safety time reached' : 'time up');
     this.renderBar();
   },
-  endAct(msg){ const a = this.act; this.act = null; if (msg) toast(msg, 'ok'); if (a?.kind === 'stop' || a?.kind === 'stopw') beep(880, .08); this.apply(); },
+  endAct(msg){ const a = this.act; this.act = null; if (msg) toast(msg, 'ok'); if (a?.kind === 'move' && BLE.connected){ BLE.latest = null; BLE.send('S'); } if (a?.kind === 'stop' || a?.kind === 'stopw') beep(880, .08); this.apply(); },
   endZone(why){ const z = this.zone; this.zone = null; if (z){ this.log(z.r.label, `Zone ended (${why})`); toast(`Zone ended · ${why}. You drive again.`, 'ok'); beep(990, .08); setTimeout(() => beep(740, .1), 120); } this.apply(); },
   /* send what the current state needs to the robot */
   apply(){
     const L = this.lock(); clearInterval(this.hb); this.hb = 0;
     if (L?.kind === 'stop'){ BLE.latest = null; BLE.send('S'); }
     else if (L?.kind === 'auto'){
-      const send = () => { if (this.lock()?.kind !== 'auto') return; if (BLE.fwG) BLE.setLatest(`A,${L.speed}`); else { const t = S.trim/100; BLE.setLatest(`D,${Math.round(L.speed*(1 + t))},${Math.round(L.speed*(1 - t))}`); } };
+      const send = () => { if (this.lock()?.kind !== 'auto') return; const t = S.trim/100; BLE.setLatest(`D,${Math.round(L.speed*(1 + t))},${Math.round(L.speed*(1 - t))}`); };
       send(); this.hb = setInterval(send, 200);
-    } else if (L?.kind === 'turn' && this.act?.timed && BLE.connected){
-      const d = this.act.deg, send = () => BLE.setLatest(`D,${d > 0 ? 60 : -60},${d > 0 ? -60 : 60}`); send(); this.hb = setInterval(send, 200);
+    } else if (L?.kind === 'move'){
+      const st = this.act.steps[this.act.i];
+      if (!st.l && !st.r){ BLE.latest = null; BLE.send('S'); }
+      else { const send = () => BLE.setLatest(`D,${st.l},${st.r}`); send(); this.hb = setInterval(send, 200); }
     }
     Drive.sentStop = false; Drive.update(); this.renderBar(); renderHud();
   },
   takeover(){
-    if (!this.lock() && !this.zone && !this.act) return;
+    if (!this.lock() && !this.zone && !this.act && !this.pending.length) return;
     if (this.act?.r) this.armed[this.act.r.id] = false; if (this.zone) this.armed[this.zone.r.id] = false;
-    this.act = null; this.zone = null; BLE.latest = null; BLE.send('S');
+    this.act = null; this.zone = null; this.pending = []; BLE.latest = null; BLE.send('S');
     if (this.inRun()){ this.stats.overrides++; this.log('—', 'You took over'); toast(`You took over (${PTS.override})`, 'warn'); } else toast('You took over', 'warn');
     this.apply();
   },
   blocked(){
     const now = performance.now(); if (now - this.lastBlock < 2500) return; this.lastBlock = now;
-    const L = this.lock(); const why = L.kind === 'auto' ? `${this.zone.r.label}: the robot is driving` : L.kind === 'turn' ? 'the robot is turning' : `${this.act.r?.label || 'Stop'}: wait`;
+    const L = this.lock(); const why = L.kind === 'auto' ? `${this.zone.r.label}: the robot is driving` : L.kind === 'move' ? `${this.act.name}: the robot is moving` : `${this.act.r?.label || 'Stop'}: wait`;
     toast(`Manual is off (${why}). Press O to take over (${PTS.override}).`, 'warn');
     $('#modeBar')?.classList.remove('shake'); void $('#modeBar')?.offsetWidth; $('#modeBar')?.classList.add('shake');
   },
-  clear(send){ const was = !!this.lock(); this.act = null; this.zone = null; clearInterval(this.hb); this.hb = 0; if (send && was && BLE.connected){ BLE.latest = null; BLE.send('S'); } this.renderBar(); },
+  clear(send){ const was = !!this.lock(); this.act = null; this.zone = null; this.pending = []; clearInterval(this.hb); this.hb = 0; if (send && was && BLE.connected){ BLE.latest = null; BLE.send('S'); } this.renderBar(); },
   handled(label){ if (this.inRun()) this.stats.handled[norm(label)] = true; },
   log(label, text){ if (this.inRun()) this.stats.log.push({t:+((performance.now() - Mission.t0)/1000).toFixed(1), label, text}); },
   note(r, text, kind){ this.log(r.label, text); toast(`${r.label} → ${text}`, kind === 'bad' ? 'bad' : kind === 'warn' ? 'warn' : 'ok'); },
-  /* robot events from the gyro / accelerometer */
-  bump(){ const s = $('#stage'); s?.classList.remove('hit'); void s?.offsetWidth; s?.classList.add('hit'); if (this.inRun()){ this.stats.bumps++; this.log('—', 'Wall hit'); toast(`Wall hit (${PTS.bump})`, 'bad'); } else if (Page.cur === 'mission') toast('Bump felt by the robot', 'warn'); },
-  lift(){ if (this.inRun()){ this.stats.lifts++; this.log('—', 'Robot lifted / tipped'); toast(`Robot lifted or tipped (${PTS.lift})`, 'bad'); } },
-  flip(){ toast('Robot flipped over! Its motors stopped.', 'bad'); this.log('—', 'Flipped over'); },
+  bump(){}, lift(){}, flip(){},
 
   /* ---------- the mode bar on the Mission page ---------- */
   renderBar(){
     const el = $('#modeBar'); if (!el || Page.cur !== 'mission') return;
     const now = performance.now(), n = this.on().length, act = this.active(), L = this.lock(), z = this.zone, a = this.act;
+    const cnt = Object.entries(this.counts).map(([k, v]) => `${esc(k)} ${v}`).join(' · ');
+    const pend = this.pending.length ? `${esc(this.pending[0].r.label)}: acting in ${fmtS(Math.max(0, (this.pending[0].at - now)/1000))}` : '';
     let cls = 'man', head = `${icon('i-key')}<b>MANUAL</b><span>you drive</span>`, sub = '', right = '';
-    if (!n){ cls = 'idle'; head = `${icon('i-rules')}<b>No conditions</b><span>the robot only does what you drive</span>`; right = `<button class="btn btn--sm" data-rgo="1">Add conditions</button>`; }
-    else if (!act){
-      cls = 'idle'; head = `${icon('i-rules')}<b>${n} condition${n > 1 ? 's' : ''} ready</b><span>${Mission.state === 'idle' ? 'they switch on when the mission starts' : Mission.state === 'reveal' ? 'memorise the mission' : 'mission finished'}</span>`;
-      if (Mission.state === 'idle') right = `<label class="tgl">Practise now<span class="toggle ${S.practice ? 'on' : ''}" id="practT" role="switch"></span></label>`;
+    if (!act){
+      cls = 'idle'; head = `${icon('i-rules')}<b>${n ? `${n} condition${n > 1 ? 's' : ''} ready` : 'No conditions'}</b><span>${!n ? 'the robot only does what you drive' : Mission.state === 'idle' ? 'they switch on when the mission starts' : Mission.state === 'reveal' ? 'memorise the mission' : 'mission finished'}</span>`;
+      right = !n ? `<button class="btn btn--sm" data-rgo="1">Add conditions</button>` : Mission.state === 'idle' ? `<label class="tgl">Practise now<span class="toggle ${S.practice ? 'on' : ''}" id="practT" role="switch"></span></label>` : '';
     } else if (L?.kind === 'auto'){
       const left = Math.max(0, (z.until - now)/1000);
       cls = 'auto'; head = `${icon('i-robot')}<b>AUTO · ${esc(z.r.label)}</b><span>robot drives at ${z.r.speed}% · hands off</span>`;
@@ -1454,13 +1488,17 @@ const Rules = {
     } else if (L?.kind === 'stop'){
       cls = 'stop'; head = `${icon('i-stop')}<b>STOP · ${esc(a.r?.label || '')}</b><span>${a.kind === 'stopw' ? 'waiting until it is gone' : `wait ${Math.ceil(Math.max(0, (a.until - now)/1000))} s`}</span>`;
       right = `<button class="btn btn--sm" id="takeBtn">${icon('i-hand')}Take over <kbd>O</kbd></button>`;
-    } else if (L?.kind === 'turn'){
-      cls = 'turn'; head = `${icon(a.deg < 0 ? 'i-turnl' : a.deg === 180 ? 'i-uturn' : 'i-turnr')}<b>TURNING ${a.deg === 180 ? 'U-TURN' : a.deg < 0 ? 'LEFT ' + (-a.deg) + '°' : 'RIGHT ' + a.deg + '°'}</b><span>${a.r ? esc(a.r.label) : 'Q / E key'}${BLE.gyro ? ' · gyro' : ''}</span>`;
+    } else if (L?.kind === 'move'){
+      const st = a.steps[a.i], m = !st.l && !st.r ? 'Stop' : st.l === st.r ? 'Forward' : st.l === -st.r ? (st.l > 0 ? 'Spin right' : 'Spin left') : st.l < 0 ? 'Reverse' : 'Move';
+      cls = 'turn'; head = `${icon('i-rot')}<b>MOVING · ${esc(a.name)}</b><span>${m} · ${fmtS(Math.max(0, (a.stepEnd - now)/1000))} left${a.steps.length > 1 ? ` · step ${a.i + 1}/${a.steps.length}` : ''}</span>`;
+      right = `<button class="btn btn--sm" id="takeBtn">${icon('i-hand')}Take over <kbd>O</kbd></button>`;
     } else {
       const caps = []; if (z?.r.act === 'zone') caps.push(`${esc(z.r.label)} · max ${z.r.speed}%`); if (a?.kind === 'slow') caps.push(`${esc(a.r.label)} · ${a.r.speed}% for ${Math.ceil(Math.max(0, (a.until - now)/1000))} s`);
       if (caps.length){ cls = 'cap'; head = `${icon('i-gauge')}<b>MANUAL · LIMITED</b><span>${caps.join(' · ')}</span>`; if (z) sub = z.r.until === 'label' && z.r.endLabel ? `Ends at <b>${esc(z.r.endLabel)}</b>` : `Ends in ${Math.ceil(Math.max(0, (z.until - now)/1000))} s`; }
-      else sub = `${n} condition${n > 1 ? 's' : ''} watching · <kbd>Q</kbd>/<kbd>E</kbd> exact turns`;
+      else sub = n ? `${n} condition${n > 1 ? 's' : ''} watching · <kbd>Q</kbd>/<kbd>E</kbd> timed turns` : 'No conditions · <kbd>Q</kbd>/<kbd>E</kbd> timed turns';
     }
+    if (pend) sub = (sub ? sub + ' · ' : '') + pend;
+    if (cnt) sub = (sub ? sub + ' · ' : '') + `Counted: ${cnt}`;
     const html = `<div class="mb-l">${head}</div>${right ? `<div class="mb-r">${right}</div>` : ''}${sub ? `<div class="mb-s">${sub}</div>` : ''}`;
     if (el.dataset.k !== cls + html){ el.dataset.k = cls + html; el.className = 'panel modebar ' + cls; el.innerHTML = html;
       $('#takeBtn')?.addEventListener('click', () => this.takeover());
@@ -1476,29 +1514,40 @@ function renderRules(){
   const F = Rules.form || (Rules.form = newForm()), labels = Data.real(), names = labels.map(c => c.name);
   if (F.label && !names.some(n => norm(n) === norm(F.label)) && !F.id) F.label = '';
   $('#rTag').textContent = `${Rules.list.length} condition${Rules.list.length === 1 ? '' : 's'}`;
-  const A = ACT[F.act], fld = (k, lab, min, max, step, fmt) => `<label class="field">${lab} <output class="mono">${fmt(F[k])}</output><input type="range" data-f="${k}" min="${min}" max="${max}" step="${step}" value="${k === 'min' ? F[k]*100 : F[k]}"></label>`;
+  const A = ACT[F.act];
+  const fld = (k, lab, min, max, step, fmt, hint) => `<label class="field">${lab} <output class="mono">${fmt(F[k])}</output><input type="range" data-f="${k}" min="${min}" max="${max}" step="${step}" value="${k === 'min' ? Math.round(F[k]*100) : F[k]}">${hint ? `<small class="hint" style="font-weight:600">${hint}</small>` : ''}</label>`;
   let opts = '';
-  if (A.speed) opts += fld('speed', 'Speed', 15, 70, 5, v => v + '%');
-  if (A.secs) opts += fld('secs', 'Seconds', 1, 15, 1, v => v + ' s');
+  if (A.secs) opts += fld('secs', A.move ? 'For how long' : 'Seconds', A.secs[0], A.secs[1], A.secs[2], fmtS);
+  if (A.speed) opts += fld('speed', 'Speed', 15, 100, 5, v => v + '%');
   if (A.zone){
     const others = names.filter(n => norm(n) !== norm(F.label));
     opts += `<div class="field" style="grid-column:1/-1">The zone ends<div class="seg3" id="rfUntil" style="margin-top:.3rem"><button data-u="label" class="${F.until === 'label' ? 'on' : ''}">when the AI sees…</button><button data-u="time" class="${F.until === 'time' ? 'on' : ''}">after some seconds</button></div></div>`;
     opts += F.until === 'label' ? `<label class="field">End board<select class="inp" id="rfEnd"><option value="">Pick the "zone end" label</option>${others.map(n => `<option ${norm(n) === norm(F.endLabel) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${fld('maxSecs', 'Safety stop after', 5, 60, 5, v => v + ' s')}`
       : fld('secs', 'Zone lasts', 2, 30, 1, v => v + ' s');
   }
+  if (F.act === 'seq'){
+    const st = F.steps || (F.steps = JSON.parse(JSON.stringify(ACT_DEF.seq.steps)));
+    opts += `<div class="field" style="grid-column:1/-1">Moves, in order<div class="seqlist">${st.map((s, i) => `<div class="seqrow"><b class="mono">${i + 1}</b><select class="inp" data-si="${i}" data-sf="m">${Object.entries(MOVES).map(([k, v]) => `<option value="${k}" ${s.m === k ? 'selected' : ''}>${v}</option>`).join('')}</select><label>for<input class="inp" type="number" min="0.1" max="5" step="0.1" value="${s.secs}" data-si="${i}" data-sf="secs">s</label><label ${s.m === 's' ? 'style="visibility:hidden"' : ''}>at<input class="inp" type="number" min="15" max="100" step="5" value="${s.speed}" data-si="${i}" data-sf="speed">%</label><button class="ibtn danger" data-sdel="${i}" title="Remove move" aria-label="Remove move">${icon('i-x')}</button></div>`).join('')}</div>${st.length < 8 ? `<button class="btn btn--sm" id="seqAdd" style="margin-top:.4rem;align-self:flex-start">${icon('i-plus')}Add a move</button>` : ''}</div>`;
+  }
+  if (F.act === 'honk') opts += fld('beeps', 'How many beeps', 1, 5, 1, v => v + '×');
+  if (F.act === 'say') opts += `<label class="field" style="grid-column:1/-1">What should the laptop say?<input class="inp" id="rfSay" maxlength="80" placeholder="e.g. ${esc(F.label || 'School')} ahead, slowing down" value="${esc(F.text)}"></label>`;
+  if (F.act !== 'end') opts += fld('delay', 'Wait before acting', 0, 3, .1, v => v ? fmtS(v) : 'no wait', 'Keep going this long after seeing it, to act closer to the sign');
   opts += fld('min', 'How sure the AI must be', 50, 95, 5, v => Math.round(v*100) + '%');
+  opts += `<div class="field">Repeat<div class="seg3" id="rfOnce" style="margin-top:.3rem"><button data-o="0" class="${F.once ? '' : 'on'}">every time</button><button data-o="1" class="${F.once ? 'on' : ''}">only once</button></div></div>`;
+  const groups = ['Stop', 'Speed', 'Move', 'Signal'];
   const sugg = labels.filter(c => !Rules.list.some(r => norm(r.label) === norm(c.name))).map(c => ({c, s:suggestFor(c.name, names)})).filter(x => x.s).slice(0, 6);
   $('#rForm').innerHTML = `
     <div class="rf-h"><span class="rf-n">1</span><b>When the AI sees…</b></div>
     ${labels.length ? `<div class="lchips">${labels.map(c => `<button class="lchip ${norm(c.name) === norm(F.label) ? 'on' : ''}" data-lab="${esc(c.name)}" style="--c:${c.color}"><i></i>${esc(c.name)}<small>${Data.count(c.id)}</small></button>`).join('')}</div>`
       : `<div class="gempty">No labels yet. Add objects in <b>Step 1 · Collect</b> first, e.g. <b>Red signal</b>, <b>School zone</b>, <b>School zone end</b>.</div>`}
     <div class="rf-h"><span class="rf-n">2</span><b>…the robot does</b></div>
-    <div class="actgrid">${Object.entries(ACT).map(([k, a]) => `<button class="actc ${F.act === k ? 'on' : ''}" data-act="${k}" style="--c:${a.c}"><span class="ai">${icon(a.ic)}</span><b>${a.s}</b><small>${a.d}</small></button>`).join('')}</div>
+    ${groups.map(g => `<div class="actg">${g}</div><div class="actgrid">${Object.entries(ACT).filter(([, a]) => a.g === g).map(([k, a]) => `<button class="actc ${F.act === k ? 'on' : ''}" data-act="${k}" style="--c:${a.c}"><span class="ai">${icon(a.ic)}</span><b>${a.t}</b><small>${a.d}</small></button>`).join('')}</div>`).join('')}
     <div class="rf-h"><span class="rf-n">3</span><b>Settings</b></div>
     <div class="fgrid rfopts">${opts}</div>
     <div class="rfsum" style="--c:${A.c}">${icon(A.ic)}<p>${ruleText(F)}</p></div>
     <div class="row wrap" style="margin-top:.8rem"><button class="btn btn--grad" id="rfAdd" ${labels.length ? '' : 'disabled'}>${icon(F.id ? 'i-check' : 'i-plus')}${F.id ? 'Save changes' : 'Add condition'}</button>${F.id ? '<button class="btn btn--ghost" id="rfCancel">Cancel</button>' : ''}</div>
-    ${sugg.length ? `<div class="sugg"><small class="hint">Suggested from your labels · tap to add</small><div class="row wrap" style="gap:.35rem;margin-top:.35rem">${sugg.map(x => `<button class="schip" data-sg="${esc(x.c.name)}">${icon(ACT[x.s.act].ic)}${esc(x.c.name)} → ${ACT[x.s.act].s}</button>`).join('')}</div></div>` : ''}`;
+    ${sugg.length ? `<div class="sugg"><small class="hint">Suggested from your labels · tap to add</small><div class="row wrap" style="gap:.35rem;margin-top:.35rem">${sugg.map(x => `<button class="schip" data-sg="${esc(x.c.name)}">${icon(ACT[x.s.act].ic)}${esc(x.c.name)} → ${ACT[x.s.act].t}</button>`).join('')}</div></div>` : ''}`;
+  $$('#rForm input[type=range]').forEach(setRange);
   renderRuleList(); renderRuleLive();
 }
 function renderRuleList(){
@@ -1507,7 +1556,7 @@ function renderRuleList(){
   $('#rList').innerHTML = Rules.list.length ? Rules.list.map(r => {
     const a = ACT[r.act], miss = !names.includes(norm(r.label)), untrained = !miss && M && !M.cls.some(c => norm(c.name) === norm(r.label));
     const warn = miss ? ` · <span style="color:var(--red)">no photos for this label</span>` : untrained ? ` · <span style="color:var(--sun-d)">retrain the AI to use it</span>` : '';
-    return `<div class="ritem ${r.on ? '' : 'off'}" style="--c:${a.c}"><span class="ri">${icon(a.ic)}</span><div class="grow"><p>${ruleText(r)}</p><small>AI ${Math.round(r.min*100)}% sure${warn}</small></div><span class="toggle ${r.on ? 'on' : ''}" data-tog="${r.id}" role="switch" title="On / off"></span><button class="ibtn" data-ed="${r.id}" title="Edit">${icon('i-edit')}</button><button class="ibtn danger" data-del="${r.id}" title="Delete">${icon('i-trash')}</button></div>`;
+    return `<div class="ritem ${r.on ? '' : 'off'}" style="--c:${a.c}"><span class="ri">${icon(a.ic)}</span><div class="grow"><p>${ruleText(r)}</p><small>AI ${Math.round(r.min*100)}% sure${warn}</small></div><span class="toggle ${r.on ? 'on' : ''}" data-tog="${r.id}" role="switch" title="On / off"></span><button class="ibtn" data-ed="${r.id}" title="Edit" aria-label="Edit">${icon('i-edit')}</button><button class="ibtn danger" data-del="${r.id}" title="Delete" aria-label="Delete">${icon('i-trash')}</button></div>`;
   }).join('') : '<div class="gempty">No conditions yet. Pick a label and an action above.</div>';
 }
 function renderRuleLive(){
@@ -1518,50 +1567,49 @@ function renderRuleLive(){
   const ends = c ? Rules.on().filter(r => ACT[r.act].zone && r.until === 'label' && norm(r.endLabel) === norm(c.name)) : [];
   const html = !c ? `<div class="rlv"><span class="sw"></span><div><b>Nothing steady</b><small>Point the camera at a sign</small></div></div>`
     : `<div class="rlv"><span class="sw" style="background:${c.color}"></span><div><b>${esc(c.name)}</b><small>AI ${Math.round(conf*100)}% sure</small></div></div>` +
-      (hits.length || ends.length ? [...hits.map(r => `<div class="rlh ${conf >= r.min ? 'go' : ''}" style="--c:${ACT[r.act].c}">${icon(ACT[r.act].ic)}<span>${conf >= r.min ? 'Would' : `Needs ${Math.round(r.min*100)}% to`}: ${ACT[r.act].t}${ACT[r.act].speed ? ` (${r.speed}%)` : ''}</span></div>`), ...ends.map(r => `<div class="rlh go" style="--c:#08946A">${icon('i-flag')}<span>Would end the ${esc(r.label)} zone</span></div>`)].join('')
+      (hits.length || ends.length ? [...hits.map(r => `<div class="rlh ${conf >= r.min ? 'go' : ''}" style="--c:${ACT[r.act].c}">${icon(ACT[r.act].ic)}<span>${conf >= r.min ? 'Would' : `Needs ${Math.round(r.min*100)}% to`}: ${ruleText(r, false).split(r.delay > 0 ? ', wait' : ' → ').slice(1).join('')}</span></div>`), ...ends.map(r => `<div class="rlh go" style="--c:#08946A">${icon('i-flag')}<span>Would end the ${esc(r.label)} zone</span></div>`)].join('')
       : `<p class="hint" style="margin-top:.4rem">No condition for this label. The robot keeps going.</p>`);
   if (el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
 }
 function rulesEvents(){
+  const sum = () => { const p = $('#rForm .rfsum p'); if (p) p.innerHTML = ruleText(Rules.form); };
   $('#rForm').addEventListener('click', e => {
     const F = Rules.form, t = e.target;
-    const lab = t.closest('[data-lab]'), act = t.closest('[data-act]'), u = t.closest('[data-u]'), sg = t.closest('[data-sg]');
+    const lab = t.closest('[data-lab]'), act = t.closest('[data-act]'), u = t.closest('[data-u]'), o = t.closest('[data-o]'), sg = t.closest('[data-sg]'), sd = t.closest('[data-sdel]');
     if (lab){ F.label = lab.dataset.lab; const s = suggestFor(F.label, Data.real().map(c => c.name)); if (s && !F.id && !F.touched) Object.assign(F, s); renderRules(); }
-    else if (act){ F.act = act.dataset.act; F.touched = true; if (ACT[F.act].zone && !F.endLabel){ const s = suggestFor(F.label, Data.real().map(c => c.name)); if (s?.endLabel){ F.endLabel = s.endLabel; F.until = 'label'; } } renderRules(); }
+    else if (act){ const k = act.dataset.act; if (k !== F.act){ F.act = k; Object.assign(F, JSON.parse(JSON.stringify(ACT_DEF[k] || {}))); } F.touched = true;
+      if (ACT[k].zone && !F.endLabel){ const s = suggestFor(F.label, Data.real().map(c => c.name)); if (s?.endLabel){ F.endLabel = s.endLabel; F.until = 'label'; } } renderRules(); }
     else if (u){ F.until = u.dataset.u; renderRules(); }
-    else if (sg){ const name = sg.dataset.sg, s = suggestFor(name, Data.real().map(c => c.name)); Rules.list.push({...RULE_DEF, ...s, label:name, id:'r' + Date.now().toString(36)}); Rules.save(); toast(`Added: ${ruleText({...RULE_DEF, ...s, label:name}, false)}`, 'ok'); renderRules(); }
+    else if (o){ F.once = o.dataset.o === '1'; renderRules(); }
+    else if (sd){ F.steps.splice(+sd.dataset.sdel, 1); if (!F.steps.length) F.steps.push({m:'f', secs:1, speed:50}); renderRules(); }
+    else if (t.closest('#seqAdd')){ F.steps.push({m:'f', secs:1, speed:50}); renderRules(); }
+    else if (sg){ const name = sg.dataset.sg, s = suggestFor(name, Data.real().map(c => c.name)); const r = {...RULE_DEF, ...s, label:name, id:'r' + Date.now().toString(36)}; Rules.list.push(r); Rules.save(); toast(`Added: ${ruleText(r, false)}`, 'ok'); renderRules(); renderStepper(); }
     else if (t.closest('#rfCancel')){ Rules.form = newForm(); renderRules(); }
     else if (t.closest('#rfAdd')){
       if (!F.label){ toast('Pick a label first', 'warn'); return; }
       if (ACT[F.act].zone && F.until === 'label' && !F.endLabel){ toast('Pick the label that ends the zone (e.g. "School zone end"), or choose "after some seconds"', 'warn'); return; }
-      const r = {label:F.label, act:F.act, secs:F.secs, speed:F.speed, until:F.until, endLabel:F.endLabel, maxSecs:F.maxSecs, min:F.min, on:true, id:F.id || 'r' + Date.now().toString(36)};
+      const r = {label:F.label, act:F.act, secs:F.secs, speed:F.speed, until:F.until, endLabel:F.endLabel, maxSecs:F.maxSecs, min:F.min, delay:F.delay, once:F.once, beeps:F.beeps, text:F.text, steps:F.act === 'seq' ? F.steps : null, on:true, id:F.id || 'r' + Date.now().toString(36)};
       const i = Rules.list.findIndex(x => x.id === F.id);
       if (i >= 0){ r.on = Rules.list[i].on; Rules.list[i] = r; } else Rules.list.push(r);
       Rules.save(); toast(F.id ? 'Condition updated' : 'Condition added', 'ok'); Rules.form = newForm(); renderRules(); renderStepper();
     }
   });
   $('#rForm').addEventListener('input', e => {
-    const k = e.target.dataset.f; if (k){ Rules.form[k] = k === 'min' ? +e.target.value/100 : +e.target.value; setRange(e.target); const o = e.target.previousElementSibling; if (o) o.textContent = k === 'min' ? e.target.value + '%' : k === 'speed' ? e.target.value + '%' : e.target.value + ' s'; $('#rForm .rfsum p').innerHTML = ruleText(Rules.form); }
-    if (e.target.id === 'rfEnd'){ Rules.form.endLabel = e.target.value; $('#rForm .rfsum p').innerHTML = ruleText(Rules.form); }
+    const F = Rules.form, k = e.target.dataset.f;
+    if (k){ const v = +e.target.value; F[k] = k === 'min' ? v/100 : v; setRange(e.target); const o = e.target.previousElementSibling;
+      if (o) o.textContent = k === 'min' ? v + '%' : k === 'speed' ? v + '%' : k === 'beeps' ? v + '×' : k === 'delay' ? (v ? fmtS(v) : 'no wait') : k === 'maxSecs' ? v + ' s' : fmtS(v); sum(); }
+    if (e.target.dataset.sf){ const s = F.steps[+e.target.dataset.si], f = e.target.dataset.sf; s[f] = f === 'm' ? e.target.value : clamp(+e.target.value || 0, f === 'speed' ? 15 : .1, f === 'speed' ? 100 : 5); if (f === 'm') renderRules(); else sum(); }
+    if (e.target.id === 'rfEnd'){ F.endLabel = e.target.value; sum(); }
+    if (e.target.id === 'rfSay'){ F.text = e.target.value; sum(); }
   });
   $('#rList').addEventListener('click', async e => {
     const tg = e.target.closest('[data-tog]'), ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]');
     if (tg){ const r = Rules.list.find(x => x.id === tg.dataset.tog); r.on = !r.on; Rules.save(); renderRuleList(); }
-    else if (ed){ const r = Rules.list.find(x => x.id === ed.dataset.ed); Rules.form = {...r, touched:true}; renderRules(); $('#rForm').scrollIntoView({behavior:'smooth', block:'start'}); }
+    else if (ed){ const r = Rules.list.find(x => x.id === ed.dataset.ed); Rules.form = {...JSON.parse(JSON.stringify(r)), touched:true}; renderRules(); $('#rForm').scrollIntoView({behavior:'smooth', block:'start'}); }
     else if (del){ const r = Rules.list.find(x => x.id === del.dataset.del); if (await modal({title:'Delete this condition?', text:ruleText(r), ok:'Delete', danger:true})){ Rules.list = Rules.list.filter(x => x !== r); Rules.save(); renderRules(); renderStepper(); } }
   });
 }
-
-/* ---------- gyro box on the Mission page ---------- */
-function renderGyro(){
-  const el = $('#gyroBox'); if (!el) return;
-  let html;
-  if (!BLE.connected) html = `<span class="gy-s">${icon('i-compass')}Gyro · connect the robot</span>`;
-  else if (!BLE.fwG) html = `<span class="gy-s">${icon('i-compass')}Gyro · old robot firmware, upload the gyro version</span>`;
-  else if (!BLE.gyro) html = `<span class="gy-s warn">${icon('i-warn')}No gyro found on the robot · check the MPU6050 wiring</span>`;
-  else { const h = BLE.heading ?? 0; html = `<div class="compass"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/><path d="M20 6 24 20 20 17 16 20Z" style="transform:rotate(${h}deg);transform-origin:20px 20px"/></svg></div><div><b class="mono">${Math.round(h)}°</b><small>Gyro on · ${S.assist ? 'straight assist' : 'assist off'}</small></div>`; }
-  if (el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; }
-}
+function renderGyro(){}
 
 /* =====================================================================
    ENGINE · frame → AI → steady filter (+ QR scanning)
@@ -1882,7 +1930,7 @@ const Mission = {
     const keySet = new Set(keys), extra = caps.map((c, j) => ({c, j})).filter(({c, j}) => !keySet.has(ck(c)) || first.get(ck(c)) !== j).map(({c}) => ({c, kind:keySet.has(ck(c)) ? 'dup' : c.cpState === 'bad' ? 'mismatch' : 'wrong'}));
     const rs = this.rstats || {handled:{}, overrides:0, bumps:0, lifts:0}, signs = (m.route || []).filter(x => x.sign), sOk = signs.filter(x => rs.handled?.[norm(x.name)]).length, sMiss = signs.length - sOk;
     const wrong = extra.filter(x => x.kind !== 'dup').length, dups = extra.length - wrong, full = exp.length > 0 && ordered === exp.length, timeB = this.endQR ? Math.floor(this.remaining/10) : 0;
-    const B = [['Correct objects captured', found, found*PTS.found], ['Captured in the right order', ordered, ordered*PTS.order], ['Checkpoint QR matched', cpN, cpN*PTS.cp], ['Full sequence bonus', full ? 'yes' : 'no', full ? PTS.full : 0], ['Push tasks (judge)', '', push], ['Wrong objects captured', wrong, wrong*PTS.wrong], ['Duplicate captures', dups, dups*PTS.dup], ['Mission peeks', this.peeks, this.peeks*PTS.peek], ...(signs.length ? [['Route signs obeyed', `${sOk}/${signs.length}`, sOk*PTS.sign], ['Route signs missed', sMiss, sMiss*PTS.signMiss]] : []), ['Take-overs', rs.overrides || 0, (rs.overrides || 0)*PTS.override], ['Wall hits (gyro)', rs.bumps || 0, (rs.bumps || 0)*PTS.bump], ['Robot lifted (gyro)', rs.lifts || 0, (rs.lifts || 0)*PTS.lift], ['Finished with END QR', this.endQR ? 'yes' : 'no', this.endQR ? PTS.finish : 0], ['Time bonus (1 per 10 s left)', fmtT(this.remaining), timeB]];
+    const B = [['Correct objects captured', found, found*PTS.found], ['Captured in the right order', ordered, ordered*PTS.order], ['Checkpoint QR matched', cpN, cpN*PTS.cp], ['Full sequence bonus', full ? 'yes' : 'no', full ? PTS.full : 0], ['Push tasks (judge)', '', push], ['Wrong objects captured', wrong, wrong*PTS.wrong], ['Duplicate captures', dups, dups*PTS.dup], ['Mission peeks', this.peeks, this.peeks*PTS.peek], ...(signs.length ? [['Route signs obeyed', `${sOk}/${signs.length}`, sOk*PTS.sign], ['Route signs missed', sMiss, sMiss*PTS.signMiss]] : []), ['Take-overs', rs.overrides || 0, (rs.overrides || 0)*PTS.override], ['Finished with END QR', this.endQR ? 'yes' : 'no', this.endQR ? PTS.finish : 0], ['Time bonus (1 per 10 s left)', fmtT(this.remaining), timeB]];
     return {rows, extra, B, total:Math.max(0, B.reduce((a, b) => a + b[2], 0)), found, ordered, exp:exp.length, signs, rs};
   },
   judgeChanged(){ if (!this.run) return; this.run.judge = this.judge; this.run.score = this.evaluate().total; DB.put('runs', this.run).catch(() => {}); this.renderResults(false); },
@@ -1991,7 +2039,7 @@ const Mission = {
 function renderHud(){
   const h = $('#hud'), st = Mission.state, on = Page.cur === 'mission' && (['search', 'reveal', 'run'].includes(st) || Rules.active());
   h.hidden = !on; if (!on) return;
-  const L = Rules.lock(), mp = !Rules.active() ? '' : L?.kind === 'auto' ? `<span class="pill auto">${icon('i-robot')}AUTO ${Rules.zone.r.speed}%</span>` : L?.kind === 'stop' ? `<span class="pill rec">${icon('i-stop')}STOP</span>` : L?.kind === 'turn' ? `<span class="pill">${icon('i-rot')}TURNING</span>` : Rules.cap() < 100 ? `<span class="pill">${icon('i-gauge')}MAX ${Rules.cap()}%</span>` : '';
+  const L = Rules.lock(), mp = !Rules.active() ? '' : L?.kind === 'auto' ? `<span class="pill auto">${icon('i-robot')}AUTO ${Rules.zone.r.speed}%</span>` : L?.kind === 'stop' ? `<span class="pill rec">${icon('i-stop')}STOP</span>` : L?.kind === 'move' ? `<span class="pill">${icon('i-rot')}MOVING</span>` : Rules.cap() < 100 ? `<span class="pill">${icon('i-gauge')}MAX ${Rules.cap()}%</span>` : '';
   if (st === 'run') h.innerHTML = `<span class="pill ${Mission.remaining <= 30 ? 'rec' : ''}">${icon('i-clock')}<span class="mono">${fmtT(Mission.remaining)}</span></span><span class="pill">${icon('i-cam')}${Mission.captures.length} captured</span>${mp}`;
   else if (st === 'idle') h.innerHTML = `<span class="pill">${icon('i-rules')}PRACTICE</span>${mp}`;
   else if (st === 'reveal') h.innerHTML = `<span class="pill rec"><span class="dot"></span>MEMORISE THE MISSION</span>`;
@@ -2256,7 +2304,7 @@ const Admin = {
 };
 function qrSvg(text){ const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize:4, margin:2, scalable:true}); }
 function renderPts(sel){
-  const rows = [['Correct object captured', PTS.found], ['Captured in the right order', PTS.order], ['Checkpoint QR matches the photo', PTS.cp], ['Whole sequence in order', PTS.full], ['Push task fully done', PTS.pushFull], ['Finished with END QR', PTS.finish], ['Time bonus', '+1 / 10 s'], ['Wrong object captured', PTS.wrong], ['Duplicate capture', PTS.dup], ['Mission peek', PTS.peek], ['Route sign obeyed (condition fired)', PTS.sign], ['Route sign missed', PTS.signMiss], ['Take-over in a zone or stop', PTS.override], ['Wall hit (felt by the gyro)', PTS.bump], ['Robot lifted or tipped (gyro)', PTS.lift]];
+  const rows = [['Correct object captured', PTS.found], ['Captured in the right order', PTS.order], ['Checkpoint QR matches the photo', PTS.cp], ['Whole sequence in order', PTS.full], ['Push task fully done', PTS.pushFull], ['Finished with END QR', PTS.finish], ['Time bonus', '+1 / 10 s'], ['Wrong object captured', PTS.wrong], ['Duplicate capture', PTS.dup], ['Mission peek', PTS.peek], ['Route sign obeyed (condition fired)', PTS.sign], ['Route sign missed', PTS.signMiss], ['Take-over in a zone or stop', PTS.override]];
   $(sel).innerHTML = rows.map(([n, v]) => `<div><span>${n}</span><b class="${typeof v === 'number' && v < 0 ? 'n' : 'p'}">${typeof v === 'number' && v > 0 ? '+' + v : v}</b></div>`).join('');
 }
 
@@ -2330,8 +2378,7 @@ $('#stage').addEventListener('click', e => {
   ring.style.left = (e.clientX - sr.left) + 'px'; ring.style.top = (e.clientY - sr.top) + 'px'; $('#stage').appendChild(ring); setTimeout(() => ring.remove(), 900);
   Source.focusStep({x, y});
 });
-$('#scanSel').value = S.scan || 'wide';
-$('#scanSel').addEventListener('change', e => { S.scan = e.target.value; saveS(); Engine.reset(); toast({wide:'AI looks left, centre and right', left:'AI looks at the left side', center:'AI looks at the centre', right:'AI looks at the right side'}[S.scan]); });
+S.scan = 'wide';   // locked: the AI always scans left + centre + right
 $('#zone').value = S.zone; setRange($('#zone')); $('#zoneOut').textContent = S.zone + '%';
 $('#zone').addEventListener('input', e => { S.zone = +e.target.value; setRange(e.target); $('#zoneOut').textContent = S.zone + '%'; saveS(); });
 // collect
@@ -2367,16 +2414,14 @@ $('#strict').addEventListener('input', e => { S.strict = +e.target.value; setRan
 // drive
 $('#numrow').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<div class="key" data-sp="${n ? n*10 : 100}">${n}</div>`).join('');
 $('#numrow').addEventListener('click', e => { const k = e.target.closest('[data-sp]'); if (k){ S.speed = +k.dataset.sp; saveS(); Drive.update(); } });
-$('#kbd').addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (!k) return; e.preventDefault(); if (k.dataset.k === 'q' || k.dataset.k === 'e'){ Drive.turn(k.dataset.k === 'q' ? -90 : 90); return; } try { k.setPointerCapture(e.pointerId); } catch {} if (k.dataset.k === 'stop'){ Drive.stopAll(); return; } if (Rules.lock()) Rules.blocked(); Drive.keys.add(k.dataset.k); Drive.update(); });
+$('#kbd').addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (!k) return; e.preventDefault(); if (k.dataset.k === 'q' || k.dataset.k === 'e'){ Drive.turn(k.dataset.k === 'q' ? -1 : 1); return; } try { k.setPointerCapture(e.pointerId); } catch {} if (k.dataset.k === 'stop'){ Drive.stopAll(); return; } if (Rules.lock()) Rules.blocked(); Drive.keys.add(k.dataset.k); Drive.update(); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => $('#kbd').addEventListener(ev, e => { const k = e.target.closest?.('[data-k]'); if (k && Drive.keys.delete(k.dataset.k)) Drive.update(); }));
 for (const [id, key, out, fmt] of [['trim', 'trim', 'trimOut', v => (v > 0 ? '+' : '') + v], ['turn', 'turn', 'turnOut', v => v + '%']]){
   const el = $('#' + id); el.value = S[key]; setRange(el); $('#' + out).textContent = fmt(S[key]);
   el.addEventListener('input', () => { S[key] = +el.value; setRange(el); $('#' + out).textContent = fmt(S[key]); saveS(); Drive.update(); });
 }
-$('#assistT').classList.toggle('on', S.assist);
-$('#assistT').onclick = () => { S.assist = !S.assist; saveS(); $('#assistT').classList.toggle('on', S.assist); BLE.send(`K,${S.assist ? 1 : 0}`); renderGyro(); toast(S.assist ? 'Gyro straight assist on' : 'Gyro straight assist off'); };
-$('#gyroZero').onclick = () => { if (!BLE.connected) return toast('Connect the robot first', 'warn'); BLE.send('Z'); toast('Heading set to 0°', 'ok'); };
-$('#gyroCal').onclick = async () => { if (!BLE.connected) return toast('Connect the robot first', 'warn'); if (await modal({title:'Re-calibrate the gyro?', text:'Keep the robot completely still for 2 seconds.', ok:'Calibrate'})){ Drive.stopAll(); BLE.send('R'); toast('Calibrating… keep the robot still', 'warn'); } };
+{ const q = $('#qeSecs'); q.value = S.qeSecs; setRange(q); $('#qeOut').textContent = fmtS(S.qeSecs);
+  q.addEventListener('input', () => { S.qeSecs = +q.value; setRange(q); $('#qeOut').textContent = fmtS(S.qeSecs); saveS(); }); }
 $('#blePrefix').value = S.blePrefix; $('#blePrefix').addEventListener('input', e => { S.blePrefix = e.target.value; saveS(); });
 // keyboard
 const KEYMAP = {KeyW:'f', ArrowUp:'f', KeyS:'b', ArrowDown:'b', KeyA:'l', ArrowLeft:'l', KeyD:'r', ArrowRight:'r'};
@@ -2389,7 +2434,7 @@ document.addEventListener('keydown', e => {
   if (Page.cur !== 'mission') return;
   const d = KEYMAP[e.code];
   if (d){ e.preventDefault(); if (!e.repeat){ if (Rules.lock()) Rules.blocked(); Drive.keys.add(d); Drive.shift = e.shiftKey; Drive.update(); } return; }
-  if ((e.code === 'KeyQ' || e.code === 'KeyE') && !e.repeat){ e.preventDefault(); Drive.turn((e.code === 'KeyQ' ? -1 : 1)*(e.shiftKey ? 45 : 90)); return; }
+  if ((e.code === 'KeyQ' || e.code === 'KeyE') && !e.repeat){ e.preventDefault(); Drive.turn(e.code === 'KeyQ' ? -1 : 1, e.shiftKey ? .5 : 1); return; }
   if (e.code === 'KeyO' && !e.repeat){ Rules.takeover(); return; }
   if (e.code === 'Space'){ e.preventDefault(); Drive.stopAll(); const s = $('#kbd .space'); s.classList.add('on'); setTimeout(() => s.classList.remove('on'), 200); return; }
   if (e.key === 'Shift'){ Drive.shift = true; Drive.update(); return; }

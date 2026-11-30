@@ -1099,3 +1099,16 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
 .zone.scanl{flex:0 1 auto;min-width:0}
 .zone.scanl select{width:auto;padding:.38rem .6rem;font-size:.78rem;font-weight:800;border-radius:10px;background:var(--bg)}
 @media (max-width:760px){.toolbar .zone.scanl{grid-column:1/-1}.zone.scanl select{flex:1}}
+
+/* conditions v3: grouped actions, custom moves, locked scan area */
+.actg{font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:.55rem 0 .3rem}
+.actg:first-of-type{margin-top:0}
+.seqlist{display:flex;flex-direction:column;gap:.35rem;margin-top:.35rem}
+.seqrow{display:grid;grid-template-columns:22px minmax(0,1.3fr) auto auto 32px;gap:.4rem;align-items:center;padding:.35rem .45rem;border-radius:12px;background:var(--bg)}
+.seqrow label{display:flex;align-items:center;gap:.3rem;font-size:.76rem;font-weight:800;color:var(--muted)}
+.seqrow .inp{padding:.38rem .5rem;font-size:.82rem;border-radius:9px;background:#fff}
+.seqrow input.inp{width:64px}
+.seqrow .ibtn{width:32px;height:32px;border-radius:9px}
+.lockv{display:inline-flex;align-items:center;gap:.35rem;padding:.38rem .65rem;border-radius:10px;background:var(--bg2);color:var(--ink2);font-size:.78rem;font-weight:800;white-space:nowrap}
+.lockv .i{width:14px;height:14px;color:var(--muted)}
+@media (max-width:760px){.seqrow{grid-template-columns:22px minmax(0,1fr) auto 32px}.seqrow label:nth-of-type(2){grid-column:2/4}}
