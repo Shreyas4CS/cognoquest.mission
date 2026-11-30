@@ -1692,7 +1692,7 @@ const Page = {
     const changed = p !== this.cur || force; this.cur = p; LS.set('page', p);
     const ids = {collect:'#pCollect', train:'#pTrain', mission:'#pMission'};
     for (const [k, id] of Object.entries(ids)) $(id).hidden = k !== p;
-    if (changed){ const el = $(ids[p]); [...el.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 8))); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); window.scrollTo({top:0, behavior:'smooth'}); }
+    if (changed){ const el = $(ids[p]); [...el.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 8))); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); el.scrollTop = 0; window.scrollTo({top:0, behavior:'smooth'}); }
     if (p === 'collect') renderCollect();
     if (p === 'train') renderTrain();
     if (p === 'mission'){ Mission.render(); renderDrive(); }
@@ -1776,7 +1776,7 @@ const Admin = {
     $('#mList').innerHTML = this.missions.map((m, i) => `<div class="mitem" style="animation-delay:${i*50}ms"><div class="mt"><span class="mid">${esc(m.id)}</span><b>${esc(m.title || 'Untitled')}</b></div>
       <div class="steps">${m.steps.map((s, j) => `<span>${j + 1}. ${esc(s.type === 'push' ? `Push ${s.from} → ${s.to}` : s.obj)}</span>`).join('')}</div>
       <small class="hint">${icon('i-eye', 'width:14px;height:14px;vertical-align:-2px')} ${m.show}s · ${icon('i-clock', 'width:14px;height:14px;vertical-align:-2px')} ${fmtT(m.limit)} · ${m.peek ? 'peek on' : 'no peek'} · ${m.cap === 'auto' ? 'auto capture' : 'key C'}</small>
-      <div class="acts"><button class="btn btn--sm btn--dark" data-ed="${i}">${icon('i-edit')}Edit</button><button class="btn btn--sm" data-pr="${i}">${icon('i-print')}Print</button><button class="btn btn--sm" data-du="${i}" title="Duplicate">${icon('i-copy')}</button><button class="ibtn danger" data-rm="${i}" title="Delete" style="width:34px;height:34px">${icon('i-trash')}</button></div></div>`).join('')
+      <div class="acts"><button class="btn btn--sm btn--dark" data-ed="${i}">${icon('i-edit')}Edit</button><button class="btn btn--sm" data-pr="${i}">${icon('i-print')}Print</button><button class="btn btn--sm" data-du="${i}" title="Duplicate">${icon('i-copy')}</button><button class="ibtn danger" data-rm="${i}" title="Delete">${icon('i-trash')}</button></div></div>`).join('')
       + `<button class="newm" id="newM2"><span>${icon('i-plus')}New mission</span></button>`;
     $('#newM2').onclick = () => this.edit(-1);
   },
