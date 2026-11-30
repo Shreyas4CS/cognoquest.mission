@@ -588,6 +588,9 @@ details.more[open]>summary .i{transform:rotate(180deg)}
 .qrbox::after{content:"";position:absolute;inset:-6px;border-radius:22px;border:2px solid var(--sky);opacity:0;animation:qrPulse 2.4s infinite}
 @keyframes qrPulse{0%{opacity:.7;transform:scale(.96)}100%{opacity:0;transform:scale(1.08)}}
 .paircode{font-family:var(--f-m);font-size:2.3rem;font-weight:700;letter-spacing:.16em;color:var(--sky-d);line-height:1.1}
+.codeedit{display:flex;gap:.4rem;align-items:center;margin-top:.55rem}
+.codeedit .inp{width:8.5rem;flex:none;font-family:var(--f-m);font-weight:700;font-size:1.3rem;letter-spacing:.25em;text-transform:uppercase;text-align:center;padding:.45rem .5rem}
+@media (max-width:760px){.codeedit{justify-content:center;flex-wrap:wrap}}
 .psteps{list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:.4rem;margin-top:.8rem;font-size:.86rem;color:var(--ink2)}
 .psteps li{counter-increment:s;display:flex;gap:.5rem}
 .psteps li::before{content:counter(s);width:20px;height:20px;border-radius:7px;background:var(--sky-s);color:var(--sky-d);font-weight:800;font-size:.72rem;display:grid;place-items:center;flex:none}

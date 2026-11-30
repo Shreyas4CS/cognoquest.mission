@@ -841,7 +841,7 @@ const Link = {
     p.on('open', () => { if (p === this.peer){ this.idTries = 0; this.state = 'ready'; renderPairStatus(); renderSource(); } });
     p.on('error', e => {
       if (p !== this.peer) return;
-      if (e.type === 'unavailable-id'){ try { p.destroy(); } catch {} this.state = 'busy'; renderPairStatus(); if ((this.idTries = (this.idTries || 0) + 1) > 8){ this.idTries = 0; this.code = newCode(); } this.retryT = setTimeout(() => this.start(), 2500); return; }
+      if (e.type === 'unavailable-id'){ try { p.destroy(); } catch {} this.state = 'busy'; renderPairStatus(); if ((this.idTries = (this.idTries || 0) + 1) > 8){ const old = this.code; this.idTries = 0; this.custom = false; this.code = newCode(); toast(`Code ${old} is being used by another laptop. Switched to ${this.code}.`, 'warn'); renderPairStatus(); } this.retryT = setTimeout(() => this.start(), 2500); return; }
       if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)){ this.state = 'bad'; renderPairStatus('Cannot reach the pairing service. Retrying…'); renderSource(); this.retryT = setTimeout(() => this.start(), 5000); return; }
       console.warn('peer', e.type, e);
     });
@@ -862,7 +862,17 @@ const Link = {
       conn.on('close', () => { if (this.conn === conn){ this.conn = null; this.rtt = null; renderSource(); renderSend(); } });
     });
   },
-  newCode(){ this.idTries = 0; this.code = newCode(); try { this.call?.close(); } catch {} this.start(); },
+  /* the organisers / team can pick their own 4-letter code */
+  setCode(c){
+    c = (c || '').toUpperCase().replace(/[^A-Z]/g, '');
+    if (c.length !== 4){ toast('The code must be exactly 4 letters (A to Z)', 'warn'); return false; }
+    if (c === this.code) return true;
+    if (Source.remote && !confirm(`The robot camera is connected with code ${this.code}. Changing the code disconnects it. Continue?`)) return false;
+    clearTimeout(this.retryT); this.idTries = 0; this.custom = true; this.code = c;
+    if (Source.remote || this.call) this.drop(`Pairing code changed to ${c}. Reconnect the phone with the new code.`);
+    this.start(); return true;
+  },
+  newCode(){ this.idTries = 0; this.custom = false; this.code = newCode(); try { this.call?.close(); } catch {} this.start(); },
   send(o){ if (this.conn?.open) this.conn.send(o); },
   /* the phone went away (screen off, browser closed, out of range): drop it right away */
   drop(why){
@@ -895,13 +905,22 @@ function openPair(){
   modal({title:'Connect the robot camera', ok:'', cancel:'Close', wide:true, text:'Connect the phone to the <b>same Wi-Fi</b> as this laptop. Video then goes straight over Wi-Fi in HD.', extra:`
     <div class="pair"><div class="qrbox" id="pairQr"></div><div>
       <small class="hint">Pairing code</small><div class="paircode" id="pairCode">${Link.code}</div>
-      <div class="row wrap" style="margin-top:.5rem"><span class="tag" id="peerTag"></span><button class="btn btn--sm" id="copyLink">${icon('i-copy')}Copy link</button><button class="btn btn--sm btn--ghost" id="newCodeBtn">New code</button></div>
+      <div class="row wrap" style="margin-top:.5rem"><span class="tag" id="peerTag"></span><button class="btn btn--sm" id="copyLink">${icon('i-copy')}Copy link</button><button class="btn btn--sm btn--ghost" id="editCodeBtn">${icon('i-edit')}Change code</button><button class="btn btn--sm btn--ghost" id="newCodeBtn">Random</button></div>
+      <div class="codeedit" id="codeEdit" hidden><input class="inp" id="codeIn" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="New pairing code"><button class="btn btn--sm btn--dark" id="codeSet">Save</button><button class="btn btn--sm btn--ghost" id="codeCancel">Cancel</button></div>
       <ol class="psteps"><li>Phone on the <b>same Wi-Fi</b> as this laptop</li><li>Scan this QR with the phone camera, <b>or</b> open this page on the phone → <b>I'm the robot camera</b> → <b>Scan laptop QR</b></li><li>Mount the phone on the robot, camera facing forward</li></ol><p class="hint" style="margin-top:.4rem">No QR reader? Type the code instead.</p>
     </div></div>
     <p class="hint" id="fileWarn" style="margin-top:.8rem;color:var(--sun-d)" ${location.protocol === 'file:' ? '' : 'hidden'}><b>Heads-up:</b> this page is opened as a local file, so the phone cannot open the QR link. Host it on an https:// site, or just type the code on the phone.</p>`,
     onOpen:m => { m._pair = true; renderPairStatus();
       $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText(Link.url()); toast('Link copied', 'ok'); } catch { toast(Link.url()); } };
       $('#newCodeBtn').onclick = () => { Link.newCode(); renderPairStatus(); };
+      const ed = $('#codeEdit'), inp = $('#codeIn');
+      const openEd = on => { ed.hidden = !on; if (on){ inp.value = Link.code; inp.focus(); inp.select(); } };
+      const save = () => { const c = inp.value; if (Link.setCode(c)){ openEd(false); renderPairStatus(); toast(`Pairing code is now ${Link.code}. Use it on the phone.`, 'ok'); } };
+      $('#editCodeBtn').onclick = () => openEd(ed.hidden);
+      $('#codeCancel').onclick = () => openEd(false);
+      $('#codeSet').onclick = save;
+      inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); save(); } else if (e.key === 'Escape'){ e.stopPropagation(); openEd(false); } });
     }}).then(() => { $('#modal')._pair = false; });
 }
 function renderPairStatus(msg){
