@@ -838,10 +838,10 @@ const Link = {
     if (!window.Peer){ this.state = 'bad'; renderPairStatus('The Wi-Fi link library did not load. Check the internet connection.'); return; }
     this.state = 'busy'; renderPairStatus();
     const p = this.peer = new Peer(PEER_PREFIX + this.code.toLowerCase(), {debug:1});
-    p.on('open', () => { if (p === this.peer){ this.state = 'ready'; renderPairStatus(); renderSource(); } });
+    p.on('open', () => { if (p === this.peer){ this.idTries = 0; this.state = 'ready'; renderPairStatus(); renderSource(); } });
     p.on('error', e => {
       if (p !== this.peer) return;
-      if (e.type === 'unavailable-id'){ this.code = newCode(); this.start(); return; }
+      if (e.type === 'unavailable-id'){ try { p.destroy(); } catch {} this.state = 'busy'; renderPairStatus(); if ((this.idTries = (this.idTries || 0) + 1) > 8){ this.idTries = 0; this.code = newCode(); } this.retryT = setTimeout(() => this.start(), 2500); return; }
       if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)){ this.state = 'bad'; renderPairStatus('Cannot reach the pairing service. Retrying…'); renderSource(); this.retryT = setTimeout(() => this.start(), 5000); return; }
       console.warn('peer', e.type, e);
     });
@@ -862,7 +862,7 @@ const Link = {
       conn.on('close', () => { if (this.conn === conn){ this.conn = null; this.rtt = null; renderSource(); renderSend(); } });
     });
   },
-  newCode(){ this.code = newCode(); try { this.call?.close(); } catch {} this.start(); },
+  newCode(){ this.idTries = 0; this.code = newCode(); try { this.call?.close(); } catch {} this.start(); },
   send(o){ if (this.conn?.open) this.conn.send(o); },
   /* the phone went away (screen off, browser closed, out of range): drop it right away */
   drop(why){
@@ -1116,7 +1116,8 @@ const Cam = {
     const dz = Math.max(1, this.zoom/(this.zoomF || 1)), v = $('#camLocal'); v.style.transform = `${this.facing === 'user' ? 'scaleX(-1) ' : ''}scale(${dz})`;
   },
   async keepAwake(){ try { this.wake = await navigator.wakeLock?.request('screen'); } catch {} },
-  leave(){ this.scanning = false; $('#camScan').hidden = true; this.joined = false; this.paused = false; this.asleep = false; $('#camPaused').hidden = true; clearTimeout(this.retryT); clearInterval(this.pingT); try { this.call?.close(); this.conn?.close(); this.peer?.destroy(); } catch {} this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.wake?.release?.(); }
+  leave(){ this.scanning = false; $('#camScan').hidden = true; this.joined = false; this.paused = false; this.asleep = false; $('#camPaused').hidden = true; clearTimeout(this.retryT); clearInterval(this.pingT); try { this.call?.close(); this.conn?.close(); this.peer?.destroy(); } catch {} this.call = this.conn = this.peer = null; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.wake?.release?.(); this.wake = null;
+    $('#camLocal').srcObject = null; $('#camLive').hidden = true; $('#camDet').hidden = true; $('#camJoin').hidden = false; camStatus('', 'Not connected', 'Enter the code from the laptop'); renderRejoin(); }
 };
 function camStatus(s, title, sub){ $('#camDot').dataset.s = s; $('#camState').textContent = title; $('#camSub').textContent = sub; }
 document.addEventListener('visibilitychange', () => { if (!Cam.joined) return; document.hidden ? Cam.sleep() : Cam.asleep ? Cam.wakeUp() : Cam.keepAwake(); });
