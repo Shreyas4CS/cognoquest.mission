@@ -780,9 +780,10 @@ const Source = {
     if (!this.off && (this.want === 'phone' || this.kind === 'none')){ this.want = 'phone'; LS.set('src', 'phone'); this.stopLocal(); this.show('phone'); }
     toast('Robot camera connected', 'ok'); renderSource(); renderPairStatus();
   },
-  remoteLost(){
-    this.remote = null;
-    if (this.kind === 'phone'){ this.show('none'); toast('Robot camera disconnected. It reconnects when the phone is back.', 'warn'); if (Drive.moving()) Drive.stopAll(); }
+  remoteLost(why){
+    const was = !!this.remote; this.remote = null;
+    if (this.kind === 'phone'){ if (Shoot.on) Shoot.stop(); this.show('none'); if (Drive.moving()) Drive.stopAll(); }
+    if (was) toast(why || 'Robot camera disconnected. It reconnects when the phone is back.', 'warn');
     renderSource(); renderPairStatus();
   }
 };
@@ -847,8 +848,8 @@ const Link = {
     p.on('disconnected', () => { if (p === this.peer && !p.destroyed) setTimeout(() => { try { p.reconnect(); } catch {} }, 1500); });
     p.on('call', call => {
       if (this.call && this.call !== call){ try { this.call.close(); } catch {} }
-      this.call = call; call.answer();
-      call.on('stream', s => { if (this.call === call) Source.setRemote(s); });
+      this.call = call; this.seen = performance.now(); call.answer();
+      call.on('stream', s => { if (this.call === call){ this.seen = performance.now(); Source.setRemote(s); } });
       call.on('close', () => { if (this.call === call){ this.call = null; Source.remoteLost(); } });
       const pc = call.peerConnection;
       pc?.addEventListener('iceconnectionstatechange', () => { if (['failed', 'closed'].includes(pc.iceConnectionState) && this.call === call){ this.call = null; Source.remoteLost(); } });
@@ -857,14 +858,23 @@ const Link = {
       if (this.conn && this.conn !== conn){ try { this.conn.close(); } catch {} }
       this.conn = conn;
       conn.on('data', d => this.onData(d));
-      conn.on('open', () => { if (Source.off && Source.want === 'phone') conn.send({t:'camOff'}); renderSource(); renderSend(); });
+      conn.on('open', () => { this.seen = performance.now(); if (Source.off && Source.want === 'phone') conn.send({t:'camOff'}); renderSource(); renderSend(); });
       conn.on('close', () => { if (this.conn === conn){ this.conn = null; this.rtt = null; renderSource(); renderSend(); } });
     });
   },
   newCode(){ this.code = newCode(); try { this.call?.close(); } catch {} this.start(); },
   send(o){ if (this.conn?.open) this.conn.send(o); },
+  /* the phone went away (screen off, browser closed, out of range): drop it right away */
+  drop(why){
+    const c = this.call, k = this.conn; this.call = null; this.conn = null; this.rtt = null; this.info = null;
+    try { c?.close(); } catch {} try { k?.close(); } catch {}
+    if (Source.remote) Source.remoteLost(why); else { renderSource(); renderPairStatus(); }
+    renderSend();
+  },
   onData(d){
     if (!d || typeof d !== 'object') return;
+    this.seen = performance.now();
+    if (d.t === 'bye'){ this.drop('Robot camera phone was switched off. Disconnected.'); return; }
     if (d.t === 'ping') this.send({t:'pong', ts:d.ts});
     else if (d.t === 'rtt'){ this.rtt = d.v; $('#pLat').textContent = Math.round(d.v) + ' ms'; }
     else if (d.t === 'info'){
@@ -878,6 +888,8 @@ const Link = {
     else if (d.t === 'modelAck'){ this.onAck?.(d); }
   }
 };
+/* heartbeat: the phone pings every 2 s. If nothing arrives for 6 s, the phone is off or gone */
+setInterval(() => { if (Source.remote && performance.now() - (Link.seen || 0) > 6000) Link.drop('Robot camera phone stopped responding. Disconnected.'); }, 1500);
 function openPair(){
   if (!Link.peer) Link.start();
   modal({title:'Connect the robot camera', ok:'', cancel:'Close', wide:true, text:'Connect the phone to the <b>same Wi-Fi</b> as this laptop. Video then goes straight over Wi-Fi in HD.', extra:`
@@ -924,6 +936,7 @@ const Cam = {
   async join(code){
     code = (code || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
     if (code.length !== 4){ toast('Type the 4-letter code shown on the laptop', 'warn'); return; }
+    if (this.asleep) return;
     this.code = code; LS.set('camCode', code); this.joined = true; $('#camJoin').hidden = true;
     if (!this.stream && !(await this.open())){ $('#camJoin').hidden = false; this.joined = false; return; }
     this.keepAwake();
@@ -942,7 +955,7 @@ const Cam = {
   },
   connect(){
     clearTimeout(this.retryT);
-    if (!this.joined || !this.peer || this.peer.destroyed) return;
+    if (!this.joined || this.asleep || !this.peer || this.peer.destroyed) return;
     const id = PEER_PREFIX + this.code.toLowerCase();
     try { this.conn?.close(); } catch {} try { this.call?.close(); } catch {}
     const conn = this.conn = this.peer.connect(id, {reliable:true});
@@ -1005,7 +1018,26 @@ const Cam = {
     }
   },
   stopScan(){ this.scanning = false; $('#camScan').hidden = true; if (!this.joined){ $('#camJoin').hidden = false; this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; } },
-  lost(){ $('#camLive').hidden = true; clearInterval(this.pingT); if (this.joined){ camStatus('busy', 'Reconnecting…', 'Connection to the laptop dropped'); this.retry(); } },
+  /* screen switched off / app hidden: tell the laptop, release the camera, stop retrying */
+  sleep(){
+    if (!this.joined || this.asleep) return;
+    this.asleep = true; clearTimeout(this.retryT); clearInterval(this.pingT);
+    try { this.conn?.open && this.conn.send({t:'bye'}); } catch {}
+    const c = this.call, k = this.conn; this.call = null; this.conn = null;
+    setTimeout(() => { try { c?.close(); } catch {} try { k?.close(); } catch {} }, 150);   // let the bye message go out first
+    this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; $('#camLocal').srcObject = null;
+    $('#camLive').hidden = true; camStatus('busy', 'Disconnected', 'The screen was turned off');
+  },
+  /* screen back on: camera on again and reconnect to the same laptop */
+  async wakeUp(){
+    if (!this.joined || !this.asleep) return;
+    this.asleep = false; this.paused = false; $('#camPaused').hidden = true;
+    camStatus('busy', 'Reconnecting…', 'Looking for laptop ' + this.code);
+    if (!(await this.open())) return;
+    this.keepAwake();
+    if (!this.peer || this.peer.destroyed) this.join(this.code); else this.connect();
+  },
+  lost(){ if (this.asleep) return; $('#camLive').hidden = true; clearInterval(this.pingT); if (this.joined){ camStatus('busy', 'Reconnecting…', 'Connection to the laptop dropped'); this.retry(); } },
   retry(){ clearTimeout(this.retryT); this.retryT = setTimeout(() => this.connect(), 2500); },
   startPing(){ clearInterval(this.pingT); this.pingT = setInterval(() => { if (this.conn?.open) this.conn.send({t:'ping', ts:performance.now()}); }, 2000); },
   onCmd(d){
@@ -1084,10 +1116,11 @@ const Cam = {
     const dz = Math.max(1, this.zoom/(this.zoomF || 1)), v = $('#camLocal'); v.style.transform = `${this.facing === 'user' ? 'scaleX(-1) ' : ''}scale(${dz})`;
   },
   async keepAwake(){ try { this.wake = await navigator.wakeLock?.request('screen'); } catch {} },
-  leave(){ this.scanning = false; $('#camScan').hidden = true; this.joined = false; this.paused = false; $('#camPaused').hidden = true; clearTimeout(this.retryT); clearInterval(this.pingT); try { this.call?.close(); this.conn?.close(); this.peer?.destroy(); } catch {} this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.wake?.release?.(); }
+  leave(){ this.scanning = false; $('#camScan').hidden = true; this.joined = false; this.paused = false; this.asleep = false; $('#camPaused').hidden = true; clearTimeout(this.retryT); clearInterval(this.pingT); try { this.call?.close(); this.conn?.close(); this.peer?.destroy(); } catch {} this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.wake?.release?.(); }
 };
 function camStatus(s, title, sub){ $('#camDot').dataset.s = s; $('#camState').textContent = title; $('#camSub').textContent = sub; }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Cam.joined) Cam.keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (!Cam.joined) return; document.hidden ? Cam.sleep() : Cam.asleep ? Cam.wakeUp() : Cam.keepAwake(); });
+window.addEventListener('pagehide', () => Cam.sleep());
 
 /* =====================================================================
    BLUETOOTH · Nordic UART to the ESP32:  D,<left>,<right>  (−100…100)  and  S
