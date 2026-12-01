@@ -235,6 +235,7 @@
     <div class="cam-tools">
       <button class="ibtn" data-ct="switch" title="Switch camera"><svg class="i"><use href="#i-switch"/></svg></button>
       <button class="ibtn" data-ct="torch" title="Torch"><svg class="i"><use href="#i-torch"/></svg></button>
+      <button class="ibtn" data-ct="wide" title="Ultrawide lens (0.5x)" hidden><b class="mono" style="font-size:.72rem">0.5x</b></button>
       <button class="ibtn" data-ct="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" style="font-size:.78rem" id="camZ">1x</b></button>
       <button class="ibtn" data-ct="focus" title="Focus: auto / lock"><svg class="i"><use href="#i-focus"/></svg></button>
       <button class="ibtn" data-ct="quality" title="Stream quality"><b class="mono" style="font-size:.72rem" id="camQ">480p</b></button>
@@ -306,6 +307,7 @@
         <button class="ibtn" data-v="mirror" title="Mirror"><svg class="i"><use href="#i-mirror"/></svg></button>
         <button class="ibtn" data-v="flip" title="Flip upside down"><svg class="i"><use href="#i-flip"/></svg></button>
         <button class="ibtn" data-v="torch" title="Phone torch"><svg class="i"><use href="#i-torch"/></svg></button>
+        <button class="ibtn zoomb" data-v="wide" title="Ultrawide lens on the robot phone (0.5x)"><b class="mono">0.5x</b></button>
         <button class="ibtn zoomb" data-v="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" id="zoomTxt">1x</b></button>
         <button class="ibtn" data-v="focus" title="Auto focus · click to lock. Click the video to focus on a spot"><svg class="i"><use href="#i-focus"/></svg></button>
         <span class="sep"></span>
@@ -720,8 +722,8 @@ const vid = $('#mVideo');
 /* camera zoom, focus and Wi-Fi path helpers (used by the laptop and the phone) */
 async function hwZoom(track, z){                       // returns how much of the zoom the camera did itself (1 = none)
   const caps = track?.getCapabilities?.() || {};
-  if (!caps.zoom || z <= 1){ if (caps.zoom) try { await track.applyConstraints({advanced:[{zoom:caps.zoom.min || 1}]}); } catch {} return 1; }
-  const min = caps.zoom.min || 1, max = caps.zoom.max || min, v = clamp(min*z, min, max);
+  if (!caps.zoom || z <= 1){ if (caps.zoom) try { await track.applyConstraints({advanced:[{zoom:clamp(1, caps.zoom.min || 1, caps.zoom.max || 1)}]}); } catch {} return 1; }
+  const min = Math.max(1, caps.zoom.min || 1), max = Math.max(min, caps.zoom.max || min), v = clamp(min*z, min, max);
   try { await track.applyConstraints({advanced:[{zoom:v}]}); return v/min; } catch { return 1; }
 }
 async function hwFocus(track, mode, pt){                // mode 'auto' | 'lock'; pt = {x,y} 0..1 to focus on a spot
@@ -837,6 +839,7 @@ function renderSource(){
   for (const v of ['rot', 'mirror', 'flip']) $(`[data-v="${v}"]`).classList.toggle('on', !!S[v]);
   const dz = on ? Source.dz() : 1;
   vid.style.transform = `scale(${(S.mirror ? -1 : 1)*(S.rot ? -1 : 1)*dz},${(S.flip ? -1 : 1)*(S.rot ? -1 : 1)*dz})`;
+  const wb = $('[data-v="wide"]'), wok = k === 'phone' && !!Link.info?.wideOk; wb.classList.toggle('dim', !wok); wb.classList.toggle('on', wok && !!Link.info?.wide); wb.title = !wok ? 'Ultrawide (0.5x): needs a robot phone with an ultrawide lens' : Link.info?.wide ? 'Ultrawide on · click for the normal lens' : 'Ultrawide lens on the robot phone (0.5x)';
   $('#zoomTxt').textContent = (S.zoom || 1) + 'x'; $('[data-v="zoom"]').disabled = !on; $('[data-v="zoom"]').classList.toggle('on', (S.zoom || 1) > 1);
   const fb = $('[data-v="focus"]'); fb.disabled = !on; fb.classList.toggle('on', Source.focus === 'lock'); fb.title = Source.focus === 'lock' ? 'Focus locked · click for auto focus' : 'Auto focus · click to lock. Click the video to focus on a spot';
   const net = k === 'phone' ? Link.info?.net : null;
@@ -981,18 +984,23 @@ function renderPairStatus(msg){
    ROBOT CAMERA (phone side)
    ===================================================================== */
 const Cam = {
-  stream:null, facing:'environment', torch:false, qSel:LS.get('camQSel', 'auto'), q:'480', net:'unknown', zoom:1, zoomF:1, focus:'auto', scanning:false, peer:null, conn:null, call:null, code:'', joined:false, retryT:0, pingT:0, wake:null, model:null, detT:0,
+  stream:null, facing:'environment', torch:false, qSel:LS.get('camQSel', 'auto'), q:'480', net:'unknown', zoom:1, zoomF:1, focus:'auto', wide:LS.get('camWide', false), wideHow:undefined, wideDev:null, wideMin:1, scanning:false, peer:null, conn:null, call:null, code:'', joined:false, retryT:0, pingT:0, wake:null, model:null, detT:0,
   async open(){
     this.stream?.getTracks().forEach(t => t.stop());
     this.q = this.qSel !== 'auto' ? this.qSel : this.net === 'lan' ? '720' : '480';   // same Wi-Fi = HD automatically
     const [w, h] = {480:[640, 480], 720:[1280, 720], 1080:[1920, 1080]}[this.q];
-    try { this.stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:this.facing}, width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:24, max:30}}}); }
-    catch (e) { this.stream = null; camStatus('bad', 'Camera blocked', e.name === 'NotAllowedError' ? 'Allow the camera for this page in the browser settings' : (e.message || e.name)); return false; }
+    const back = this.facing === 'environment', lens = back && this.wide && this.wideHow === 'lens' && this.wideDev;
+    const vc = lens ? {deviceId:{exact:this.wideDev}} : {facingMode:{ideal:this.facing}};
+    try { this.stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{...vc, width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:24, max:30}}}); }
+    catch (e) { if (lens){ this.wide = false; this.wideHow = null; LS.set('camWide', false); toast('The ultrawide lens could not be opened', 'warn'); return this.open(); } this.stream = null; camStatus('bad', 'Camera blocked', e.name === 'NotAllowedError' ? 'Allow the camera for this page in the browser settings' : (e.message || e.name)); return false; }
     const v = $('#camLocal'); v.srcObject = this.stream; v.play().catch(() => {}); v.style.transform = this.facing === 'user' ? 'scaleX(-1)' : '';
     this.torch = false; this.renderTools();
     const tr = this.stream.getVideoTracks()[0], snd = this.call?.peerConnection?.getSenders?.().find(s => s.track?.kind === 'video' || s.track === null);
     if (snd && tr) await snd.replaceTrack(tr).catch(e => console.warn(e));
-    if (this.zoom > 1) this.zoomF = await hwZoom(tr, this.zoom); else this.zoomF = 1;
+    if (back && this.wideHow === undefined){ await this.detectWide(tr); if (this.wide && this.wideHow === 'lens') return this.open(); }
+    if (back && this.wide && !this.wideHow){ this.wide = false; LS.set('camWide', false); }
+    if (back && this.wide && this.wideHow === 'zoom'){ this.zoom = 1; this.zoomF = 1; try { await tr.applyConstraints({advanced:[{zoom:this.wideMin}]}); } catch {} }
+    else if (this.zoom > 1) this.zoomF = await hwZoom(tr, this.zoom); else this.zoomF = 1;
     if (this.focus === 'lock') await hwFocus(tr, 'lock');
     this.setBitrate(); this.renderTools(); this.sendInfo(); return true;
   },
@@ -1051,8 +1059,29 @@ const Cam = {
   },
   okStatus(){ const lan = this.net === 'lan'; camStatus(lan || this.net === 'unknown' ? 'ok' : 'busy', lan ? `Same Wi-Fi · HD ${this.q}p` : this.net === 'unknown' ? 'Streaming to the laptop' : 'Not on the same Wi-Fi', lan ? `Laptop ${this.code} · keep this screen on` : this.net === 'unknown' ? `Laptop ${this.code} · ${this.q}p` : `Join the laptop's Wi-Fi for HD · now ${this.q}p`); },
   note(t){ toast(t, 'warn'); this.conn?.open && this.conn.send({t:'note', text:t}); },
+  /* does this phone have an ultrawide view? a separate "Ultra Wide" back lens, or a camera that zooms out below 1x */
+  async detectWide(tr){
+    this.wideHow = null; this.wideDev = null; this.wideMin = 1;
+    try {
+      const cur = tr.getSettings?.().deviceId, ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+      const uw = ds.find(d => d.deviceId !== cur && /ultra ?wide|ultrawide|0[.,]5 ?x/i.test(d.label) && !/front|user|selfie/i.test(d.label));
+      if (uw){ this.wideHow = 'lens'; this.wideDev = uw.deviceId; return; }
+    } catch {}
+    const z = tr.getCapabilities?.().zoom;
+    if (z && z.min < .95){ this.wideHow = 'zoom'; this.wideMin = z.min; }
+  },
+  async setWide(on){
+    if (this.paused) return;
+    if (this.facing !== 'environment'){ this.note('Ultrawide works with the back camera only'); return; }
+    if (on && !this.wideHow){ this.note('This phone does not let the browser use an ultrawide lens'); return; }
+    this.wide = !!on; LS.set('camWide', this.wide); if (this.wide) this.zoom = 1;
+    await this.open(); this.renderTools(); this.sendInfo();
+    toast(this.wide ? 'Ultrawide 0.5x · sees more of the track' : 'Normal lens 1x');
+  },
   async setZoom(z){
-    if (this.paused) return; this.zoom = clamp(+z || 1, 1, 3);
+    if (this.paused) return; z = clamp(+z || 1, 1, 3);
+    if (this.wide && z > 1){ this.wide = false; LS.set('camWide', false); this.zoom = z; await this.open(); return; }
+    this.zoom = z;
     this.zoomF = await hwZoom(this.stream?.getVideoTracks()[0], this.zoom);
     this.renderTools(); this.sendInfo();
   },
@@ -1112,6 +1141,7 @@ const Cam = {
     else if (d.t === 'torch') this.tool('torch');
     else if (d.t === 'model') this.setModel(d);
     else if (d.t === 'zoom') this.setZoom(d.v);
+    else if (d.t === 'wide') this.setWide(d.v);
     else if (d.t === 'focus') this.setFocus(d.mode, d.pt);
   },
   /* the trained model sent from the laptop: the phone shows its own live labels */
@@ -1141,7 +1171,7 @@ const Cam = {
     }
     this.detT = 0;
   },
-  sendInfo(){ if (this.conn?.open) this.conn.send({t:'info', facing:this.facing, torch:this.torch, q:this.q, paused:!!this.paused, net:this.net, zoom:this.zoom, zoomF:this.zoomF, focus:this.focus}); },
+  sendInfo(){ if (this.conn?.open) this.conn.send({t:'info', facing:this.facing, torch:this.torch, q:this.q, paused:!!this.paused, net:this.net, zoom:this.zoom, zoomF:this.zoomF, focus:this.focus, wide:!!this.wide, wideOk:this.facing === 'environment' && !!this.wideHow}); },
   /* the laptop switched the camera off: release the camera, keep the Wi-Fi link */
   pause(){
     if (this.paused) return;
@@ -1170,11 +1200,13 @@ const Cam = {
     }
     else if (a === 'quality'){ const o = ['auto', '480', '720', '1080']; this.qSel = o[(o.indexOf(this.qSel) + 1) % o.length]; LS.set('camQSel', this.qSel); await this.open(); this.okStatus(); toast(this.qSel === 'auto' ? `Quality auto (${this.q}p${this.net === 'lan' ? ', same Wi-Fi' : ''})` : `Stream quality ${this.q}p`); }
     else if (a === 'zoom'){ await this.setZoom(this.zoom % 3 + 1); toast(`Zoom ${this.zoom}x`); }
+    else if (a === 'wide') await this.setWide(!this.wide);
     else if (a === 'focus'){ await this.setFocus(this.focus === 'auto' ? 'lock' : 'auto'); toast(this.focus === 'lock' ? 'Focus locked' : 'Auto focus'); }
     else if (a === 'full'){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
   },
   renderTools(){
     $('#camQ').textContent = this.qSel === 'auto' ? 'AUTO' : this.q + 'p'; $('[data-ct="torch"]').classList.toggle('on', this.torch);
+    const wb = $('[data-ct="wide"]'); wb.hidden = !(this.facing === 'environment' && this.wideHow); wb.classList.toggle('on', !!this.wide);
     $('#camZ').textContent = this.zoom + 'x'; $('[data-ct="zoom"]').classList.toggle('on', this.zoom > 1); $('[data-ct="focus"]').classList.toggle('on', this.focus === 'lock');
     const dz = Math.max(1, this.zoom/(this.zoomF || 1)), v = $('#camLocal'); v.style.transform = `${this.facing === 'user' ? 'scaleX(-1) ' : ''}scale(${dz})`;
   },
@@ -2365,6 +2397,7 @@ $$('[data-v]').forEach(b => b.onclick = () => {
   else if (v === 'switch') Source.switchCam();
   else if (v === 'torch') Link.send({t:'torch'});
   else if (v === 'zoom') Source.zoomStep();
+  else if (v === 'wide'){ if (!Link.info?.wideOk){ toast(Source.kind === 'phone' ? 'This phone does not let the browser use an ultrawide lens' : 'Ultrawide needs the robot camera (phone)', 'warn'); return; } Link.send({t:'wide', v:!Link.info.wide}); }
   else if (v === 'focus') Source.focusStep();
   else if (v === 'full') document.fullscreenElement ? document.exitFullscreen() : $('#stage').requestFullscreen?.();
 });
