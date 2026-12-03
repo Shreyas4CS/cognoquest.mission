@@ -1672,8 +1672,9 @@ const OACT = {
 };
 const ODEF = {s:'F', cm:20, act:'STOP', secs:.6, speed:50, always:false, on:true};
 const PROG_DEF = () => ({name:'CognoAIV-Car-01', sensors:[], keys:[], obs:[]});   // empty: only the fixed motor driver pins
-/* older versions saved six starter key blocks (W S A D Q E). Drop them if they were never changed */
-(() => { const p = LS.get('prog', null); if (p?.keys && p.keys.map(k => k.k + k.m).join() === 'Wf,Sb,Al,Dr,Qtl,Etr'){ p.keys = []; LS.set('prog', p); } })();
+/* one-time reset: older versions started with key blocks. Every device starts again with an empty
+   Code tab (only the fixed motor driver pins). The Bluetooth name is kept */
+(() => { if (LS.get('progV', 0) >= 2) return; const p = LS.get('prog', null); if (p) LS.set('prog', {name:p.name || PROG_DEF().name, sensors:[], keys:[], obs:[]}); LS.set('progV', 2); })();
 function obsText(o, html = true){
   const b = s => html ? `<b>${esc(s)}</b>` : s, A = OACT[o.act];
   const what = {STOP:b('stop'), SLOW:`${b('slow down')} to ${o.speed}%`, LEFT:`${b('steer left')} for ${fmtS(o.secs)} at ${o.speed}%`, RIGHT:`${b('steer right')} for ${fmtS(o.secs)} at ${o.speed}%`, BACK:`${b('back up')} for ${fmtS(o.secs)} at ${o.speed}%`}[o.act];
@@ -1828,7 +1829,7 @@ function codeEvents(){
     else if (t.closest('#cConnect')) BLE.pair();
     else if (t.closest('#cUpload')) Prog.upload();
     else if (t.closest('#cUseRobot')){ if (await modal({title:"Use the robot's program?", text:'Your blocks will be replaced by the program saved on the robot.', ok:'Use it'})){ Prog.fromLines(Prog.robot); renderCode(); renderKeys(); } }
-    else if (t.closest('#cReset')){ if (await modal({title:'Reset your blocks?', text:'Goes back to the default program: no sensors and W A S D Q E keys. Obstacle rules stay in Conditions.', ok:'Reset', danger:true})){ const obs = d.obs; Prog.d = {...PROG_DEF(), obs}; Prog.save(); renderCode(); renderKeys(); } }
+    else if (t.closest('#cReset')){ if (await modal({title:'Reset your blocks?', text:'Removes all your blocks. Only the fixed motor driver pins and the Bluetooth name stay. Obstacle rules stay in Conditions.', ok:'Reset', danger:true})){ const obs = d.obs; Prog.d = {...PROG_DEF(), name:d.name, obs}; Prog.save(); renderCode(); renderKeys(); } }
   });
   P.addEventListener('change', e => {
     const t = e.target, d = Prog.d;
@@ -2660,7 +2661,7 @@ $('#eraseBtn').onclick = async () => {
   if (['search', 'reveal', 'run'].includes(Mission.state)){ toast('Finish or end the mission first', 'warn'); return; }
   if (!(await modal({title:'Erase all data on this device?', danger:true, ok:'Erase everything', text:`This deletes <b>${Data.real().length} objects</b>, <b>${Data.total()} photos</b>, the trained model, your conditions, mission results and team settings from this browser. Organiser missions are kept. This cannot be undone.`}))) return;
   Drive.stopAll(); for (const s of ['classes', 'images', 'runs', 'kv']) await DB.clear(s);
-  for (const k of ['settings', 'page', 'sel', 'src', 'rules']) LS.del(k);
+  for (const k of ['settings', 'page', 'sel', 'src', 'rules', 'prog']) LS.del(k);
   toast('All data erased. Reloading…', 'ok'); setTimeout(() => location.reload(), 900);
 };
 // stage
