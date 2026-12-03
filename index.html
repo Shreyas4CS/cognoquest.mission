@@ -86,6 +86,9 @@
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
   <symbol id="i-speak" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-sonar" viewBox="0 0 24 24"><rect x="3" y="9" width="5" height="6" rx="1"/><path d="M12 8.5a5 5 0 0 1 0 7M15.5 6a9 9 0 0 1 0 12M19 3.5a13 13 0 0 1 0 17"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
   <symbol id="i-arrowup" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
   <symbol id="i-arrowdown" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
 </svg>
@@ -235,7 +238,6 @@
     <div class="cam-tools">
       <button class="ibtn" data-ct="switch" title="Switch camera"><svg class="i"><use href="#i-switch"/></svg></button>
       <button class="ibtn" data-ct="torch" title="Torch"><svg class="i"><use href="#i-torch"/></svg></button>
-      <button class="ibtn" data-ct="wide" title="Ultrawide lens (0.5x)" hidden><b class="mono" style="font-size:.72rem">0.5x</b></button>
       <button class="ibtn" data-ct="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" style="font-size:.78rem" id="camZ">1x</b></button>
       <button class="ibtn" data-ct="focus" title="Focus: auto / lock"><svg class="i"><use href="#i-focus"/></svg></button>
       <button class="ibtn" data-ct="quality" title="Stream quality"><b class="mono" style="font-size:.72rem" id="camQ">480p</b></button>
@@ -268,9 +270,11 @@
       <span class="sline" id="l1"><i></i></span>
       <button class="stp" data-p="rules"><span class="sn">2</span><span><b><span class="hide-sm">Conditions</span><span class="show-sm">Rules</span></b><small id="s15sub">None yet</small></span></button>
       <span class="sline" id="l15"><i></i></span>
-      <button class="stp" data-p="train"><span class="sn">3</span><span><b>Train</b><small id="s2sub">Not trained</small></span></button>
+      <button class="stp" data-p="code"><span class="sn">3</span><span><b>Code</b><small id="s17sub">Not uploaded</small></span></button>
+      <span class="sline" id="l17"><i></i></span>
+      <button class="stp" data-p="train"><span class="sn">4</span><span><b>Train</b><small id="s2sub">Not trained</small></span></button>
       <span class="sline" id="l2"><i></i></span>
-      <button class="stp" data-p="mission"><span class="sn">4</span><span><b>Mission</b><small id="s3sub">Drive &amp; capture</small></span></button>
+      <button class="stp" data-p="mission"><span class="sn">5</span><span><b>Mission</b><small id="s3sub">Drive &amp; capture</small></span></button>
     </nav>
     <div class="hright">
       <span class="hchip htimer" id="hTimer" hidden>05:00</span>
@@ -307,7 +311,6 @@
         <button class="ibtn" data-v="mirror" title="Mirror"><svg class="i"><use href="#i-mirror"/></svg></button>
         <button class="ibtn" data-v="flip" title="Flip upside down"><svg class="i"><use href="#i-flip"/></svg></button>
         <button class="ibtn" data-v="torch" title="Phone torch"><svg class="i"><use href="#i-torch"/></svg></button>
-        <button class="ibtn zoomb" data-v="wide" title="Ultrawide lens on the robot phone (0.5x)"><b class="mono">0.5x</b></button>
         <button class="ibtn zoomb" data-v="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" id="zoomTxt">1x</b></button>
         <button class="ibtn" data-v="focus" title="Auto focus · click to lock. Click the video to focus on a spot"><svg class="i"><use href="#i-focus"/></svg></button>
         <span class="sep"></span>
@@ -335,14 +338,26 @@
       <div class="phead"><div><span class="k">Step 2</span><h1>Conditions</h1><p>Tell the robot what to do when its AI sees a sign. The laptop decides, the robot obeys, even if you are driving.</p></div><span class="tag violet" id="rTag">0 conditions</span></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-plus"/></svg>Add a condition</h2></div><div class="pb" id="rForm"></div></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-rules"/></svg>Your conditions</h2><div class="r"><span class="tag" id="rCount">0 on</span></div></div><div class="pb"><div class="rlist" id="rList"></div></div></div>
+      <div class="panel" id="oPanel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Obstacle rules · ultrasonic</h2><div class="r"><span class="tag" id="oCount">0 on</span></div></div><div class="pb" id="oBody"></div></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-eye"/></svg>Live check</h2></div><div class="pb" id="rLive"></div></div>
       <div class="panel"><div class="pb hint" style="padding-top:1rem;line-height:1.6"><b>How it works on the track:</b> conditions switch on when the mission starts. An <b>auto zone</b> switches off the keyboard and the robot drives itself until it sees the zone-end board. <b>Moves</b> (turns, forward, reverse, custom moves) run for the seconds you set: test them in the test zone and tune the time. A <b>stop</b> holds the robot. Press <kbd>O</kbd> to take over in an emergency (−5).</div></div>
       <button class="nextcta" id="toTrain2"></button>
     </aside>
 
-    <!-- ===== 3 TRAIN ===== -->
+    <!-- ===== 3 CODE ===== -->
+    <aside class="side" id="pCode" hidden>
+      <div class="phead"><div><span class="k">Step 3</span><h1>Code your robot</h1><p>Snap blocks together, then upload them to the robot over Bluetooth. The robot keeps your program, even after you switch it off.</p></div><span class="tag violet" id="cTag">Not uploaded</span></div>
+      <div class="panel" id="cRobot"></div>
+      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-code"/></svg>Your program</h2><div class="r"><button class="btn btn--sm btn--ghost" id="cReset">Reset</button></div></div><div class="pb"><div class="bprog" id="cProg"></div></div></div>
+      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-plus"/></svg>Add a block</h2><div class="r"><small class="hint">Drag into your program, or tap</small></div></div><div class="pb"><div class="bpal" id="cPal"></div></div></div>
+      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Sensors live</h2></div><div class="pb" id="cLive"></div></div>
+      <div class="panel"><div class="pb hint" style="padding-top:1rem;line-height:1.6"><b>Wiring an HC-SR04:</b> VCC → 5V, GND → GND, TRIG → the TRIG pin you chose. The ECHO pin gives out 5 V, so connect it through a <b>1 kΩ</b> resistor to the ECHO pin you chose, and put a <b>2 kΩ</b> resistor from that ESP32 pin to GND. The motor driver pins are fixed and can't be changed.</div></div>
+      <button class="nextcta" id="toTrain3"></button>
+    </aside>
+
+    <!-- ===== 4 TRAIN ===== -->
     <aside class="side" id="pTrain" hidden>
-      <div class="phead"><div><span class="k">Step 3</span><h1>Train the AI</h1><p>The AI learns from your photos and tests itself on photos it never saw.</p></div><span class="tag" id="trTag">Not trained</span></div>
+      <div class="phead"><div><span class="k">Step 4</span><h1>Train the AI</h1><p>The AI learns from your photos and tests itself on photos it never saw.</p></div><span class="tag" id="trTag">Not trained</span></div>
       <div class="panel"><div class="pb" style="padding-top:1.1rem">
         <div class="dsrow"><div class="stat"><b id="dsObj">0</b><small>objects ready</small></div><div class="stat"><b id="dsImg">0</b><small>photos</small></div><div class="stat"><b id="dsAcc">—</b><small>accuracy</small></div></div>
         <div class="warnlist" id="dsWarn"></div>
@@ -364,22 +379,23 @@
 
     <!-- ===== 3 MISSION ===== -->
     <aside class="side" id="pMission" hidden>
-      <div class="phead"><div><span class="k">Step 4</span><h1>Mission</h1><p>Drive with the keyboard, find the START QR and follow the rules.</p></div><span class="tag brand" id="mTag">Ready</span></div>
+      <div class="phead"><div><span class="k">Step 5</span><h1>Mission</h1><p>Drive with the keyboard, find the START QR and follow the rules.</p></div><span class="tag brand" id="mTag">Ready</span></div>
       <div class="panel modebar idle" id="modeBar"></div>
       <div class="panel mstate" id="mBox"></div>
       <div class="panel" id="drivePanel">
         <div class="ph"><h2><svg class="i"><use href="#i-key"/></svg>Drive</h2><div class="r"><span class="dirpill" id="dirPill"><svg class="i"><use href="#i-stop"/></svg>STOPPED</span></div></div>
         <div class="pb">
           <div class="drive">
-            <div class="kb" id="kbd"><div class="key turnk" data-k="q" title="Timed turn left (set the time in Tuning)">Q<small>turn</small></div><div class="key" data-k="f">W</div><div class="key turnk" data-k="e" title="Timed turn right (set the time in Tuning)">E<small>turn</small></div><div class="key" data-k="l">A</div><div class="key" data-k="b">S</div><div class="key" data-k="r">D</div><div class="key space" data-k="stop">SPACE · STOP</div></div>
+            <div class="kb" id="kbd"><div class="key" data-k="Q">Q<small></small></div><div class="key" data-k="W">W<small></small></div><div class="key" data-k="E">E<small></small></div><div class="key" data-k="A">A<small></small></div><div class="key" data-k="S">S<small></small></div><div class="key" data-k="D">D<small></small></div><div class="key space" data-k="stop">SPACE · STOP</div></div>
             <div><div class="gauge"><svg viewBox="0 0 240 150"><path d="M20 130a100 100 0 0 1 200 0" fill="none" stroke="var(--line2)" stroke-width="16" stroke-linecap="round"/><path id="gArc" d="M20 130a100 100 0 0 1 200 0" fill="none" stroke="url(#rg)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="transition:stroke-dashoffset .25s"/><text class="gv" x="120" y="118" text-anchor="middle" id="gVal">0</text><text class="gu" x="120" y="142" text-anchor="middle" id="gSub">SPEED 50%</text></svg></div>
               <div class="wbars"><div class="wbar"><span>L</span><span class="t"><i id="wlB"></i></span><output id="wl">0</output></div><div class="wbar"><span>R</span><span class="t"><i id="wrB"></i></span><output id="wr">0</output></div></div></div>
           </div>
           <div class="numrow" id="numrow"></div>
-          <p class="hint" style="text-align:center;margin-top:.5rem"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows · <kbd>Q</kbd>/<kbd>E</kbd> timed turn (<kbd>Shift</kbd> half) · <kbd>1</kbd>–<kbd>0</kbd> speed · <kbd>C</kbd> capture · <kbd>H</kbd> peek · <kbd>O</kbd> take over</p>
+          <div class="usstrip" id="usStrip" hidden></div>
+          <p class="hint" style="text-align:center;margin-top:.5rem" id="keyHint"></p>
           <details class="more"><summary><svg class="i"><use href="#i-chev"/></svg>Tuning</summary>
             <div class="fgrid" style="margin-top:.6rem"><label class="field"><span>Trim (if it drifts) <output id="trimOut" class="mono">0</output></span><input type="range" id="trim" min="-25" max="25" step="1"></label><label class="field"><span>Turn strength <output id="turnOut" class="mono">70%</output></span><input type="range" id="turn" min="30" max="100" step="5"></label></div>
-            <label class="field" style="margin-top:.6rem"><span>Q / E turn time (tune until one press = 90°) <output id="qeOut" class="mono">0.7 s</output></span><input type="range" id="qeSecs" min="0.2" max="2" step="0.05"></label>
+            <label class="field" style="margin-top:.6rem"><span>One-tap turn time (Q / E keys) <output id="qeOut" class="mono">0.7 s</output></span><input type="range" id="qeSecs" min="0.2" max="2" step="0.05"></label>
             <label class="field" style="margin-top:.6rem">Robot Bluetooth name starts with<input class="inp" id="blePrefix" maxlength="20"></label>
           </details>
         </div>
@@ -722,8 +738,8 @@ const vid = $('#mVideo');
 /* camera zoom, focus and Wi-Fi path helpers (used by the laptop and the phone) */
 async function hwZoom(track, z){                       // returns how much of the zoom the camera did itself (1 = none)
   const caps = track?.getCapabilities?.() || {};
-  if (!caps.zoom || z <= 1){ if (caps.zoom) try { await track.applyConstraints({advanced:[{zoom:clamp(1, caps.zoom.min || 1, caps.zoom.max || 1)}]}); } catch {} return 1; }
-  const min = Math.max(1, caps.zoom.min || 1), max = Math.max(min, caps.zoom.max || min), v = clamp(min*z, min, max);
+  if (!caps.zoom || z <= 1){ if (caps.zoom) try { await track.applyConstraints({advanced:[{zoom:caps.zoom.min || 1}]}); } catch {} return 1; }
+  const min = caps.zoom.min || 1, max = caps.zoom.max || min, v = clamp(min*z, min, max);
   try { await track.applyConstraints({advanced:[{zoom:v}]}); return v/min; } catch { return 1; }
 }
 async function hwFocus(track, mode, pt){                // mode 'auto' | 'lock'; pt = {x,y} 0..1 to focus on a spot
@@ -839,7 +855,6 @@ function renderSource(){
   for (const v of ['rot', 'mirror', 'flip']) $(`[data-v="${v}"]`).classList.toggle('on', !!S[v]);
   const dz = on ? Source.dz() : 1;
   vid.style.transform = `scale(${(S.mirror ? -1 : 1)*(S.rot ? -1 : 1)*dz},${(S.flip ? -1 : 1)*(S.rot ? -1 : 1)*dz})`;
-  const wb = $('[data-v="wide"]'), wok = k === 'phone' && !!Link.info?.wideOk; wb.classList.toggle('dim', !wok); wb.classList.toggle('on', wok && !!Link.info?.wide); wb.title = !wok ? 'Ultrawide (0.5x): needs a robot phone with an ultrawide lens' : Link.info?.wide ? 'Ultrawide on · click for the normal lens' : 'Ultrawide lens on the robot phone (0.5x)';
   $('#zoomTxt').textContent = (S.zoom || 1) + 'x'; $('[data-v="zoom"]').disabled = !on; $('[data-v="zoom"]').classList.toggle('on', (S.zoom || 1) > 1);
   const fb = $('[data-v="focus"]'); fb.disabled = !on; fb.classList.toggle('on', Source.focus === 'lock'); fb.title = Source.focus === 'lock' ? 'Focus locked · click for auto focus' : 'Auto focus · click to lock. Click the video to focus on a spot';
   const net = k === 'phone' ? Link.info?.net : null;
@@ -984,23 +999,18 @@ function renderPairStatus(msg){
    ROBOT CAMERA (phone side)
    ===================================================================== */
 const Cam = {
-  stream:null, facing:'environment', torch:false, qSel:LS.get('camQSel', 'auto'), q:'480', net:'unknown', zoom:1, zoomF:1, focus:'auto', wide:LS.get('camWide', false), wideHow:undefined, wideDev:null, wideMin:1, scanning:false, peer:null, conn:null, call:null, code:'', joined:false, retryT:0, pingT:0, wake:null, model:null, detT:0,
+  stream:null, facing:'environment', torch:false, qSel:LS.get('camQSel', 'auto'), q:'480', net:'unknown', zoom:1, zoomF:1, focus:'auto', scanning:false, peer:null, conn:null, call:null, code:'', joined:false, retryT:0, pingT:0, wake:null, model:null, detT:0,
   async open(){
     this.stream?.getTracks().forEach(t => t.stop());
     this.q = this.qSel !== 'auto' ? this.qSel : this.net === 'lan' ? '720' : '480';   // same Wi-Fi = HD automatically
     const [w, h] = {480:[640, 480], 720:[1280, 720], 1080:[1920, 1080]}[this.q];
-    const back = this.facing === 'environment', lens = back && this.wide && this.wideHow === 'lens' && this.wideDev;
-    const vc = lens ? {deviceId:{exact:this.wideDev}} : {facingMode:{ideal:this.facing}};
-    try { this.stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{...vc, width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:24, max:30}}}); }
-    catch (e) { if (lens){ this.wide = false; this.wideHow = null; LS.set('camWide', false); toast('The ultrawide lens could not be opened', 'warn'); return this.open(); } this.stream = null; camStatus('bad', 'Camera blocked', e.name === 'NotAllowedError' ? 'Allow the camera for this page in the browser settings' : (e.message || e.name)); return false; }
+    try { this.stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:this.facing}, width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:24, max:30}}}); }
+    catch (e) { this.stream = null; camStatus('bad', 'Camera blocked', e.name === 'NotAllowedError' ? 'Allow the camera for this page in the browser settings' : (e.message || e.name)); return false; }
     const v = $('#camLocal'); v.srcObject = this.stream; v.play().catch(() => {}); v.style.transform = this.facing === 'user' ? 'scaleX(-1)' : '';
     this.torch = false; this.renderTools();
     const tr = this.stream.getVideoTracks()[0], snd = this.call?.peerConnection?.getSenders?.().find(s => s.track?.kind === 'video' || s.track === null);
     if (snd && tr) await snd.replaceTrack(tr).catch(e => console.warn(e));
-    if (back && this.wideHow === undefined){ await this.detectWide(tr); if (this.wide && this.wideHow === 'lens') return this.open(); }
-    if (back && this.wide && !this.wideHow){ this.wide = false; LS.set('camWide', false); }
-    if (back && this.wide && this.wideHow === 'zoom'){ this.zoom = 1; this.zoomF = 1; try { await tr.applyConstraints({advanced:[{zoom:this.wideMin}]}); } catch {} }
-    else if (this.zoom > 1) this.zoomF = await hwZoom(tr, this.zoom); else this.zoomF = 1;
+    if (this.zoom > 1) this.zoomF = await hwZoom(tr, this.zoom); else this.zoomF = 1;
     if (this.focus === 'lock') await hwFocus(tr, 'lock');
     this.setBitrate(); this.renderTools(); this.sendInfo(); return true;
   },
@@ -1059,29 +1069,8 @@ const Cam = {
   },
   okStatus(){ const lan = this.net === 'lan'; camStatus(lan || this.net === 'unknown' ? 'ok' : 'busy', lan ? `Same Wi-Fi · HD ${this.q}p` : this.net === 'unknown' ? 'Streaming to the laptop' : 'Not on the same Wi-Fi', lan ? `Laptop ${this.code} · keep this screen on` : this.net === 'unknown' ? `Laptop ${this.code} · ${this.q}p` : `Join the laptop's Wi-Fi for HD · now ${this.q}p`); },
   note(t){ toast(t, 'warn'); this.conn?.open && this.conn.send({t:'note', text:t}); },
-  /* does this phone have an ultrawide view? a separate "Ultra Wide" back lens, or a camera that zooms out below 1x */
-  async detectWide(tr){
-    this.wideHow = null; this.wideDev = null; this.wideMin = 1;
-    try {
-      const cur = tr.getSettings?.().deviceId, ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-      const uw = ds.find(d => d.deviceId !== cur && /ultra ?wide|ultrawide|0[.,]5 ?x/i.test(d.label) && !/front|user|selfie/i.test(d.label));
-      if (uw){ this.wideHow = 'lens'; this.wideDev = uw.deviceId; return; }
-    } catch {}
-    const z = tr.getCapabilities?.().zoom;
-    if (z && z.min < .95){ this.wideHow = 'zoom'; this.wideMin = z.min; }
-  },
-  async setWide(on){
-    if (this.paused) return;
-    if (this.facing !== 'environment'){ this.note('Ultrawide works with the back camera only'); return; }
-    if (on && !this.wideHow){ this.note('This phone does not let the browser use an ultrawide lens'); return; }
-    this.wide = !!on; LS.set('camWide', this.wide); if (this.wide) this.zoom = 1;
-    await this.open(); this.renderTools(); this.sendInfo();
-    toast(this.wide ? 'Ultrawide 0.5x · sees more of the track' : 'Normal lens 1x');
-  },
   async setZoom(z){
-    if (this.paused) return; z = clamp(+z || 1, 1, 3);
-    if (this.wide && z > 1){ this.wide = false; LS.set('camWide', false); this.zoom = z; await this.open(); return; }
-    this.zoom = z;
+    if (this.paused) return; this.zoom = clamp(+z || 1, 1, 3);
     this.zoomF = await hwZoom(this.stream?.getVideoTracks()[0], this.zoom);
     this.renderTools(); this.sendInfo();
   },
@@ -1141,7 +1130,6 @@ const Cam = {
     else if (d.t === 'torch') this.tool('torch');
     else if (d.t === 'model') this.setModel(d);
     else if (d.t === 'zoom') this.setZoom(d.v);
-    else if (d.t === 'wide') this.setWide(d.v);
     else if (d.t === 'focus') this.setFocus(d.mode, d.pt);
   },
   /* the trained model sent from the laptop: the phone shows its own live labels */
@@ -1171,7 +1159,7 @@ const Cam = {
     }
     this.detT = 0;
   },
-  sendInfo(){ if (this.conn?.open) this.conn.send({t:'info', facing:this.facing, torch:this.torch, q:this.q, paused:!!this.paused, net:this.net, zoom:this.zoom, zoomF:this.zoomF, focus:this.focus, wide:!!this.wide, wideOk:this.facing === 'environment' && !!this.wideHow}); },
+  sendInfo(){ if (this.conn?.open) this.conn.send({t:'info', facing:this.facing, torch:this.torch, q:this.q, paused:!!this.paused, net:this.net, zoom:this.zoom, zoomF:this.zoomF, focus:this.focus}); },
   /* the laptop switched the camera off: release the camera, keep the Wi-Fi link */
   pause(){
     if (this.paused) return;
@@ -1200,13 +1188,11 @@ const Cam = {
     }
     else if (a === 'quality'){ const o = ['auto', '480', '720', '1080']; this.qSel = o[(o.indexOf(this.qSel) + 1) % o.length]; LS.set('camQSel', this.qSel); await this.open(); this.okStatus(); toast(this.qSel === 'auto' ? `Quality auto (${this.q}p${this.net === 'lan' ? ', same Wi-Fi' : ''})` : `Stream quality ${this.q}p`); }
     else if (a === 'zoom'){ await this.setZoom(this.zoom % 3 + 1); toast(`Zoom ${this.zoom}x`); }
-    else if (a === 'wide') await this.setWide(!this.wide);
     else if (a === 'focus'){ await this.setFocus(this.focus === 'auto' ? 'lock' : 'auto'); toast(this.focus === 'lock' ? 'Focus locked' : 'Auto focus'); }
     else if (a === 'full'){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
   },
   renderTools(){
     $('#camQ').textContent = this.qSel === 'auto' ? 'AUTO' : this.q + 'p'; $('[data-ct="torch"]').classList.toggle('on', this.torch);
-    const wb = $('[data-ct="wide"]'); wb.hidden = !(this.facing === 'environment' && this.wideHow); wb.classList.toggle('on', !!this.wide);
     $('#camZ').textContent = this.zoom + 'x'; $('[data-ct="zoom"]').classList.toggle('on', this.zoom > 1); $('[data-ct="focus"]').classList.toggle('on', this.focus === 'lock');
     const dz = Math.max(1, this.zoom/(this.zoomF || 1)), v = $('#camLocal'); v.style.transform = `${this.facing === 'user' ? 'scaleX(-1) ' : ''}scale(${dz})`;
   },
@@ -1235,7 +1221,7 @@ const BLE = {
     if (!dev._cq){ dev._cq = true; dev.addEventListener('gattserverdisconnected', () => this.onDisc()); }
     const svc = await (await dev.gatt.connect()).getPrimaryService(SVC);
     this.rx = await svc.getCharacteristic(RXU);
-    this.fw = null; this.fwG = false; this.gyro = false; this.heading = null; this.inbuf = '';
+    this.fw = null; this.fwG = false; this.gyro = false; this.heading = null; this.inbuf = ''; this.canProg = false; this.name = dev.name || ''; Prog.robot = null; Prog.reading = null; Prog.dist = {}; Rules.autoSent = false;
     try { const tx = await svc.getCharacteristic(TXU); if (!tx._cq){ tx._cq = true; tx.addEventListener('characteristicvaluechanged', e => this.onData(e.target.value)); } await tx.startNotifications(); } catch {}
     this.connected = true; this.connecting = false; this.busy = false; this.latest = null; this.q = [];
     toast('Robot connected over Bluetooth', 'ok'); renderBle(); this.send('S'); this.send('H');
@@ -1247,11 +1233,14 @@ const BLE = {
   onData(v){
     this.inbuf += new TextDecoder().decode(v); let i;
     while ((i = this.inbuf.indexOf('\n')) >= 0){ const ln = this.inbuf.slice(0, i).trim(); this.inbuf = this.inbuf.slice(i + 1); if (ln) this.onLine(ln); }
-    if (this.inbuf.length > 200) this.inbuf = '';
+    if (this.inbuf.length > 400) this.inbuf = '';
   },
   onLine(ln){
     const p = ln.split(','), k = p[0];
-    if (k === 'I'){ this.fw = p[1] || '?'; this.fwG = p.length >= 4; this.gyro = p[3] === '1'; renderGyro(); Rules.renderBar(); }
+    if (k === 'I'){ this.fw = p[1] || '?'; this.name = p[2] || this.name; this.fwG = false; this.canProg = /^aiv-([2-9]|\d\d)/.test(this.fw); if (this.canProg) this.send('G?'); renderBle(); renderCode(); renderObs(); Rules.renderBar(); }
+    else if (k === 'G') Prog.onLine(p);
+    else if (k === 'U') Prog.onDist(p.slice(1));
+    else if (k === 'O') Prog.onObstacle(p);
     else if (k === 'Y'){ this.heading = (+p[1] || 0)/10; renderGyro(); }
     else if (k === 'TD') Rules.turnDone(p[1]);
     else if (k === 'B') Rules.bump(+p[1]/10);
@@ -1260,6 +1249,7 @@ const BLE = {
   },
   setLatest(s){ this.latest = s + '\n'; this.pump(); },
   send(s){ this.q.push(s + '\n'); if (this.q.length > 20) this.q.splice(0, this.q.length - 20); this.pump(); },
+  sendBulk(lines){ this.q.push(...lines.map(s => s + '\n')); this.pump(); },
   async pump(){
     if (this.busy || !this.connected || !this.rx) return;
     let msg; if (this.q.length) msg = this.q.shift(); else if (this.latest){ msg = this.latest; this.latest = null; } else return;
@@ -1272,8 +1262,9 @@ const BLE = {
 function renderBle(){
   const c = BLE.connected; setTimeout(renderGyro, 0);
   $('#bleChip').classList.toggle('on', c); $('#bleChipDot').dataset.s = c ? 'ok' : BLE.connecting ? 'busy' : '';
-  $('#bleChipTxt').textContent = c ? (BLE.dev?.name || 'Robot') : BLE.connecting ? 'Connecting…' : 'Robot';
+  $('#bleChipTxt').textContent = c ? (BLE.name || BLE.dev?.name || 'Robot') : BLE.connecting ? 'Connecting…' : 'Robot';
   if (Page.cur === 'mission' && Mission.state === 'idle') Mission.render();
+  if (Page.cur === 'code') renderCode(); if (Page.cur === 'rules') renderObs(); renderDist(); renderStepper();
 }
 async function bleToggle(){
   if (BLE.connected){ if (await modal({title:'Disconnect the robot?', text:'The robot stops. You can reconnect any time.', ok:'Disconnect', danger:true})){ Drive.stopAll(); BLE.disconnect(); } }
@@ -1287,7 +1278,7 @@ const Drive = {
   keys:new Set(), shift:false, l:0, r:0, hb:0, sentStop:true,
   moving(){ return this.l !== 0 || this.r !== 0; },
   compute(){
-    const k = this.keys, f = (k.has('f') ? 1 : 0) - (k.has('b') ? 1 : 0), t = (k.has('r') ? 1 : 0) - (k.has('l') ? 1 : 0);
+    let f = 0, t = 0; for (const k of this.keys){ const v = HOLD[ARROWS[k] || Prog.move(k)]; if (v){ f += v[0]; t += v[1]; } } f = Math.sign(f); t = Math.sign(t);
     let l = 0, r = 0;
     if (f){ l = r = f; if (t > 0) r = f*.35; if (t < 0) l = f*.35; } else if (t){ l = t*S.turn/100; r = -t*S.turn/100; }
     const sp = S.speed*(this.shift ? .45 : 1); l *= sp*(1 + S.trim/100); r *= sp*(1 - S.trim/100);
@@ -1304,6 +1295,14 @@ const Drive = {
     renderDrive();
   },
   stopAll(){ this.keys.clear(); this.shift = false; this.update(); if (BLE.connected && !Rules.lock()){ BLE.latest = null; BLE.send('S'); } },
+  /* a key or on-screen key went down / up; letters follow the Code blocks */
+  press(key, down, shift){
+    const m = ARROWS[key] || Prog.move(key); if (!m) return false;
+    if (!down){ if (this.keys.delete(key)) this.update(); return true; }
+    if (m === 'tl' || m === 'tr'){ this.turn(m === 'tl' ? -1 : 1, shift ? .5 : 1); return true; }
+    if (m === 'stop'){ this.stopAll(); return true; }
+    if (Rules.lock()) Rules.blocked(); this.keys.add(key); if (shift !== undefined) this.shift = shift; this.update(); return true;
+  },
   turn(dir, k = 1){ if (Rules.lock()){ Rules.blocked(); return; } this.keys.clear(); clearInterval(this.hb); this.hb = 0; const sp = Math.max(40, S.turn); Rules.startMove([{l:dir*sp, r:-dir*sp, ms:S.qeSecs*1000*k}], null, dir < 0 ? 'Q turn left' : 'E turn right'); }
 };
 function renderDrive(){
@@ -1335,7 +1334,7 @@ const ACT = {
   zone: {g:'Speed', t:'Speed zone', d:'You keep driving, but the speed is capped until the zone ends.', ic:'i-gauge', c:'#1E9BFF', speed:1, zone:1},
   auto: {g:'Speed', t:'Auto zone', d:'Manual is off. The robot drives straight by itself until the zone ends.', ic:'i-robot', c:'#7C5CFF', speed:1, zone:1},
   end:  {g:'Speed', t:'End zone', d:'For a "zone end" board. Ends any speed zone or auto zone.', ic:'i-flag', c:'#08946A'},
-  left: {g:'Move', t:'Turn left', d:'Spins left for the seconds you set. Find the time that gives 90°.', ic:'i-turnl', c:'#10C08A', speed:1, secs:[.1, 3, .1], move:1},
+  left: {g:'Move', t:'Turn left', d:'Spins left for the seconds you set.', ic:'i-turnl', c:'#10C08A', speed:1, secs:[.1, 3, .1], move:1},
   right:{g:'Move', t:'Turn right', d:'Spins right for the seconds you set.', ic:'i-turnr', c:'#10C08A', speed:1, secs:[.1, 3, .1], move:1},
   uturn:{g:'Move', t:'U-turn', d:'Spins round for the seconds you set.', ic:'i-uturn', c:'#10C08A', speed:1, secs:[.1, 4, .1], move:1},
   fwd:  {g:'Move', t:'Go forward', d:'Drives forward for the seconds you set, e.g. across a crossing.', ic:'i-arrowup', c:'#0FA37A', speed:1, secs:[.1, 5, .1], move:1},
@@ -1388,7 +1387,7 @@ const Rules = {
   form:null, zone:null, act:null, armed:{}, gone:{}, done:{}, pending:[], counts:{}, hb:0, stats:null, lastBlock:0,
   save(){ LS.set('rules', this.list); },
   on(){ return this.list.filter(r => r.on); },
-  active(){ return View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && S.practice)); },
+  active(){ return View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && (S.practice || this.testing))); },
   inRun(){ return Mission.state === 'run' && !!this.stats; },
   lock(){
     if (this.act && this.act.kind !== 'slow') return {kind:this.act.kind === 'move' ? 'move' : 'stop'};
@@ -1470,8 +1469,15 @@ const Rules = {
   endAct(msg){ const a = this.act; this.act = null; if (msg) toast(msg, 'ok'); if (a?.kind === 'move' && BLE.connected){ BLE.latest = null; BLE.send('S'); } if (a?.kind === 'stop' || a?.kind === 'stopw') beep(880, .08); this.apply(); },
   endZone(why){ const z = this.zone; this.zone = null; if (z){ this.log(z.r.label, `Zone ended (${why})`); toast(`Zone ended · ${why}. You drive again.`, 'ok'); beep(990, .08); setTimeout(() => beep(740, .1), 120); } this.apply(); },
   /* send what the current state needs to the robot */
+  sendAuto(){ const on = this.lock()?.kind === 'auto'; if (on !== !!this.autoSent){ this.autoSent = on; if (BLE.connected && BLE.canProg) BLE.send(`A,${on ? 1 : 0}`); } },
+  /* drive by itself for some seconds to test the obstacle rules (Conditions → Test) */
+  testAuto(secs){
+    if (!BLE.connected){ toast('Connect the robot first', 'warn'); return; }
+    this.testing = true; const r = {id:'__test', act:'auto', label:'Auto drive test', speed:S.zone || 30, until:'time', secs};
+    this.zone = null; this.run(r); toast(`Auto drive test for ${secs} s · obstacle rules are on. Press O or Space to stop.`, 'ok');
+  },
   apply(){
-    const L = this.lock(); clearInterval(this.hb); this.hb = 0;
+    const L = this.lock(); clearInterval(this.hb); this.hb = 0; this.sendAuto(); if (!this.zone) this.testing = false;
     if (L?.kind === 'stop'){ BLE.latest = null; BLE.send('S'); }
     else if (L?.kind === 'auto'){
       const send = () => { if (this.lock()?.kind !== 'auto') return; const t = S.trim/100; BLE.setLatest(`D,${Math.round(L.speed*(1 + t))},${Math.round(L.speed*(1 - t))}`); };
@@ -1496,7 +1502,7 @@ const Rules = {
     toast(`Manual is off (${why}). Press O to take over (${PTS.override}).`, 'warn');
     $('#modeBar')?.classList.remove('shake'); void $('#modeBar')?.offsetWidth; $('#modeBar')?.classList.add('shake');
   },
-  clear(send){ const was = !!this.lock(); this.act = null; this.zone = null; this.pending = []; clearInterval(this.hb); this.hb = 0; if (send && was && BLE.connected){ BLE.latest = null; BLE.send('S'); } this.renderBar(); },
+  clear(send){ const was = !!this.lock(); this.act = null; this.zone = null; this.pending = []; this.testing = false; clearInterval(this.hb); this.hb = 0; if (send && was && BLE.connected){ BLE.latest = null; BLE.send('S'); } this.sendAuto(); this.renderBar(); },
   handled(label){ if (this.inRun()) this.stats.handled[norm(label)] = true; },
   log(label, text){ if (this.inRun()) this.stats.log.push({t:+((performance.now() - Mission.t0)/1000).toFixed(1), label, text}); },
   note(r, text, kind){ this.log(r.label, text); toast(`${r.label} → ${text}`, kind === 'bad' ? 'bad' : kind === 'warn' ? 'warn' : 'ok'); },
@@ -1580,7 +1586,7 @@ function renderRules(){
     <div class="row wrap" style="margin-top:.8rem"><button class="btn btn--grad" id="rfAdd" ${labels.length ? '' : 'disabled'}>${icon(F.id ? 'i-check' : 'i-plus')}${F.id ? 'Save changes' : 'Add condition'}</button>${F.id ? '<button class="btn btn--ghost" id="rfCancel">Cancel</button>' : ''}</div>
     ${sugg.length ? `<div class="sugg"><small class="hint">Suggested from your labels · tap to add</small><div class="row wrap" style="gap:.35rem;margin-top:.35rem">${sugg.map(x => `<button class="schip" data-sg="${esc(x.c.name)}">${icon(ACT[x.s.act].ic)}${esc(x.c.name)} → ${ACT[x.s.act].t}</button>`).join('')}</div></div>` : ''}`;
   $$('#rForm input[type=range]').forEach(setRange);
-  renderRuleList(); renderRuleLive();
+  renderRuleList(); renderRuleLive(); renderObs();
 }
 function renderRuleList(){
   const M = Brain.model, names = Data.real().map(c => norm(c.name));
@@ -1642,6 +1648,272 @@ function rulesEvents(){
   });
 }
 function renderGyro(){}
+
+/* =====================================================================
+   CODE (Step 3) · kid blocks → a small program saved on the robot
+   The robot runs firmware aiv-2.0 ("block runner"). The webpage sends the
+   program over Bluetooth (G,BEGIN … G,END), the robot checks it, saves it
+   and answers G,OK. Obstacle rules run on the robot itself.
+   ===================================================================== */
+const PKEYS = 'WASDQEZXRFGT'.split('');
+const PMOVES = {f:'Move forward', b:'Move backward', l:'Spin left', r:'Spin right', fl:'Curve left', fr:'Curve right', tl:'Turn left (one tap)', tr:'Turn right (one tap)', stop:'Stop'};
+const PMOVE_SHORT = {f:'forward', b:'back', l:'spin L', r:'spin R', fl:'curve L', fr:'curve R', tl:'turn L', tr:'turn R', stop:'stop'};
+const HOLD = {f:[1, 0], b:[-1, 0], l:[0, -1], r:[0, 1], fl:[1, -1], fr:[1, 1]};
+const ARROWS = {ArrowUp:'f', ArrowDown:'b', ArrowLeft:'l', ArrowRight:'r'};
+const SENS = {F:'Front', L:'Left', R:'Right', B:'Back'};
+const TRIG_PINS = [4, 5, 15, 16, 17, 18, 19, 21, 22, 23, 32, 33], ECHO_PINS = [...TRIG_PINS, 34, 35, 36, 39];
+const SENS_DEF = {F:[5, 18], L:[16, 35], R:[19, 34], B:[23, 36]};
+const OACT = {
+  STOP: {t:'Stop', d:'Stops while it is too close. You can still back away.', ic:'i-stop', c:'#F0434F'},
+  SLOW: {t:'Slow down', d:'Caps the speed while it is close.', ic:'i-slow', c:'#D69A00', speed:1},
+  LEFT: {t:'Steer left', d:'Spins left for the seconds you set, then drives on.', ic:'i-turnl', c:'#10C08A', speed:1, secs:1},
+  RIGHT:{t:'Steer right', d:'Spins right for the seconds you set, then drives on.', ic:'i-turnr', c:'#10C08A', speed:1, secs:1},
+  BACK: {t:'Back up', d:'Reverses for the seconds you set, then drives on.', ic:'i-arrowdown', c:'#0B74CF', speed:1, secs:1}
+};
+const ODEF = {s:'F', cm:20, act:'STOP', secs:.6, speed:50, always:false, on:true};
+const PROG_DEF = () => ({name:'CognoAIV-Car-01', sensors:[], keys:[{k:'W', m:'f'}, {k:'S', m:'b'}, {k:'A', m:'l'}, {k:'D', m:'r'}, {k:'Q', m:'tl'}, {k:'E', m:'tr'}], obs:[]});
+function obsText(o, html = true){
+  const b = s => html ? `<b>${esc(s)}</b>` : s, A = OACT[o.act];
+  const what = {STOP:b('stop'), SLOW:`${b('slow down')} to ${o.speed}%`, LEFT:`${b('steer left')} for ${fmtS(o.secs)} at ${o.speed}%`, RIGHT:`${b('steer right')} for ${fmtS(o.secs)} at ${o.speed}%`, BACK:`${b('back up')} for ${fmtS(o.secs)} at ${o.speed}%`}[o.act];
+  return `When the ${b(SENS[o.s] + ' sensor')} is closer than ${b(o.cm + ' cm')} → ${what}${o.always ? ' · always' : ' · in Auto drive'}`;
+}
+
+const Prog = {
+  d:Object.assign(PROG_DEF(), LS.get('prog', {})),
+  robot:null, reading:null, dist:{}, distAt:0, wait:null, busy:false, oForm:null,
+  save(){ LS.set('prog', this.d); renderStepper(); },
+  move(k){ return this.d.keys.find(x => x.k === k)?.m; },
+  sensor(id){ return this.d.sensors.find(s => s.id === id); },
+  /* the program as text lines (the same text the robot stores) */
+  lines(){
+    const L = [`N,${this.d.name}`];
+    for (const s of this.d.sensors) L.push(`U,${s.id},${s.trig},${s.echo}`);
+    for (const o of this.d.obs) if (o.on && this.sensor(o.s)) L.push(`R,${o.s},${o.cm},${o.act},${Math.round((o.secs || .5)*1000)},${o.speed},${o.always ? 1 : 0},0`);
+    for (const k of this.d.keys) L.push(`K,${k.k},${k.m}`);
+    return L;
+  },
+  synced(){ return !!this.robot && this.robot.join('|') === this.lines().join('|'); },
+  problems(){
+    const p = [], used = {};
+    if (!/^Cogno[A-Za-z0-9_-]{1,19}$/.test(this.d.name)) p.push({w:'name', t:'The Bluetooth name must be Cogno + 1 to 19 letters, numbers, - or _'});
+    for (const s of this.d.sensors) for (const [pin, role] of [[s.trig, 'TRIG'], [s.echo, 'ECHO']]){
+      if (used[pin]) p.push({w:'s' + s.id, t:`Pin ${pin} is used twice (${used[pin]} and ${SENS[s.id]} ${role})`}); else used[pin] = `${SENS[s.id]} ${role}`;
+    }
+    const keys = {}; for (const k of this.d.keys){ if (keys[k.k]) p.push({w:'k' + k.k, t:`Key ${k.k} has two blocks`}); keys[k.k] = 1; }
+    return p;
+  },
+  /* ---- from the robot ---- */
+  onLine(p){
+    const k = p[1];
+    if (k === 'BEGIN'){ this.reading = []; return; }
+    if (k === 'END'){ if (this.reading){ this.robot = this.reading; this.reading = null; renderCode(); renderStepper(); } return; }
+    if (k === 'OK'){ this.robot = this.lines(); this.done(true); return; }
+    if (k === 'ERR'){ this.done(false, p.slice(2).join(',')); return; }
+    if (k === 'RESTART'){ this.restarting = p[2]; toast(`Robot restarts as ${p[2]}… reconnecting`, 'ok'); return; }
+    if (this.reading) this.reading.push(p.slice(1).join(','));
+  },
+  onDist(parts){
+    for (const x of parts){ const [id, v] = x.split('='); if (SENS[id]) this.dist[id] = +v || 0; }
+    const now = performance.now(); if (now - this.distAt < 120) return; this.distAt = now; renderDist();
+  },
+  onObstacle(p){
+    const o = {s:p[2], cm:+p[3], act:p[4]}, A = OACT[o.act];
+    const msg = `Obstacle! ${SENS[o.s] || o.s} sensor ${o.cm} cm → ${A ? A.t.toLowerCase() : o.act}`;
+    toast(msg, o.act === 'STOP' ? 'bad' : 'warn'); Rules.log('Ultrasonic', msg);
+  },
+  /* use the program that is on the robot */
+  fromLines(L){
+    const d = {name:this.d.name, sensors:[], keys:[], obs:this.d.obs.map(o => ({...o, on:false}))};
+    for (const ln of L){ const p = ln.split(',');
+      if (p[0] === 'N') d.name = p[1];
+      else if (p[0] === 'U') d.sensors.push({id:p[1], trig:+p[2], echo:+p[3]});
+      else if (p[0] === 'K' && PMOVES[p[2]]) d.keys.push({k:p[1], m:p[2]});
+      else if (p[0] === 'R'){
+        const o = {s:p[1], cm:+p[2], act:p[3], secs:+p[4]/1000, speed:+p[5], always:p[6] === '1', on:true};
+        const same = d.obs.find(x => !x.on && x.s === o.s && x.cm === o.cm && x.act === o.act && x.secs === o.secs && x.speed === o.speed && x.always === o.always);
+        if (same) same.on = true; else d.obs.push({...o, id:'o' + Math.random().toString(36).slice(2, 8)});
+      }
+    }
+    this.d = d; this.save();
+  },
+  done(ok, err){ const w = this.wait; this.wait = null; clearTimeout(this.waitT); if (w) w(ok ? null : (err || 'No answer')); },
+  async upload(){
+    if (this.busy) return;
+    if (!BLE.connected){ toast('Connect the robot first', 'warn'); return; }
+    if (!BLE.canProg){ toast('This robot has old firmware. Upload the new robot code once with the Arduino IDE.', 'bad'); return; }
+    const pr = this.problems(); if (pr.length){ toast(pr[0].t, 'bad'); renderCode(); return; }
+    Drive.stopAll(); this.busy = true; renderCode();
+    const L = this.lines(), oldName = BLE.name;
+    const res = new Promise(r => { this.wait = r; this.waitT = setTimeout(() => this.done(false, 'The robot did not answer. Try again.'), 6000); });
+    BLE.sendBulk(['G,BEGIN', ...L.map(l => 'G,' + l), `G,END,${L.length}`]);
+    const err = await res; this.busy = false;
+    if (err){ toast('Upload failed: ' + err, 'bad'); renderCode(); return; }
+    toast(this.d.name !== oldName ? `Uploaded! The robot is now called ${this.d.name}.` : 'Uploaded! The robot saved your program.', 'ok');
+    renderCode(); renderObs(); renderStepper();
+  }
+};
+
+/* ---------- the blocks ---------- */
+const pinOpts = (list, cur, taken) => list.map(p => `<option value="${p}" ${p === cur ? 'selected' : ''} ${taken.has(p) && p !== cur ? 'disabled' : ''}>${p}${taken.has(p) && p !== cur ? ' ·used' : ''}</option>`).join('');
+function renderCode(){
+  if (Page.cur !== 'code') return;
+  const d = Prog.d, pr = Prog.problems(), bad = new Set(pr.map(x => x.w)), taken = new Set(d.sensors.flatMap(s => [s.trig, s.echo]));
+  const usedKeys = new Set(d.keys.map(k => k.k)), freeKeys = PKEYS.filter(k => !usedKeys.has(k)), freeSens = Object.keys(SENS).filter(id => !Prog.sensor(id));
+  const nObs = d.obs.filter(o => o.on && Prog.sensor(o.s)).length;
+  $('#cProg').innerHTML = `
+    <div class="bhat" style="--c:var(--brand)">${icon('i-power')}When the robot starts</div>
+    <div class="blk lock">${icon('i-lock')}Motor driver pins <span class="fix">ENA 13</span><span class="fix">IN1 12</span><span class="fix">IN2 14</span><span class="fix">ENB 27</span><span class="fix">IN3 26</span><span class="fix">IN4 25</span><small>Fixed for every team.</small></div>
+    <div class="blk ${bad.has('name') ? 'bad' : ''}" style="--c:var(--violet)">${icon('i-bt')}Bluetooth name <span class="fix">Cogno</span><input id="cName" maxlength="19" value="${esc(d.name.replace(/^Cogno/, ''))}" aria-label="Bluetooth name after Cogno"></div>
+    ${d.sensors.map(s => `<div class="blk ${bad.has('s' + s.id) ? 'bad' : ''}" style="--c:#0EA5B7">${icon('i-sonar')}Ultrasonic sensor <select data-sid="${s.id}" data-sf="id">${Object.entries(SENS).map(([k, v]) => `<option value="${k}" ${k === s.id ? 'selected' : ''} ${k !== s.id && Prog.sensor(k) ? 'disabled' : ''}>${v}</option>`).join('')}</select> TRIG <select data-sid="${s.id}" data-sf="trig">${pinOpts(TRIG_PINS, s.trig, taken)}</select> ECHO <select data-sid="${s.id}" data-sf="echo">${pinOpts(ECHO_PINS, s.echo, taken)}</select><button class="x" data-xs="${s.id}" title="Remove block" aria-label="Remove block">${icon('i-x')}</button></div>`).join('')}
+    ${nObs ? `<div class="blk" style="--c:#E07A1F">${icon('i-sonar')}Obstacle rules: ${nObs} <small>Made in <a href="#" class="lnk" data-go="rules">Step 2 · Conditions</a>. They are uploaded with this program.</small></div>` : ''}
+    <div class="bhat" style="--c:var(--sky)">${icon('i-key')}When a key is pressed</div>
+    ${d.keys.map((k, i) => `<div class="blk ${bad.has('k' + k.k) ? 'bad' : ''}" style="--c:var(--sky-d)">When <select data-ki="${i}" data-kf="k">${PKEYS.map(x => `<option ${x === k.k ? 'selected' : ''} ${x !== k.k && usedKeys.has(x) ? 'disabled' : ''}>${x}</option>`).join('')}</select> is pressed → <select data-ki="${i}" data-kf="m">${Object.entries(PMOVES).map(([m, t]) => `<option value="${m}" ${m === k.m ? 'selected' : ''}>${t}</option>`).join('')}</select><button class="x" data-xk="${i}" title="Remove block" aria-label="Remove block">${icon('i-x')}</button></div>`).join('')}
+    ${pr.length ? `<div class="warnlist" style="margin-top:.5rem">${pr.map(x => `<span class="tag bad">${esc(x.t)}</span>`).join('')}</div>` : ''}`;
+  $('#cPal').innerHTML = `
+    <div class="blk ${freeSens.length ? '' : 'off'}" draggable="true" data-add="sensor" style="--c:#0EA5B7">${icon('i-sonar')}Ultrasonic sensor <span class="fix">${4 - freeSens.length}/4</span></div>
+    <div class="blk ${freeKeys.length ? '' : 'off'}" draggable="true" data-add="key" style="--c:var(--sky-d)">${icon('i-key')}When key is pressed</div>`;
+  renderCodeRobot(); renderDist();
+  $('#toTrain3').innerHTML = `<span class="ni">${icon('i-brain')}</span><span><b>Next: train the AI</b><small>${Prog.synced() ? 'Program is on the robot' : 'You can upload your program any time'}</small></span><span class="go">Train${icon('i-next')}</span>`;
+}
+function renderCodeRobot(){
+  const el = $('#cRobot'); if (!el) return;
+  const tag = $('#cTag'), synced = Prog.synced();
+  tag.className = 'tag ' + (synced ? 'ok' : 'violet'); tag.textContent = synced ? 'On robot ✓' : 'Not uploaded';
+  let ic = 'i-bt', cls = '', title, sub, btns;
+  if (!BLE.connected){ title = 'Connect your robot'; sub = 'Turn the robot on, then connect over Bluetooth to upload your program.'; btns = `<button class="btn btn--grad" id="cConnect">${icon('i-bt')}Connect robot</button>`; }
+  else if (!BLE.canProg){ ic = 'i-warn'; cls = 'warn'; title = `${esc(BLE.name || 'Robot')} · firmware ${esc(BLE.fw || '?')}`; sub = 'This robot has old firmware. Upload the new robot code (aiv-2.0) once with the Arduino IDE, then come back.'; btns = ''; }
+  else {
+    cls = synced ? 'ok' : ''; ic = synced ? 'i-check' : 'i-upload';
+    title = `${esc(BLE.name || 'Robot')} · firmware ${esc(BLE.fw)}`;
+    sub = synced ? 'Your program is on the robot.' : Prog.robot ? 'Your blocks are different from the program on the robot.' : 'Reading the program on the robot…';
+    btns = `${!synced && Prog.robot ? `<button class="btn btn--ghost btn--sm" id="cUseRobot">Use the robot's program</button>` : ''}<button class="btn btn--grad" id="cUpload" ${Prog.busy || synced || Prog.problems().length ? 'disabled' : ''}>${icon('i-upload')}${Prog.busy ? 'Uploading…' : synced ? 'Uploaded' : 'Upload to robot'}</button>`;
+  }
+  el.innerHTML = `<div class="crobot"><span class="ci ${cls}">${icon(ic)}</span><div class="grow"><b>${title}</b><small>${sub}</small></div><div class="row wrap">${btns}</div></div>`;
+}
+function renderDist(){
+  const S0 = Prog.d.sensors, live = BLE.connected && BLE.canProg;
+  const box = (s, big) => { const v = Prog.dist[s.id], has = live && v !== undefined, near = has && v > 0 && Prog.d.obs.some(o => o.on && o.s === s.id && v < o.cm);
+    return big ? `<div class="usb" style="--w:${has && v ? Math.max(4, 100 - Math.min(v, 150)/1.5) : 0}%;--c:${near ? 'var(--red)' : 'var(--mint)'}"><small>${SENS[s.id]} · pins ${s.trig}/${s.echo}</small><b>${!has ? '—' : v ? v + ' cm' : 'clear'}</b><i></i></div>`
+      : `<span class="${near ? 'near' : ''}">${s.id} ${!has ? '—' : v ? v + ' cm' : 'clear'}</span>`; };
+  const html = !S0.length ? `<p class="hint">No sensors yet. Add an <b>Ultrasonic sensor</b> block.</p>` : `${live ? '' : `<p class="hint" style="margin-bottom:.5rem">Connect the robot and upload to see live distances.</p>`}<div class="uslive">${S0.map(s => box(s, true)).join('')}</div>`;
+  for (const id of ['#cLive', '#oLive']){ const el = $(id); if (el && el.dataset.h !== html){ el.dataset.h = html; el.innerHTML = html; } }
+  const st = $('#usStrip'); if (st){ st.hidden = !S0.length || !live; const h = S0.map(s => box(s, false)).join(''); if (st.dataset.h !== h){ st.dataset.h = h; st.innerHTML = h; } }
+}
+function addBlock(kind){
+  const d = Prog.d;
+  if (kind === 'sensor'){
+    const id = Object.keys(SENS).find(k => !Prog.sensor(k)); if (!id) return toast('4 sensors is the maximum', 'warn');
+    const taken = new Set(d.sensors.flatMap(s => [s.trig, s.echo]));
+    let [t, e] = SENS_DEF[id]; if (taken.has(t)) t = TRIG_PINS.find(p => !taken.has(p)); taken.add(t); if (taken.has(e)) e = ECHO_PINS.slice().reverse().find(p => !taken.has(p));
+    d.sensors.push({id, trig:t, echo:e});
+  } else {
+    const k = PKEYS.find(x => !d.keys.some(y => y.k === x)); if (!k) return toast('All keys are used', 'warn');
+    d.keys.push({k, m:'stop'});
+  }
+  Prog.save(); renderCode(); renderKeys();
+}
+function codeEvents(){
+  const P = $('#pCode');
+  P.addEventListener('click', async e => {
+    const t = e.target, d = Prog.d;
+    const xs = t.closest('[data-xs]'), xk = t.closest('[data-xk]'), add = t.closest('#cPal [data-add]'), go = t.closest('[data-go]');
+    if (xs){ const id = xs.dataset.xs, n = d.obs.filter(o => o.s === id).length;
+      if (n && !(await modal({title:`Remove the ${SENS[id]} sensor?`, text:`${n} obstacle rule${n > 1 ? 's use' : ' uses'} this sensor. ${n > 1 ? 'They' : 'It'} will stop working until you add the sensor again.`, ok:'Remove', danger:true}))) return;
+      d.sensors = d.sensors.filter(s => s.id !== id); Prog.save(); renderCode(); }
+    else if (xk){ d.keys.splice(+xk.dataset.xk, 1); Prog.save(); renderCode(); renderKeys(); }
+    else if (add) addBlock(add.dataset.add);
+    else if (go){ e.preventDefault(); Page.set(go.dataset.go); }
+    else if (t.closest('#cConnect')) BLE.pair();
+    else if (t.closest('#cUpload')) Prog.upload();
+    else if (t.closest('#cUseRobot')){ if (await modal({title:"Use the robot's program?", text:'Your blocks will be replaced by the program saved on the robot.', ok:'Use it'})){ Prog.fromLines(Prog.robot); renderCode(); renderKeys(); } }
+    else if (t.closest('#cReset')){ if (await modal({title:'Reset your blocks?', text:'Goes back to the default program: no sensors and W A S D Q E keys. Obstacle rules stay in Conditions.', ok:'Reset', danger:true})){ const obs = d.obs; Prog.d = {...PROG_DEF(), obs}; Prog.save(); renderCode(); renderKeys(); } }
+  });
+  P.addEventListener('change', e => {
+    const t = e.target, d = Prog.d;
+    if (t.dataset.sid){ const s = Prog.sensor(t.dataset.sid), f = t.dataset.sf;
+      if (f === 'id'){ const old = s.id; s.id = t.value; d.obs.forEach(o => { if (o.s === old) o.s = s.id; }); } else s[f] = +t.value;
+      Prog.save(); renderCode(); }
+    if (t.dataset.ki){ const k = d.keys[+t.dataset.ki]; k[t.dataset.kf] = t.value; Prog.save(); renderCode(); renderKeys(); }
+  });
+  P.addEventListener('input', e => { if (e.target.id === 'cName'){ Prog.d.name = 'Cogno' + e.target.value.trim(); Prog.save(); clearTimeout(Prog.nameT); Prog.nameT = setTimeout(() => { const f = document.activeElement === e.target, pos = e.target.selectionStart; renderCode(); if (f){ const n = $('#cName'); n.focus(); n.setSelectionRange(pos, pos); } }, 400); renderCodeRobot(); } });
+  // drag from the palette into the program
+  let dragKind = null;
+  P.addEventListener('dragstart', e => { const b = e.target.closest?.('#cPal [data-add]'); dragKind = b ? b.dataset.add : null; if (b){ e.dataTransfer.setData('text/plain', b.dataset.add); e.dataTransfer.effectAllowed = 'copy'; } });
+  P.addEventListener('dragend', () => { dragKind = null; $('#cProg').classList.remove('drop'); });
+  const prog = $('#cProg');
+  prog.addEventListener('dragover', e => { if (!dragKind) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; prog.classList.add('drop'); });
+  prog.addEventListener('dragleave', () => prog.classList.remove('drop'));
+  prog.addEventListener('drop', e => { e.preventDefault(); prog.classList.remove('drop'); const k = e.dataTransfer.getData('text/plain') || dragKind; dragKind = null; if (k === 'sensor' || k === 'key') addBlock(k); });
+  $('#toTrain3').onclick = () => Page.set('train');
+}
+
+/* ---------- obstacle rules (in Step 2 · Conditions) ---------- */
+function renderObs(){
+  const el = $('#oBody'); if (!el || Page.cur !== 'rules') return;
+  const d = Prog.d, F = Prog.oForm || (Prog.oForm = {...ODEF}), sens = d.sensors;
+  $('#oCount').textContent = d.obs.filter(o => o.on && Prog.sensor(o.s)).length + ' on';
+  if (!sens.length){ el.innerHTML = `<p class="hint" style="margin-bottom:.7rem">Ultrasonic sensors measure how far away things are. In <b>Auto drive</b> the robot can use them to steer around obstacles by itself.</p><div class="gempty">No sensors yet. Add <b>Ultrasonic sensor</b> blocks in <b>Step 3 · Code</b> first.<div style="margin-top:.6rem"><button class="btn btn--sm" data-go="code">${icon('i-code')}Go to Code</button></div></div>`; return; }
+  if (!Prog.sensor(F.s)) F.s = sens[0].id;
+  const A = OACT[F.act];
+  const fld = (k, lab, min, max, step, fmt) => `<label class="field">${lab} <output class="mono">${fmt(F[k])}</output><input type="range" data-of="${k}" min="${min}" max="${max}" step="${step}" value="${F[k]}"></label>`;
+  let opts = fld('cm', 'Closer than', 5, 100, 1, v => v + ' cm');
+  if (A.secs) opts += fld('secs', 'For how long', .1, 3, .1, fmtS);
+  if (A.speed) opts += fld('speed', 'Speed', 15, 100, 5, v => v + '%');
+  opts += `<div class="field">Works<div class="seg3" id="oAlways" style="margin-top:.3rem"><button data-al="0" class="${F.always ? '' : 'on'}">in Auto drive</button><button data-al="1" class="${F.always ? 'on' : ''}">always</button></div></div>`;
+  const synced = Prog.synced(), ready = BLE.connected && BLE.canProg;
+  el.innerHTML = `
+    <p class="hint" style="margin-bottom:.7rem">These rules run <b>on the robot</b>, so it reacts fast. They work in <b>Auto drive</b> (an auto zone), or always if you choose. The first rule in the list that matches wins.</p>
+    <div class="rf-h"><span class="rf-n">1</span><b>When this sensor…</b></div>
+    <div class="lchips">${sens.map(s => `<button class="lchip ${s.id === F.s ? 'on' : ''}" data-os="${s.id}" style="--c:#0EA5B7"><i></i>${SENS[s.id]} sensor</button>`).join('')}</div>
+    <div class="rf-h"><span class="rf-n">2</span><b>…sees something close, the robot does</b></div>
+    <div class="actgrid">${Object.entries(OACT).map(([k, a]) => `<button class="actc ${F.act === k ? 'on' : ''}" data-oa="${k}" style="--c:${a.c}"><span class="ai">${icon(a.ic)}</span><b>${a.t}</b><small>${a.d}</small></button>`).join('')}</div>
+    <div class="rf-h"><span class="rf-n">3</span><b>Settings</b></div>
+    <div class="fgrid rfopts">${opts}</div>
+    <div class="rfsum" style="--c:${A.c}">${icon(A.ic)}<p id="oSum">${obsText(F)}</p></div>
+    <div class="row wrap" style="margin-top:.8rem"><button class="btn btn--grad" id="oAdd">${icon(F.id ? 'i-check' : 'i-plus')}${F.id ? 'Save changes' : 'Add obstacle rule'}</button>${F.id ? '<button class="btn btn--ghost" id="oCancel">Cancel</button>' : ''}</div>
+    <div class="rlist" style="margin-top:1rem">${d.obs.length ? d.obs.map((o, i) => { const a = OACT[o.act], miss = !Prog.sensor(o.s);
+      return `<div class="ritem oitem ${o.on && !miss ? '' : 'off'}" style="--c:${a.c}"><span class="ord"><button data-up="${i}" ${i ? '' : 'disabled'} aria-label="Move up">${icon('i-arrowup')}</button><button data-dn="${i}" ${i < d.obs.length - 1 ? '' : 'disabled'} aria-label="Move down">${icon('i-arrowdown')}</button></span><span class="ri">${icon(a.ic)}</span><div class="grow"><p>${obsText(o)}</p><small>Rule ${i + 1}${miss ? ` · <span style="color:var(--red)">the ${SENS[o.s]} sensor is not in your Code blocks</span>` : ''}</small></div><span class="toggle ${o.on ? 'on' : ''}" data-otog="${i}" role="switch" title="On / off"></span><button class="ibtn" data-oed="${i}" title="Edit" aria-label="Edit">${icon('i-edit')}</button><button class="ibtn danger" data-odel="${i}" title="Delete" aria-label="Delete">${icon('i-trash')}</button></div>`; }).join('') : '<div class="gempty">No obstacle rules yet.</div>'}</div>
+    <div class="osync ${synced ? 'ok' : 'warn'}">${icon(synced ? 'i-check' : 'i-upload')}<span>${synced ? 'Rules are on the robot' : !BLE.connected ? 'Not on the robot yet · connect the robot to send them' : !BLE.canProg ? 'This robot needs the new firmware (aiv-2.0)' : 'Changed · send them to the robot'}</span>${!synced && ready ? `<button class="btn btn--sm btn--grad" id="oSend" ${Prog.busy ? 'disabled' : ''}>${icon('i-upload')}Send to robot</button>` : !BLE.connected ? `<button class="btn btn--sm" id="oConnect">${icon('i-bt')}Connect</button>` : ''}</div>
+    <div style="margin-top:.8rem"><div class="hint" style="font-weight:700;margin-bottom:.4rem">Sensors live</div><div id="oLive"></div></div>
+    <div class="row wrap" style="margin-top:.8rem"><button class="btn btn--sm" id="oTest" ${ready && synced ? '' : 'disabled'}>${icon('i-robot')}Test: Auto drive for 15 s</button><small class="hint">Opens the Mission page. Press <kbd>O</kbd> or <kbd>Space</kbd> to stop.</small></div>`;
+  $$('#oBody input[type=range]').forEach(setRange); delete ($('#oLive') || {}).dataset?.h; renderDist();
+}
+function obsEvents(){
+  const el = $('#oBody');
+  el.addEventListener('click', async e => {
+    const F = Prog.oForm, d = Prog.d, t = e.target, g = (s) => t.closest(s);
+    if (g('[data-os]')){ F.s = g('[data-os]').dataset.os; renderObs(); }
+    else if (g('[data-oa]')){ F.act = g('[data-oa]').dataset.oa; renderObs(); }
+    else if (g('[data-al]')){ F.always = g('[data-al]').dataset.al === '1'; renderObs(); }
+    else if (g('[data-go]')) Page.set(g('[data-go]').dataset.go);
+    else if (g('#oCancel')){ Prog.oForm = {...ODEF}; renderObs(); }
+    else if (g('#oAdd')){
+      if (d.obs.length >= 8 && !F.id) return toast('8 obstacle rules is the maximum', 'warn');
+      const o = {s:F.s, cm:F.cm, act:F.act, secs:F.secs, speed:F.speed, always:F.always, on:true, id:F.id || 'o' + Date.now().toString(36)};
+      const i = d.obs.findIndex(x => x.id === F.id); if (i >= 0){ o.on = d.obs[i].on; d.obs[i] = o; } else d.obs.push(o);
+      Prog.save(); toast(F.id ? 'Obstacle rule updated' : 'Obstacle rule added · send it to the robot', 'ok'); Prog.oForm = {...ODEF, s:F.s}; renderObs();
+    }
+    else if (g('[data-otog]')){ const o = d.obs[+g('[data-otog]').dataset.otog]; o.on = !o.on; Prog.save(); renderObs(); }
+    else if (g('[data-oed]')){ Prog.oForm = {...d.obs[+g('[data-oed]').dataset.oed]}; renderObs(); $('#oPanel').scrollIntoView({behavior:'smooth', block:'start'}); }
+    else if (g('[data-odel]')){ const i = +g('[data-odel]').dataset.odel; if (await modal({title:'Delete this obstacle rule?', text:obsText(d.obs[i]), ok:'Delete', danger:true})){ d.obs.splice(i, 1); Prog.save(); renderObs(); } }
+    else if (g('[data-up]') || g('[data-dn]')){ const b = g('[data-up]') || g('[data-dn]'), i = +(b.dataset.up ?? b.dataset.dn), j = b.dataset.up !== undefined ? i - 1 : i + 1; [d.obs[i], d.obs[j]] = [d.obs[j], d.obs[i]]; Prog.save(); renderObs(); }
+    else if (g('#oSend')) await Prog.upload();
+    else if (g('#oConnect')) BLE.pair();
+    else if (g('#oTest')){ Page.set('mission'); Rules.testAuto(15); }
+  });
+  el.addEventListener('input', e => {
+    const k = e.target.dataset.of; if (!k) return; const F = Prog.oForm, v = +e.target.value; F[k] = v; setRange(e.target);
+    const o = e.target.previousElementSibling; if (o) o.textContent = k === 'cm' ? v + ' cm' : k === 'speed' ? v + '%' : fmtS(v);
+    $('#oSum').innerHTML = obsText(F);
+  });
+}
+/* key labels on the Mission page keyboard + hint */
+function renderKeys(){
+  $$('#kbd .key[data-k]').forEach(k => { const m = Prog.move(k.dataset.k), sm = k.querySelector('small'); if (sm) sm.textContent = m ? PMOVE_SHORT[m] : ''; k.classList.toggle('turnk', m === 'tl' || m === 'tr'); k.classList.toggle('dim', !m && k.dataset.k !== 'stop'); });
+  const extra = Prog.d.keys.filter(k => !'QWEASD'.includes(k.k)).map(k => `<kbd>${k.k}</kbd> ${PMOVE_SHORT[k.m]}`).join(' · ');
+  const h = $('#keyHint'); if (h) h.innerHTML = `Keys from your Code blocks${extra ? ' · ' + extra : ''} · arrows always drive · <kbd>Shift</kbd> slow · <kbd>1</kbd>–<kbd>0</kbd> speed · <kbd>C</kbd> capture · <kbd>H</kbd> peek · <kbd>O</kbd> take over`;
+}
+
 
 /* =====================================================================
    ENGINE · frame → AI → steady filter (+ QR scanning)
@@ -2175,23 +2447,26 @@ const Page = {
     if (Shoot.on) Shoot.stop();
     if (p !== 'mission' && Drive.moving()) Drive.stopAll();
     const changed = p !== this.cur || force; this.cur = p; LS.set('page', p);
-    const ids = {collect:'#pCollect', rules:'#pRules', train:'#pTrain', mission:'#pMission'};
+    const ids = {collect:'#pCollect', rules:'#pRules', code:'#pCode', train:'#pTrain', mission:'#pMission'};
     if (p !== 'mission') Rules.clear(true);
     for (const [k, id] of Object.entries(ids)) $(id).hidden = k !== p;
     if (changed){ const el = $(ids[p]); [...el.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 8))); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); el.scrollTop = 0; window.scrollTo({top:0, behavior:'smooth'}); }
     if (p === 'collect') renderCollect();
     if (p === 'train') renderTrain();
-    if (p === 'rules'){ Rules.form = null; renderRules(); }
-    if (p === 'mission'){ Mission.render(); renderDrive(); renderGyro(); $('#modeBar').dataset.k = ''; Rules.renderBar(); }
+    if (p === 'rules'){ Rules.form = null; Prog.oForm = null; renderRules(); }
+    if (p === 'code') renderCode();
+    if (p === 'mission'){ Mission.render(); renderKeys(); renderDrive(); renderGyro(); renderDist(); $('#modeBar').dataset.k = ''; Rules.renderBar(); }
     Engine.reset(); renderStepper(); renderMode(); renderHud(); predT = 0; renderPreds();
   }
 };
 function renderStepper(){
   const objs = Data.ready().filter(c => !c.bg).length, c1 = objs >= 2, c2 = !!Brain.model && !Brain.stale();
   const c15 = Rules.list.length > 0;
-  const set = (p, done) => { const b = $(`.stp[data-p="${p}"]`); b.classList.toggle('on', Page.cur === p); b.classList.toggle('done', done && Page.cur !== p); b.querySelector('.sn').innerHTML = done && Page.cur !== p ? icon('i-check') : {collect:1, rules:2, train:3, mission:4}[p]; };
-  set('collect', c1); set('rules', c15); set('train', c2); set('mission', Mission.state === 'done');
-  $('#l1').classList.toggle('done', c1); $('#l15').classList.toggle('done', c15); $('#l2').classList.toggle('done', c2);
+  const set = (p, done) => { const b = $(`.stp[data-p="${p}"]`); b.classList.toggle('on', Page.cur === p); b.classList.toggle('done', done && Page.cur !== p); b.querySelector('.sn').innerHTML = done && Page.cur !== p ? icon('i-check') : {collect:1, rules:2, code:3, train:4, mission:5}[p]; };
+  const c17 = Prog.synced();
+  set('collect', c1); set('rules', c15); set('code', c17); set('train', c2); set('mission', Mission.state === 'done');
+  $('#l1').classList.toggle('done', c1); $('#l15').classList.toggle('done', c15); $('#l17').classList.toggle('done', c17); $('#l2').classList.toggle('done', c2);
+  $('#s17sub').textContent = c17 ? 'On robot' : `${Prog.d.sensors.length} sensor${Prog.d.sensors.length === 1 ? '' : 's'} · ${Prog.d.keys.length} keys`;
   $('#s15sub').textContent = c15 ? `${Rules.on().length} on` : 'None yet';
   $('#s1sub').textContent = `${Data.real().length} objects · ${Data.total()} photos`;
   $('#s2sub').textContent = !Brain.model ? 'Not trained' : Brain.stale() ? 'Retrain needed' : `${Math.round(Brain.model.acc*100)}% accurate`;
@@ -2201,7 +2476,7 @@ function renderNext(){
   const objs = Data.ready().filter(c => !c.bg).length, a = $('#toTrain'), b = $('#toMission');
   a.classList.toggle('dim', objs < 2);
   a.innerHTML = `<span class="ni">${icon('i-rules')}</span><span><b>${objs >= 2 ? 'Next: set the conditions' : 'Collect 2+ objects, then set conditions'}</b><small>${objs} object${objs === 1 ? '' : 's'} ready (${MIN_PICS}+ photos each)</small></span><span class="go">Conditions${icon('i-next')}</span>`;
-  const t2 = $('#toTrain2'); if (t2){ t2.classList.toggle('dim', objs < 2); t2.innerHTML = `<span class="ni">${icon('i-brain')}</span><span><b>${objs >= 2 ? 'Next: train the AI' : 'Collect 2+ objects to train'}</b><small>${Rules.list.length ? `${Rules.list.length} condition${Rules.list.length > 1 ? 's' : ''} set` : 'You can add conditions later too'}</small></span><span class="go">Train${icon('i-next')}</span>`; }
+  const t2 = $('#toTrain2'); if (t2){ t2.innerHTML = `<span class="ni">${icon('i-code')}</span><span><b>Next: code your robot</b><small>${Rules.list.length ? `${Rules.list.length} condition${Rules.list.length > 1 ? 's' : ''} set` : 'You can add conditions later too'}</small></span><span class="go">Code${icon('i-next')}</span>`; }
   const M = Brain.model; b.classList.toggle('dim', !M);
   b.innerHTML = `<span class="ni">${icon('i-flag')}</span><span><b>${M ? 'Next: start the mission' : 'Train a model first'}</b><small>${M ? 'Drive, find the START QR, capture in order' : 'Then the mission unlocks'}</small></span><span class="go">Mission${icon('i-next')}</span>`;
 }
@@ -2397,7 +2672,6 @@ $$('[data-v]').forEach(b => b.onclick = () => {
   else if (v === 'switch') Source.switchCam();
   else if (v === 'torch') Link.send({t:'torch'});
   else if (v === 'zoom') Source.zoomStep();
-  else if (v === 'wide'){ if (!Link.info?.wideOk){ toast(Source.kind === 'phone' ? 'This phone does not let the browser use an ultrawide lens' : 'Ultrawide needs the robot camera (phone)', 'warn'); return; } Link.send({t:'wide', v:!Link.info.wide}); }
   else if (v === 'focus') Source.focusStep();
   else if (v === 'full') document.fullscreenElement ? document.exitFullscreen() : $('#stage').requestFullscreen?.();
 });
@@ -2436,8 +2710,8 @@ $('#selCard').addEventListener('click', async e => {
 $('#selCard').addEventListener('change', async e => { if (e.target.id !== 'selName') return; if (!(await Data.rename(selId, e.target.value))){ toast('Name is empty or already used', 'warn'); e.target.value = Data.byId(selId)?.name || ''; } renderObjects(); });
 $('#upFile').onchange = e => Upload.files([...e.target.files]);
 $('#toTrain').onclick = () => Page.set('rules');
-$('#toTrain2').onclick = () => Page.set('train');
-rulesEvents();
+$('#toTrain2').onclick = () => Page.set('code');
+rulesEvents(); obsEvents(); codeEvents(); renderKeys();
 // train
 $('#trainBtn').onclick = () => Brain.train();
 $('#sendBtn').onclick = () => Brain.send();
@@ -2447,8 +2721,8 @@ $('#strict').addEventListener('input', e => { S.strict = +e.target.value; setRan
 // drive
 $('#numrow').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<div class="key" data-sp="${n ? n*10 : 100}">${n}</div>`).join('');
 $('#numrow').addEventListener('click', e => { const k = e.target.closest('[data-sp]'); if (k){ S.speed = +k.dataset.sp; saveS(); Drive.update(); } });
-$('#kbd').addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (!k) return; e.preventDefault(); if (k.dataset.k === 'q' || k.dataset.k === 'e'){ Drive.turn(k.dataset.k === 'q' ? -1 : 1); return; } try { k.setPointerCapture(e.pointerId); } catch {} if (k.dataset.k === 'stop'){ Drive.stopAll(); return; } if (Rules.lock()) Rules.blocked(); Drive.keys.add(k.dataset.k); Drive.update(); });
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => $('#kbd').addEventListener(ev, e => { const k = e.target.closest?.('[data-k]'); if (k && Drive.keys.delete(k.dataset.k)) Drive.update(); }));
+$('#kbd').addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (!k) return; e.preventDefault(); if (k.dataset.k === 'stop'){ if (Rules.testing) Rules.clear(true); Drive.stopAll(); return; } try { k.setPointerCapture(e.pointerId); } catch {} Drive.press(k.dataset.k, true); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => $('#kbd').addEventListener(ev, e => { const k = e.target.closest?.('[data-k]'); if (k && k.dataset.k !== 'stop') Drive.press(k.dataset.k, false); }));
 for (const [id, key, out, fmt] of [['trim', 'trim', 'trimOut', v => (v > 0 ? '+' : '') + v], ['turn', 'turn', 'turnOut', v => v + '%']]){
   const el = $('#' + id); el.value = S[key]; setRange(el); $('#' + out).textContent = fmt(S[key]);
   el.addEventListener('input', () => { S[key] = +el.value; setRange(el); $('#' + out).textContent = fmt(S[key]); saveS(); Drive.update(); });
@@ -2457,7 +2731,7 @@ for (const [id, key, out, fmt] of [['trim', 'trim', 'trimOut', v => (v > 0 ? '+'
   q.addEventListener('input', () => { S.qeSecs = +q.value; setRange(q); $('#qeOut').textContent = fmtS(S.qeSecs); saveS(); }); }
 $('#blePrefix').value = S.blePrefix; $('#blePrefix').addEventListener('input', e => { S.blePrefix = e.target.value; saveS(); });
 // keyboard
-const KEYMAP = {KeyW:'f', ArrowUp:'f', KeyS:'b', ArrowDown:'b', KeyA:'l', ArrowLeft:'l', KeyD:'r', ArrowRight:'r'};
+const keyOf = e => ARROWS[e.code] ? e.code : /^Key[A-Z]$/.test(e.code) && PKEYS.includes(e.code[3]) ? e.code[3] : null;
 document.addEventListener('keydown', e => {
   if (View.cur !== 'app' || !$('#modal').hidden || e.target.matches('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (Page.cur === 'collect'){
@@ -2465,11 +2739,10 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (Page.cur !== 'mission') return;
-  const d = KEYMAP[e.code];
-  if (d){ e.preventDefault(); if (!e.repeat){ if (Rules.lock()) Rules.blocked(); Drive.keys.add(d); Drive.shift = e.shiftKey; Drive.update(); } return; }
-  if ((e.code === 'KeyQ' || e.code === 'KeyE') && !e.repeat){ e.preventDefault(); Drive.turn(e.code === 'KeyQ' ? -1 : 1, e.shiftKey ? .5 : 1); return; }
+  const d = keyOf(e);
+  if (d && (ARROWS[d] || Prog.move(d))){ e.preventDefault(); if (!e.repeat) Drive.press(d, true, e.shiftKey); return; }
   if (e.code === 'KeyO' && !e.repeat){ Rules.takeover(); return; }
-  if (e.code === 'Space'){ e.preventDefault(); Drive.stopAll(); const s = $('#kbd .space'); s.classList.add('on'); setTimeout(() => s.classList.remove('on'), 200); return; }
+  if (e.code === 'Space'){ e.preventDefault(); if (Rules.testing) Rules.clear(true); Drive.stopAll(); const s = $('#kbd .space'); s.classList.add('on'); setTimeout(() => s.classList.remove('on'), 200); return; }
   if (e.key === 'Shift'){ Drive.shift = true; Drive.update(); return; }
   if (/^Digit\d$/.test(e.code)){ const n = +e.code.slice(5); S.speed = n ? n*10 : 100; saveS(); Drive.update(); return; }
   if (e.repeat) return;
@@ -2477,7 +2750,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => {
   if ((e.code === 'KeyC' || e.code === 'Space') && Shoot.key){ Shoot.key = false; Shoot.stop(); }
-  const d = KEYMAP[e.code]; if (d && Drive.keys.delete(d)) Drive.update();
+  const d = keyOf(e); if (d && Drive.keys.has(d)) Drive.press(d, false);
   if (e.key === 'Shift' && Drive.shift){ Drive.shift = false; Drive.update(); }
 });
 addEventListener('blur', () => { if (Drive.keys.size) Drive.stopAll(); if (Shoot.key){ Shoot.key = false; Shoot.stop(); } });
