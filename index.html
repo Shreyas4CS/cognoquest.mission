@@ -268,10 +268,10 @@
     <nav class="stepper" id="stepper">
       <button class="stp" data-p="collect"><span class="sn">1</span><span><b>Collect<span class="hide-sm"> data</span></b><small id="s1sub">0 objects</small></span></button>
       <span class="sline" id="l1"><i></i></span>
-      <button class="stp" data-p="rules"><span class="sn">2</span><span><b><span class="hide-sm">Conditions</span><span class="show-sm">Rules</span></b><small id="s15sub">None yet</small></span></button>
-      <span class="sline" id="l15"><i></i></span>
-      <button class="stp" data-p="code"><span class="sn">3</span><span><b>Code</b><small id="s17sub">Not uploaded</small></span></button>
+      <button class="stp" data-p="code"><span class="sn">2</span><span><b>Code</b><small id="s17sub">Not uploaded</small></span></button>
       <span class="sline" id="l17"><i></i></span>
+      <button class="stp" data-p="rules"><span class="sn">3</span><span><b><span class="hide-sm">Conditions</span><span class="show-sm">Rules</span></b><small id="s15sub">None yet</small></span></button>
+      <span class="sline" id="l15"><i></i></span>
       <button class="stp" data-p="train"><span class="sn">4</span><span><b>Train</b><small id="s2sub">Not trained</small></span></button>
       <span class="sline" id="l2"><i></i></span>
       <button class="stp" data-p="mission"><span class="sn">5</span><span><b>Mission</b><small id="s3sub">Drive &amp; capture</small></span></button>
@@ -333,9 +333,9 @@
       <input type="file" id="upFile" accept="image/*" multiple hidden>
     </aside>
 
-    <!-- ===== 2 CONDITIONS ===== -->
+    <!-- ===== 3 CONDITIONS ===== -->
     <aside class="side" id="pRules" hidden>
-      <div class="phead"><div><span class="k">Step 2</span><h1>Conditions</h1><p>Tell the robot what to do when its AI sees a sign. The laptop decides, the robot obeys, even if you are driving.</p></div><span class="tag violet" id="rTag">0 conditions</span></div>
+      <div class="phead"><div><span class="k">Step 3</span><h1>Conditions</h1><p>Tell the robot what to do when its AI sees a sign. The laptop decides, the robot obeys, even if you are driving.</p></div><span class="tag violet" id="rTag">0 conditions</span></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-plus"/></svg>Add a condition</h2></div><div class="pb" id="rForm"></div></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-rules"/></svg>Your conditions</h2><div class="r"><span class="tag" id="rCount">0 on</span></div></div><div class="pb"><div class="rlist" id="rList"></div></div></div>
       <div class="panel" id="oPanel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Obstacle rules · ultrasonic</h2><div class="r"><span class="tag" id="oCount">0 on</span></div></div><div class="pb" id="oBody"></div></div>
@@ -344,14 +344,13 @@
       <button class="nextcta" id="toTrain2"></button>
     </aside>
 
-    <!-- ===== 3 CODE ===== -->
+    <!-- ===== 2 CODE ===== -->
     <aside class="side" id="pCode" hidden>
-      <div class="phead"><div><span class="k">Step 3</span><h1>Code your robot</h1><p>Snap blocks together, then upload them to the robot over Bluetooth. The robot keeps your program, even after you switch it off.</p></div><span class="tag violet" id="cTag">Not uploaded</span></div>
+      <div class="phead"><div><span class="k">Step 2</span><h1>Code your robot</h1><p>Snap blocks together, then upload them to the robot over Bluetooth. The robot keeps your program, even after you switch it off.</p></div><span class="tag violet" id="cTag">Not uploaded</span></div>
       <div class="panel" id="cRobot"></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-code"/></svg>Your program</h2><div class="r"><button class="btn btn--sm btn--ghost" id="cReset">Reset</button></div></div><div class="pb"><div class="bprog" id="cProg"></div></div></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-plus"/></svg>Add a block</h2><div class="r"><small class="hint">Drag into your program, or tap</small></div></div><div class="pb"><div class="bpal" id="cPal"></div></div></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Sensors live</h2></div><div class="pb" id="cLive"></div></div>
-      <div class="panel"><div class="pb hint" style="padding-top:1rem;line-height:1.6"><b>Wiring an HC-SR04:</b> VCC → 5V, GND → GND, TRIG → the TRIG pin you chose. The ECHO pin gives out 5 V, so connect it through a <b>1 kΩ</b> resistor to the ECHO pin you chose, and put a <b>2 kΩ</b> resistor from that ESP32 pin to GND. The motor driver pins are fixed and can't be changed.</div></div>
       <button class="nextcta" id="toTrain3"></button>
     </aside>
 
@@ -1774,15 +1773,16 @@ function renderCode(){
     <div class="blk lock">${icon('i-lock')}Motor driver pins <span class="fix">ENA 13</span><span class="fix">IN1 12</span><span class="fix">IN2 14</span><span class="fix">ENB 27</span><span class="fix">IN3 26</span><span class="fix">IN4 25</span><small>Fixed for every team.</small></div>
     <div class="blk ${bad.has('name') ? 'bad' : ''}" style="--c:var(--violet)">${icon('i-bt')}Bluetooth name <span class="fix">Cogno</span><input id="cName" maxlength="19" value="${esc(d.name.replace(/^Cogno/, ''))}" aria-label="Bluetooth name after Cogno"></div>
     ${d.sensors.map(s => `<div class="blk ${bad.has('s' + s.id) ? 'bad' : ''}" style="--c:#0EA5B7">${icon('i-sonar')}Ultrasonic sensor <select data-sid="${s.id}" data-sf="id">${Object.entries(SENS).map(([k, v]) => `<option value="${k}" ${k === s.id ? 'selected' : ''} ${k !== s.id && Prog.sensor(k) ? 'disabled' : ''}>${v}</option>`).join('')}</select> TRIG <select data-sid="${s.id}" data-sf="trig">${pinOpts(TRIG_PINS, s.trig, taken)}</select> ECHO <select data-sid="${s.id}" data-sf="echo">${pinOpts(ECHO_PINS, s.echo, taken)}</select><button class="x" data-xs="${s.id}" title="Remove block" aria-label="Remove block">${icon('i-x')}</button></div>`).join('')}
-    ${nObs ? `<div class="blk" style="--c:#E07A1F">${icon('i-sonar')}Obstacle rules: ${nObs} <small>Made in <a href="#" class="lnk" data-go="rules">Step 2 · Conditions</a>. They are uploaded with this program.</small></div>` : ''}
+    ${nObs ? `<div class="blk" style="--c:#E07A1F">${icon('i-sonar')}Obstacle rules: ${nObs} <small>Made in <a href="#" class="lnk" data-go="rules">Step 3 · Conditions</a>. They are uploaded with this program.</small></div>` : ''}
     <div class="bhat" style="--c:var(--sky)">${icon('i-key')}When a key is pressed</div>
-    ${d.keys.map((k, i) => `<div class="blk ${bad.has('k' + k.k) ? 'bad' : ''}" style="--c:var(--sky-d)">When <select data-ki="${i}" data-kf="k">${PKEYS.map(x => `<option value="${x}" ${x === k.k ? 'selected' : ''} ${x !== k.k && usedKeys.has(x) ? 'disabled' : ''}>${PKEY_LBL(x)}</option>`).join('')}</select> is pressed → <select data-ki="${i}" data-kf="m">${moveOpts(k.m)}</select><button class="x" data-xk="${i}" title="Remove block" aria-label="Remove block">${icon('i-x')}</button></div>`).join('')}
+    ${d.keys.map((k, i) => `<div class="blk ${bad.has('k' + k.k) ? 'bad' : ''}" style="--c:${k.m.startsWith('sp') ? '#7C4DFF' : 'var(--sky-d)'}">When <select data-ki="${i}" data-kf="k">${PKEYS.map(x => `<option value="${x}" ${x === k.k ? 'selected' : ''} ${x !== k.k && usedKeys.has(x) ? 'disabled' : ''}>${PKEY_LBL(x)}</option>`).join('')}</select> is pressed → <select data-ki="${i}" data-kf="m">${moveOpts(k.m)}</select><button class="x" data-xk="${i}" title="Remove block" aria-label="Remove block">${icon('i-x')}</button></div>`).join('')}
     ${pr.length ? `<div class="warnlist" style="margin-top:.5rem">${pr.map(x => `<span class="tag bad">${esc(x.t)}</span>`).join('')}</div>` : ''}`;
   $('#cPal').innerHTML = `
     <div class="blk ${freeSens.length ? '' : 'off'}" draggable="true" data-add="sensor" style="--c:#0EA5B7">${icon('i-sonar')}Ultrasonic sensor <span class="fix">${4 - freeSens.length}/4</span></div>
-    <div class="blk ${freeKeys.length ? '' : 'off'}" draggable="true" data-add="key" style="--c:var(--sky-d)">${icon('i-key')}When key is pressed</div>`;
+    <div class="blk ${freeKeys.length ? '' : 'off'}" draggable="true" data-add="key" style="--c:var(--sky-d)">${icon('i-key')}When key is pressed → move</div>
+    <div class="blk ${freeKeys.length ? '' : 'off'}" draggable="true" data-add="speed" style="--c:#7C4DFF">${icon('i-gauge')}When key is pressed → set speed</div>`;
   renderCodeRobot(); renderDist();
-  $('#toTrain3').innerHTML = `<span class="ni">${icon('i-brain')}</span><span><b>Next: train the AI</b><small>${Prog.synced() ? 'Program is on the robot' : 'You can upload your program any time'}</small></span><span class="go">Train${icon('i-next')}</span>`;
+  $('#toTrain3').innerHTML = `<span class="ni">${icon('i-rules')}</span><span><b>Next: set the conditions</b><small>${Prog.synced() ? 'Program is on the robot' : 'You can upload your program any time'}</small></span><span class="go">Conditions${icon('i-next')}</span>`;
 }
 function renderCodeRobot(){
   const el = $('#cRobot'); if (!el) return;
@@ -1816,8 +1816,10 @@ function addBlock(kind){
     let [t, e] = SENS_DEF[id]; if (taken.has(t)) t = TRIG_PINS.find(p => !taken.has(p)); taken.add(t); if (taken.has(e)) e = ECHO_PINS.slice().reverse().find(p => !taken.has(p));
     d.sensors.push({id, trig:t, echo:e});
   } else {
-    const k = PKEYS.find(x => !d.keys.some(y => y.k === x)); if (!k) return toast('All keys are used', 'warn');
-    d.keys.push({k, m:'stop'});
+    const order = kind === 'speed' ? [...'1234567890', ...PKEYS] : PKEYS;   // speed blocks start on the number keys
+    const k = order.find(x => !d.keys.some(y => y.k === x)); if (!k) return toast('All keys are used', 'warn');
+    const n = '1234567890'.indexOf(k);
+    d.keys.push({k, m:kind === 'speed' ? 'sp' + (n >= 0 ? (n + 1)*10 : 50) : 'f'});
   }
   Prog.save(); renderCode(); renderKeys();
 }
@@ -1852,8 +1854,8 @@ function codeEvents(){
   const prog = $('#cProg');
   prog.addEventListener('dragover', e => { if (!dragKind) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; prog.classList.add('drop'); });
   prog.addEventListener('dragleave', () => prog.classList.remove('drop'));
-  prog.addEventListener('drop', e => { e.preventDefault(); prog.classList.remove('drop'); const k = e.dataTransfer.getData('text/plain') || dragKind; dragKind = null; if (k === 'sensor' || k === 'key') addBlock(k); });
-  $('#toTrain3').onclick = () => Page.set('train');
+  prog.addEventListener('drop', e => { e.preventDefault(); prog.classList.remove('drop'); const k = e.dataTransfer.getData('text/plain') || dragKind; dragKind = null; if (k === 'sensor' || k === 'key' || k === 'speed') addBlock(k); });
+  $('#toTrain3').onclick = () => Page.set('rules');
 }
 
 /* ---------- obstacle rules (in Step 2 · Conditions) ---------- */
@@ -1861,7 +1863,7 @@ function renderObs(){
   const el = $('#oBody'); if (!el || Page.cur !== 'rules') return;
   const d = Prog.d, F = Prog.oForm || (Prog.oForm = {...ODEF}), sens = d.sensors;
   $('#oCount').textContent = d.obs.filter(o => o.on && Prog.sensor(o.s)).length + ' on';
-  if (!sens.length){ el.innerHTML = `<p class="hint" style="margin-bottom:.7rem">Ultrasonic sensors measure how far away things are. In <b>Auto drive</b> the robot can use them to steer around obstacles by itself.</p><div class="gempty">No sensors yet. Add <b>Ultrasonic sensor</b> blocks in <b>Step 3 · Code</b> first.<div style="margin-top:.6rem"><button class="btn btn--sm" data-go="code">${icon('i-code')}Go to Code</button></div></div>`; return; }
+  if (!sens.length){ el.innerHTML = `<p class="hint" style="margin-bottom:.7rem">Ultrasonic sensors measure how far away things are. In <b>Auto drive</b> the robot can use them to steer around obstacles by itself.</p><div class="gempty">No sensors yet. Add <b>Ultrasonic sensor</b> blocks in <b>Step 2 · Code</b> first.<div style="margin-top:.6rem"><button class="btn btn--sm" data-go="code">${icon('i-code')}Go to Code</button></div></div>`; return; }
   if (!Prog.sensor(F.s)) F.s = sens[0].id;
   const A = OACT[F.act];
   const fld = (k, lab, min, max, step, fmt) => `<label class="field">${lab} <output class="mono">${fmt(F[k])}</output><input type="range" data-of="${k}" min="${min}" max="${max}" step="${step}" value="${F[k]}"></label>`;
@@ -1918,9 +1920,16 @@ function obsEvents(){
 }
 /* key labels on the Mission page keyboard + hint */
 function renderKeys(){
-  $$('#kbd .key[data-k]').forEach(k => { const m = Prog.move(k.dataset.k), sm = k.querySelector('small'); if (sm) sm.textContent = m ? PMOVE_SHORT[m] : ''; k.classList.toggle('turnk', m === 'tl' || m === 'tr'); k.classList.toggle('dim', !m && k.dataset.k !== 'stop'); });
-  const mine = Prog.d.keys.map(k => `<kbd>${PKEY_LBL(k.k)}</kbd> ${PMOVE_SHORT[k.m]}`).join(' · ');
-  const h = $('#keyHint'); if (h) h.innerHTML = `${mine ? 'Your keys: ' + mine : 'No drive keys yet. Add <b>When key is pressed</b> blocks in <b>Code</b>.'} · <kbd>Space</kbd> stop · <kbd>Shift</kbd> slow · <kbd>C</kbd> capture · <kbd>H</kbd> peek · <kbd>O</kbd> take over`;
+  /* the on-screen keys are exactly the keys from the Code blocks */
+  const short = k => ({Up:'↑', Down:'↓', Left:'←', Right:'→'})[k] || k;
+  const moves = Prog.d.keys.filter(k => !k.m.startsWith('sp')), speeds = Prog.d.keys.filter(k => k.m.startsWith('sp')).sort((a, b) => +a.m.slice(2) - +b.m.slice(2));
+  const kb = $('#kbd'); if (!kb) return;
+  kb.innerHTML = (moves.length ? moves.map(k => `<div class="key${k.m === 'tl' || k.m === 'tr' ? ' turnk' : ''}${k.m === 'stop' ? ' stopk' : ''}" data-k="${esc(k.k)}" title="${esc(PKEY_LBL(k.k))}: ${esc(PMOVES[k.m])}">${esc(short(k.k))}<small>${PMOVE_SHORT[k.m]}</small></div>`).join('')
+    : `<div class="kbempty">No move keys yet.<br>Add <b>When key is pressed → move</b> in <a href="#" class="lnk" data-go="code">Code</a>.</div>`) + `<div class="key space" data-k="stop">SPACE · STOP</div>`;
+  const nr = $('#numrow'); nr.hidden = !speeds.length;
+  nr.innerHTML = speeds.map(k => `<div class="key" data-k="${esc(k.k)}" data-sp="${k.m.slice(2)}" title="${esc(PKEY_LBL(k.k))}: ${esc(PMOVES[k.m])}">${esc(short(k.k))}<small>${k.m.slice(2)}%</small></div>`).join('');
+  const h = $('#keyHint'); if (h) h.innerHTML = `${Prog.d.keys.length ? 'Keys come from your <b>Code</b> blocks' : 'No keys yet. Add <b>When key is pressed</b> blocks in <b>Code</b>.'} · <kbd>Space</kbd> stop · <kbd>Shift</kbd> slow · <kbd>C</kbd> capture · <kbd>H</kbd> peek · <kbd>O</kbd> take over`;
+  renderDrive();
 }
 
 
@@ -2472,7 +2481,7 @@ const Page = {
 function renderStepper(){
   const objs = Data.ready().filter(c => !c.bg).length, c1 = objs >= 2, c2 = !!Brain.model && !Brain.stale();
   const c15 = Rules.list.length > 0;
-  const set = (p, done) => { const b = $(`.stp[data-p="${p}"]`); b.classList.toggle('on', Page.cur === p); b.classList.toggle('done', done && Page.cur !== p); b.querySelector('.sn').innerHTML = done && Page.cur !== p ? icon('i-check') : {collect:1, rules:2, code:3, train:4, mission:5}[p]; };
+  const set = (p, done) => { const b = $(`.stp[data-p="${p}"]`); b.classList.toggle('on', Page.cur === p); b.classList.toggle('done', done && Page.cur !== p); b.querySelector('.sn').innerHTML = done && Page.cur !== p ? icon('i-check') : {collect:1, code:2, rules:3, train:4, mission:5}[p]; };
   const c17 = Prog.synced();
   set('collect', c1); set('rules', c15); set('code', c17); set('train', c2); set('mission', Mission.state === 'done');
   $('#l1').classList.toggle('done', c1); $('#l15').classList.toggle('done', c15); $('#l17').classList.toggle('done', c17); $('#l2').classList.toggle('done', c2);
@@ -2485,8 +2494,8 @@ function renderStepper(){
 function renderNext(){
   const objs = Data.ready().filter(c => !c.bg).length, a = $('#toTrain'), b = $('#toMission');
   a.classList.toggle('dim', objs < 2);
-  a.innerHTML = `<span class="ni">${icon('i-rules')}</span><span><b>${objs >= 2 ? 'Next: set the conditions' : 'Collect 2+ objects, then set conditions'}</b><small>${objs} object${objs === 1 ? '' : 's'} ready (${MIN_PICS}+ photos each)</small></span><span class="go">Conditions${icon('i-next')}</span>`;
-  const t2 = $('#toTrain2'); if (t2){ t2.innerHTML = `<span class="ni">${icon('i-code')}</span><span><b>Next: code your robot</b><small>${Rules.list.length ? `${Rules.list.length} condition${Rules.list.length > 1 ? 's' : ''} set` : 'You can add conditions later too'}</small></span><span class="go">Code${icon('i-next')}</span>`; }
+  a.innerHTML = `<span class="ni">${icon('i-code')}</span><span><b>${objs >= 2 ? 'Next: code your robot' : 'Collect 2+ objects, then code your robot'}</b><small>${objs} object${objs === 1 ? '' : 's'} ready (${MIN_PICS}+ photos each)</small></span><span class="go">Code${icon('i-next')}</span>`;
+  const t2 = $('#toTrain2'); if (t2){ t2.innerHTML = `<span class="ni">${icon('i-brain')}</span><span><b>Next: train the AI</b><small>${Rules.list.length ? `${Rules.list.length} condition${Rules.list.length > 1 ? 's' : ''} set` : 'You can add conditions later too'}</small></span><span class="go">Train${icon('i-next')}</span>`; }
   const M = Brain.model; b.classList.toggle('dim', !M);
   b.innerHTML = `<span class="ni">${icon('i-flag')}</span><span><b>${M ? 'Next: start the mission' : 'Train a model first'}</b><small>${M ? 'Drive, find the START QR, capture in order' : 'Then the mission unlocks'}</small></span><span class="go">Mission${icon('i-next')}</span>`;
 }
@@ -2719,8 +2728,8 @@ $('#selCard').addEventListener('click', async e => {
 });
 $('#selCard').addEventListener('change', async e => { if (e.target.id !== 'selName') return; if (!(await Data.rename(selId, e.target.value))){ toast('Name is empty or already used', 'warn'); e.target.value = Data.byId(selId)?.name || ''; } renderObjects(); });
 $('#upFile').onchange = e => Upload.files([...e.target.files]);
-$('#toTrain').onclick = () => Page.set('rules');
-$('#toTrain2').onclick = () => Page.set('code');
+$('#toTrain').onclick = () => Page.set('code');
+$('#toTrain2').onclick = () => Page.set('train');
 rulesEvents(); obsEvents(); codeEvents(); renderKeys();
 // train
 $('#trainBtn').onclick = () => Brain.train();
@@ -2729,8 +2738,8 @@ $('#toMission').onclick = () => Page.set('mission');
 $('#strict').value = S.strict; setRange($('#strict')); $('#strictOut').textContent = ['Relaxed', 'Normal', 'Strict'][S.strict];
 $('#strict').addEventListener('input', e => { S.strict = +e.target.value; setRange(e.target); $('#strictOut').textContent = ['Relaxed', 'Normal', 'Strict'][S.strict]; saveS(); });
 // drive
-$('#numrow').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<div class="key" data-sp="${n ? n*10 : 100}">${n}</div>`).join('');
 $('#numrow').addEventListener('click', e => { const k = e.target.closest('[data-sp]'); if (k){ S.speed = +k.dataset.sp; saveS(); Drive.update(); } });
+$('#kbd').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g){ e.preventDefault(); Page.set(g.dataset.go); } });
 $('#kbd').addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (!k) return; e.preventDefault(); if (k.dataset.k === 'stop'){ if (Rules.testing) Rules.clear(true); Drive.stopAll(); return; } try { k.setPointerCapture(e.pointerId); } catch {} Drive.press(k.dataset.k, true); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => $('#kbd').addEventListener(ev, e => { const k = e.target.closest?.('[data-k]'); if (k && k.dataset.k !== 'stop') Drive.press(k.dataset.k, false); }));
 for (const [id, key, out, fmt] of [['trim', 'trim', 'trimOut', v => (v > 0 ? '+' : '') + v], ['turn', 'turn', 'turnOut', v => v + '%']]){

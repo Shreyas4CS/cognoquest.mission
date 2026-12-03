@@ -1181,8 +1181,17 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
   .agrid.nocam #pCode{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-content:start;align-items:start;gap:1rem 1.2rem;max-width:1500px;width:100%;margin:0 auto}
   .agrid.nocam #pCode>*{min-width:0}
   .agrid.nocam #pCode>.phead,.agrid.nocam #pCode>#cRobot,.agrid.nocam #pCode>.nextcta{grid-column:1/-1}
-  .agrid.nocam #pCode>:nth-child(3){grid-column:1;grid-row:span 3}
+  .agrid.nocam #pCode>:nth-child(3){grid-column:1;grid-row:span 2}
   .agrid.nocam #pCode>:nth-child(n+4):not(.nextcta){grid-column:2}
   .agrid.nocam #pCode>:nth-child(4){position:sticky;top:0;z-index:5}
   .agrid.nocam .bprog{min-height:420px}
 }
+
+/* Drive card: keys built from the Code blocks */
+.kb{grid-auto-rows:auto}
+.kb .key{min-width:0;padding:0 2px}
+.key.stopk{color:var(--red);background:var(--red-s);border-color:#FFC3C8}
+.kbempty{grid-column:1/-1;display:grid;place-items:center;text-align:center;min-height:106px;padding:.6rem;border:1.5px dashed var(--line);border-radius:13px;font-size:.78rem;color:var(--muted);line-height:1.45}
+.kbempty .lnk{color:var(--brand-d);font-weight:800}
+.numrow .key{position:relative;width:auto;min-width:40px;height:40px;padding:0 .5rem 8px}
+.numrow .key small{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-family:var(--f-b);font-size:.5rem;font-weight:800;opacity:.8}
