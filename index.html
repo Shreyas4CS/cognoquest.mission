@@ -1671,7 +1671,9 @@ const OACT = {
   BACK: {t:'Back up', d:'Reverses for the seconds you set, then drives on.', ic:'i-arrowdown', c:'#0B74CF', speed:1, secs:1}
 };
 const ODEF = {s:'F', cm:20, act:'STOP', secs:.6, speed:50, always:false, on:true};
-const PROG_DEF = () => ({name:'CognoAIV-Car-01', sensors:[], keys:[{k:'W', m:'f'}, {k:'S', m:'b'}, {k:'A', m:'l'}, {k:'D', m:'r'}, {k:'Q', m:'tl'}, {k:'E', m:'tr'}], obs:[]});
+const PROG_DEF = () => ({name:'CognoAIV-Car-01', sensors:[], keys:[], obs:[]});   // empty: only the fixed motor driver pins
+/* older versions saved six starter key blocks (W S A D Q E). Drop them if they were never changed */
+(() => { const p = LS.get('prog', null); if (p?.keys && p.keys.map(k => k.k + k.m).join() === 'Wf,Sb,Al,Dr,Qtl,Etr'){ p.keys = []; LS.set('prog', p); } })();
 function obsText(o, html = true){
   const b = s => html ? `<b>${esc(s)}</b>` : s, A = OACT[o.act];
   const what = {STOP:b('stop'), SLOW:`${b('slow down')} to ${o.speed}%`, LEFT:`${b('steer left')} for ${fmtS(o.secs)} at ${o.speed}%`, RIGHT:`${b('steer right')} for ${fmtS(o.secs)} at ${o.speed}%`, BACK:`${b('back up')} for ${fmtS(o.secs)} at ${o.speed}%`}[o.act];
