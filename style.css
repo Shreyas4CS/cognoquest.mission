@@ -1173,3 +1173,16 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
 .blk select{width:auto;max-width:12rem}
 @media (max-width:560px){.ritem.oitem{grid-template-columns:24px 1fr auto auto;row-gap:.4rem}.ritem.oitem .ri{display:none}.blk input{width:7.5rem}}
 .zone.scanl{animation:none}
+
+/* ===== Code page: no camera, the blocks use the whole screen ===== */
+.agrid.nocam{grid-template-columns:minmax(0,1fr)}
+.agrid.nocam .stagecol,.agrid.nocam .stage,.agrid.nocam .toolbar{display:none!important}
+@media (min-width:1000px){
+  .agrid.nocam #pCode{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-content:start;align-items:start;gap:1rem 1.2rem;max-width:1500px;width:100%;margin:0 auto}
+  .agrid.nocam #pCode>*{min-width:0}
+  .agrid.nocam #pCode>.phead,.agrid.nocam #pCode>#cRobot,.agrid.nocam #pCode>.nextcta{grid-column:1/-1}
+  .agrid.nocam #pCode>:nth-child(3){grid-column:1;grid-row:span 3}
+  .agrid.nocam #pCode>:nth-child(n+4):not(.nextcta){grid-column:2}
+  .agrid.nocam #pCode>:nth-child(4){position:sticky;top:0;z-index:5}
+  .agrid.nocam .bprog{min-height:420px}
+}

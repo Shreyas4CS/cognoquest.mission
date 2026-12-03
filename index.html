@@ -1278,7 +1278,7 @@ const Drive = {
   keys:new Set(), shift:false, l:0, r:0, hb:0, sentStop:true,
   moving(){ return this.l !== 0 || this.r !== 0; },
   compute(){
-    let f = 0, t = 0; for (const k of this.keys){ const v = HOLD[ARROWS[k] || Prog.move(k)]; if (v){ f += v[0]; t += v[1]; } } f = Math.sign(f); t = Math.sign(t);
+    let f = 0, t = 0; for (const k of this.keys){ const v = HOLD[Prog.move(k)]; if (v){ f += v[0]; t += v[1]; } } f = Math.sign(f); t = Math.sign(t);
     let l = 0, r = 0;
     if (f){ l = r = f; if (t > 0) r = f*.35; if (t < 0) l = f*.35; } else if (t){ l = t*S.turn/100; r = -t*S.turn/100; }
     const sp = S.speed*(this.shift ? .45 : 1); l *= sp*(1 + S.trim/100); r *= sp*(1 - S.trim/100);
@@ -1295,9 +1295,10 @@ const Drive = {
     renderDrive();
   },
   stopAll(){ this.keys.clear(); this.shift = false; this.update(); if (BLE.connected && !Rules.lock()){ BLE.latest = null; BLE.send('S'); } },
-  /* a key or on-screen key went down / up; letters follow the Code blocks */
+  /* a key or on-screen key went down / up; only keys from the Code blocks do anything */
   press(key, down, shift){
-    const m = ARROWS[key] || Prog.move(key); if (!m) return false;
+    const m = Prog.move(key); if (!m) return false;
+    if (m.startsWith('sp')){ if (down){ S.speed = +m.slice(2); saveS(); this.update(); } return true; }
     if (!down){ if (this.keys.delete(key)) this.update(); return true; }
     if (m === 'tl' || m === 'tr'){ this.turn(m === 'tl' ? -1 : 1, shift ? .5 : 1); return true; }
     if (m === 'stop'){ this.stopAll(); return true; }
@@ -1655,11 +1656,16 @@ function renderGyro(){}
    program over Bluetooth (G,BEGIN … G,END), the robot checks it, saves it
    and answers G,OK. Obstacle rules run on the robot itself.
    ===================================================================== */
-const PKEYS = 'WASDQEZXRFGT'.split('');
+const PKEYS = [...'WASDQEZXRFGTIJKLUYBNVM', 'Up', 'Down', 'Left', 'Right', ...'1234567890'];
+const PKEY_LBL = k => ({Up:'↑ Up', Down:'↓ Down', Left:'← Left', Right:'→ Right'})[k] || k;
 const PMOVES = {f:'Move forward', b:'Move backward', l:'Spin left', r:'Spin right', fl:'Curve left', fr:'Curve right', tl:'Turn left (one tap)', tr:'Turn right (one tap)', stop:'Stop'};
+const PSPEEDS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+for (const v of PSPEEDS) PMOVES['sp' + v] = `Set speed ${v}%`;
 const PMOVE_SHORT = {f:'forward', b:'back', l:'spin L', r:'spin R', fl:'curve L', fr:'curve R', tl:'turn L', tr:'turn R', stop:'stop'};
+for (const v of PSPEEDS) PMOVE_SHORT['sp' + v] = `speed ${v}%`;
+const moveOpts = cur => `<optgroup label="Move">${Object.entries(PMOVES).filter(([m]) => !m.startsWith('sp')).map(([m, t]) => `<option value="${m}" ${m === cur ? 'selected' : ''}>${t}</option>`).join('')}</optgroup><optgroup label="Speed">${PSPEEDS.map(v => `<option value="sp${v}" ${'sp' + v === cur ? 'selected' : ''}>Set speed ${v}%</option>`).join('')}</optgroup>`;
 const HOLD = {f:[1, 0], b:[-1, 0], l:[0, -1], r:[0, 1], fl:[1, -1], fr:[1, 1]};
-const ARROWS = {ArrowUp:'f', ArrowDown:'b', ArrowLeft:'l', ArrowRight:'r'};
+const KEYCODES = {ArrowUp:'Up', ArrowDown:'Down', ArrowLeft:'Left', ArrowRight:'Right'};   // keyboard code → block key name
 const SENS = {F:'Front', L:'Left', R:'Right', B:'Back'};
 const TRIG_PINS = [4, 5, 15, 16, 17, 18, 19, 21, 22, 23, 32, 33], ECHO_PINS = [...TRIG_PINS, 34, 35, 36, 39];
 const SENS_DEF = {F:[5, 18], L:[16, 35], R:[19, 34], B:[23, 36]};
@@ -1770,7 +1776,7 @@ function renderCode(){
     ${d.sensors.map(s => `<div class="blk ${bad.has('s' + s.id) ? 'bad' : ''}" style="--c:#0EA5B7">${icon('i-sonar')}Ultrasonic sensor <select data-sid="${s.id}" data-sf="id">${Object.entries(SENS).map(([k, v]) => `<option value="${k}" ${k === s.id ? 'selected' : ''} ${k !== s.id && Prog.sensor(k) ? 'disabled' : ''}>${v}</option>`).join('')}</select> TRIG <select data-sid="${s.id}" data-sf="trig">${pinOpts(TRIG_PINS, s.trig, taken)}</select> ECHO <select data-sid="${s.id}" data-sf="echo">${pinOpts(ECHO_PINS, s.echo, taken)}</select><button class="x" data-xs="${s.id}" title="Remove block" aria-label="Remove block">${icon('i-x')}</button></div>`).join('')}
     ${nObs ? `<div class="blk" style="--c:#E07A1F">${icon('i-sonar')}Obstacle rules: ${nObs} <small>Made in <a href="#" class="lnk" data-go="rules">Step 2 · Conditions</a>. They are uploaded with this program.</small></div>` : ''}
     <div class="bhat" style="--c:var(--sky)">${icon('i-key')}When a key is pressed</div>
-    ${d.keys.map((k, i) => `<div class="blk ${bad.has('k' + k.k) ? 'bad' : ''}" style="--c:var(--sky-d)">When <select data-ki="${i}" data-kf="k">${PKEYS.map(x => `<option ${x === k.k ? 'selected' : ''} ${x !== k.k && usedKeys.has(x) ? 'disabled' : ''}>${x}</option>`).join('')}</select> is pressed → <select data-ki="${i}" data-kf="m">${Object.entries(PMOVES).map(([m, t]) => `<option value="${m}" ${m === k.m ? 'selected' : ''}>${t}</option>`).join('')}</select><button class="x" data-xk="${i}" title="Remove block" aria-label="Remove block">${icon('i-x')}</button></div>`).join('')}
+    ${d.keys.map((k, i) => `<div class="blk ${bad.has('k' + k.k) ? 'bad' : ''}" style="--c:var(--sky-d)">When <select data-ki="${i}" data-kf="k">${PKEYS.map(x => `<option value="${x}" ${x === k.k ? 'selected' : ''} ${x !== k.k && usedKeys.has(x) ? 'disabled' : ''}>${PKEY_LBL(x)}</option>`).join('')}</select> is pressed → <select data-ki="${i}" data-kf="m">${moveOpts(k.m)}</select><button class="x" data-xk="${i}" title="Remove block" aria-label="Remove block">${icon('i-x')}</button></div>`).join('')}
     ${pr.length ? `<div class="warnlist" style="margin-top:.5rem">${pr.map(x => `<span class="tag bad">${esc(x.t)}</span>`).join('')}</div>` : ''}`;
   $('#cPal').innerHTML = `
     <div class="blk ${freeSens.length ? '' : 'off'}" draggable="true" data-add="sensor" style="--c:#0EA5B7">${icon('i-sonar')}Ultrasonic sensor <span class="fix">${4 - freeSens.length}/4</span></div>
@@ -1913,8 +1919,8 @@ function obsEvents(){
 /* key labels on the Mission page keyboard + hint */
 function renderKeys(){
   $$('#kbd .key[data-k]').forEach(k => { const m = Prog.move(k.dataset.k), sm = k.querySelector('small'); if (sm) sm.textContent = m ? PMOVE_SHORT[m] : ''; k.classList.toggle('turnk', m === 'tl' || m === 'tr'); k.classList.toggle('dim', !m && k.dataset.k !== 'stop'); });
-  const extra = Prog.d.keys.filter(k => !'QWEASD'.includes(k.k)).map(k => `<kbd>${k.k}</kbd> ${PMOVE_SHORT[k.m]}`).join(' · ');
-  const h = $('#keyHint'); if (h) h.innerHTML = `Keys from your Code blocks${extra ? ' · ' + extra : ''} · arrows always drive · <kbd>Shift</kbd> slow · <kbd>1</kbd>–<kbd>0</kbd> speed · <kbd>C</kbd> capture · <kbd>H</kbd> peek · <kbd>O</kbd> take over`;
+  const mine = Prog.d.keys.map(k => `<kbd>${PKEY_LBL(k.k)}</kbd> ${PMOVE_SHORT[k.m]}`).join(' · ');
+  const h = $('#keyHint'); if (h) h.innerHTML = `${mine ? 'Your keys: ' + mine : 'No drive keys yet. Add <b>When key is pressed</b> blocks in <b>Code</b>.'} · <kbd>Space</kbd> stop · <kbd>Shift</kbd> slow · <kbd>C</kbd> capture · <kbd>H</kbd> peek · <kbd>O</kbd> take over`;
 }
 
 
@@ -2453,6 +2459,7 @@ const Page = {
     const ids = {collect:'#pCollect', rules:'#pRules', code:'#pCode', train:'#pTrain', mission:'#pMission'};
     if (p !== 'mission') Rules.clear(true);
     for (const [k, id] of Object.entries(ids)) $(id).hidden = k !== p;
+    $('#vApp .agrid').classList.toggle('nocam', p === 'code');
     if (changed){ const el = $(ids[p]); [...el.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 8))); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); el.scrollTop = 0; window.scrollTo({top:0, behavior:'smooth'}); }
     if (p === 'collect') renderCollect();
     if (p === 'train') renderTrain();
@@ -2734,7 +2741,7 @@ for (const [id, key, out, fmt] of [['trim', 'trim', 'trimOut', v => (v > 0 ? '+'
   q.addEventListener('input', () => { S.qeSecs = +q.value; setRange(q); $('#qeOut').textContent = fmtS(S.qeSecs); saveS(); }); }
 $('#blePrefix').value = S.blePrefix; $('#blePrefix').addEventListener('input', e => { S.blePrefix = e.target.value; saveS(); });
 // keyboard
-const keyOf = e => ARROWS[e.code] ? e.code : /^Key[A-Z]$/.test(e.code) && PKEYS.includes(e.code[3]) ? e.code[3] : null;
+const keyOf = e => { const k = KEYCODES[e.code] || (/^(Key|Digit|Numpad)[A-Z0-9]$/.test(e.code) ? e.code.slice(-1) : null); return k && PKEYS.includes(k) ? k : null; };
 document.addEventListener('keydown', e => {
   if (View.cur !== 'app' || !$('#modal').hidden || e.target.matches('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (Page.cur === 'collect'){
@@ -2743,11 +2750,10 @@ document.addEventListener('keydown', e => {
   }
   if (Page.cur !== 'mission') return;
   const d = keyOf(e);
-  if (d && (ARROWS[d] || Prog.move(d))){ e.preventDefault(); if (!e.repeat) Drive.press(d, true, e.shiftKey); return; }
+  if (d && Prog.move(d)){ e.preventDefault(); if (!e.repeat) Drive.press(d, true, e.shiftKey); return; }
   if (e.code === 'KeyO' && !e.repeat){ Rules.takeover(); return; }
   if (e.code === 'Space'){ e.preventDefault(); if (Rules.testing) Rules.clear(true); Drive.stopAll(); const s = $('#kbd .space'); s.classList.add('on'); setTimeout(() => s.classList.remove('on'), 200); return; }
   if (e.key === 'Shift'){ Drive.shift = true; Drive.update(); return; }
-  if (/^Digit\d$/.test(e.code)){ const n = +e.code.slice(5); S.speed = n ? n*10 : 100; saveS(); Drive.update(); return; }
   if (e.repeat) return;
   if (e.code === 'KeyC') Mission.capture(); else if (e.code === 'KeyH') Mission.peek();
 });
