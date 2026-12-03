@@ -1185,7 +1185,12 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
   .agrid.nocam #pCode>:nth-child(n+4):not(.nextcta){grid-column:2}
   .agrid.nocam #pCode>:nth-child(4){position:sticky;top:0;z-index:5}
   .agrid.nocam .bprog{min-height:420px}
+  .agrid.nocam #pRules,.agrid.nocam #pTrain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:1rem 1.2rem;max-width:1500px;width:100%;margin:0 auto}
+  .agrid.nocam #pRules>.phead,.agrid.nocam #pTrain>.phead,.agrid.nocam #pRules>.nextcta,.agrid.nocam #pTrain>.nextcta{grid-column:1/-1}
 }
+/* two-column groups inside Conditions / Train (stack on small screens) */
+.pcol{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.pcol>*{flex-shrink:0}
 
 /* Drive card: keys built from the Code blocks */
 .kb{grid-auto-rows:auto}

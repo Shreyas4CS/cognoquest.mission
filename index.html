@@ -336,11 +336,14 @@
     <!-- ===== 3 CONDITIONS ===== -->
     <aside class="side" id="pRules" hidden>
       <div class="phead"><div><span class="k">Step 3</span><h1>Conditions</h1><p>Tell the robot what to do when its AI sees a sign. The laptop decides, the robot obeys, even if you are driving.</p></div><span class="tag violet" id="rTag">0 conditions</span></div>
+      <div class="pcol">
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-plus"/></svg>Add a condition</h2></div><div class="pb" id="rForm"></div></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-rules"/></svg>Your conditions</h2><div class="r"><span class="tag" id="rCount">0 on</span></div></div><div class="pb"><div class="rlist" id="rList"></div></div></div>
+      </div><div class="pcol">
       <div class="panel" id="oPanel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Obstacle rules · ultrasonic</h2><div class="r"><span class="tag" id="oCount">0 on</span></div></div><div class="pb" id="oBody"></div></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-eye"/></svg>Live check</h2></div><div class="pb" id="rLive"></div></div>
       <div class="panel"><div class="pb hint" style="padding-top:1rem;line-height:1.6"><b>How it works on the track:</b> conditions switch on when the mission starts. An <b>auto zone</b> switches off the keyboard and the robot drives itself until it sees the zone-end board. <b>Moves</b> (turns, forward, reverse, custom moves) run for the seconds you set: test them in the test zone and tune the time. A <b>stop</b> holds the robot. Press <kbd>O</kbd> to take over in an emergency (−5).</div></div>
+      </div>
       <button class="nextcta" id="toTrain2"></button>
     </aside>
 
@@ -357,6 +360,7 @@
     <!-- ===== 4 TRAIN ===== -->
     <aside class="side" id="pTrain" hidden>
       <div class="phead"><div><span class="k">Step 4</span><h1>Train the AI</h1><p>The AI learns from your photos and tests itself on photos it never saw.</p></div><span class="tag" id="trTag">Not trained</span></div>
+      <div class="pcol">
       <div class="panel"><div class="pb" style="padding-top:1.1rem">
         <div class="dsrow"><div class="stat"><b id="dsObj">0</b><small>objects ready</small></div><div class="stat"><b id="dsImg">0</b><small>photos</small></div><div class="stat"><b id="dsAcc">—</b><small>accuracy</small></div></div>
         <div class="warnlist" id="dsWarn"></div>
@@ -370,9 +374,11 @@
         <div class="tlog" id="tLog">Ready when you are.</div>
         <button class="btn btn--grad btn--lg btn--block" id="trainBtn" style="margin-top:.9rem"><svg class="i"><use href="#i-brain"/></svg>Train model</button>
       </div></div>
+      </div><div class="pcol">
       <div class="panel" id="resPanel" hidden><div class="ph"><h2><svg class="i"><use href="#i-trophy"/></svg>Test results</h2></div><div class="pb" id="resBox"></div></div>
       <div class="panel" id="livePanel"><div class="ph"><h2><svg class="i"><use href="#i-eye"/></svg>Live test</h2><div class="r"><label class="zone" style="min-width:170px">Strict <input type="range" id="strict" min="0" max="2" step="1"><output id="strictOut" class="mono">Normal</output></label></div></div><div class="pb preds" id="preds"></div></div>
       <div class="panel"><div class="sendcard" id="sendCard"><span class="si"><svg class="i"><use href="#i-send"/></svg></span><div class="grow"><b>Send to robot camera</b><span class="hint" id="sendTxt">Train first, then send the model to the phone on the robot.</span></div><button class="btn btn--dark" id="sendBtn" disabled><svg class="i"><use href="#i-send"/></svg>Send</button></div></div>
+      </div>
       <button class="nextcta" id="toMission"></button>
     </aside>
 
@@ -2468,7 +2474,7 @@ const Page = {
     const ids = {collect:'#pCollect', rules:'#pRules', code:'#pCode', train:'#pTrain', mission:'#pMission'};
     if (p !== 'mission') Rules.clear(true);
     for (const [k, id] of Object.entries(ids)) $(id).hidden = k !== p;
-    $('#vApp .agrid').classList.toggle('nocam', p === 'code');
+    $('#vApp .agrid').classList.toggle('nocam', ['code', 'rules', 'train'].includes(p));
     if (changed){ const el = $(ids[p]); [...el.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 8))); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); el.scrollTop = 0; window.scrollTo({top:0, behavior:'smooth'}); }
     if (p === 'collect') renderCollect();
     if (p === 'train') renderTrain();
