@@ -336,13 +336,14 @@
     <!-- ===== 3 CONDITIONS ===== -->
     <aside class="side" id="pRules" hidden>
       <div class="phead"><div><span class="k">Step 3</span><h1>Conditions</h1><p>Tell the robot what to do when its AI sees a sign. The laptop decides, the robot obeys, even if you are driving.</p></div><span class="tag violet" id="rTag">0 conditions</span></div>
-      <div class="pcol">
+      <div class="pcol rmain">
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-plus"/></svg>Add a condition</h2></div><div class="pb" id="rForm"></div></div>
-      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-rules"/></svg>Your conditions</h2><div class="r"><span class="tag" id="rCount">0 on</span></div></div><div class="pb"><div class="rlist" id="rList"></div></div></div>
-      </div><div class="pcol">
       <div class="panel" id="oPanel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Obstacle rules · ultrasonic</h2><div class="r"><span class="tag" id="oCount">0 on</span></div></div><div class="pb" id="oBody"></div></div>
+      </div>
+      <div class="pcol rside">
+      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-rules"/></svg>Your conditions</h2><div class="r"><span class="tag" id="rCount">0 on</span></div></div><div class="pb"><div class="rlist" id="rList"></div></div></div>
       <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-eye"/></svg>Live check</h2></div><div class="pb" id="rLive"></div></div>
-      <div class="panel"><div class="pb hint" style="padding-top:1rem;line-height:1.6"><b>How it works on the track:</b> conditions switch on when the mission starts. An <b>auto zone</b> switches off the keyboard and the robot drives itself until it sees the zone-end board. <b>Moves</b> (turns, forward, reverse, custom moves) run for the seconds you set: test them in the test zone and tune the time. A <b>stop</b> holds the robot. Press <kbd>O</kbd> to take over in an emergency (−5).</div></div>
+      <div class="panel rhow"><div class="pb hint"><b>How it works on the track:</b> conditions switch on when the mission starts. An <b>auto zone</b> switches off the keyboard and the robot drives itself until it sees the zone-end board. <b>Moves</b> (turns, forward, reverse, custom moves) run for the seconds you set: test them in the test zone and tune the time. A <b>stop</b> holds the robot. Press <kbd>O</kbd> to take over in an emergency (−5).</div></div>
       </div>
       <button class="nextcta" id="toTrain2"></button>
     </aside>
@@ -1585,7 +1586,7 @@ function renderRules(){
     ${labels.length ? `<div class="lchips">${labels.map(c => `<button class="lchip ${norm(c.name) === norm(F.label) ? 'on' : ''}" data-lab="${esc(c.name)}" style="--c:${c.color}"><i></i>${esc(c.name)}<small>${Data.count(c.id)}</small></button>`).join('')}</div>`
       : `<div class="gempty">No labels yet. Add objects in <b>Step 1 · Collect</b> first, e.g. <b>Red signal</b>, <b>School zone</b>, <b>School zone end</b>.</div>`}
     <div class="rf-h"><span class="rf-n">2</span><b>…the robot does</b></div>
-    ${groups.map(g => `<div class="actg">${g}</div><div class="actgrid">${Object.entries(ACT).filter(([, a]) => a.g === g).map(([k, a]) => `<button class="actc ${F.act === k ? 'on' : ''}" data-act="${k}" style="--c:${a.c}"><span class="ai">${icon(a.ic)}</span><b>${a.t}</b><small>${a.d}</small></button>`).join('')}</div>`).join('')}
+    ${groups.map(g => `<div class="actg">${g}</div><div class="actgrid">${Object.entries(ACT).filter(([, a]) => a.g === g).map(([k, a]) => `<button class="actc ${F.act === k ? 'on' : ''}" data-act="${k}" style="--c:${a.c}" title="${esc(a.t + ': ' + a.d)}"><span class="ai">${icon(a.ic)}</span><b>${a.t}</b><small>${a.d}</small></button>`).join('')}</div>`).join('')}
     <div class="rf-h"><span class="rf-n">3</span><b>Settings</b></div>
     <div class="fgrid rfopts">${opts}</div>
     <div class="rfsum" style="--c:${A.c}">${icon(A.ic)}<p>${ruleText(F)}</p></div>
@@ -1605,7 +1606,7 @@ function renderRuleList(){
 }
 function renderRuleLive(){
   const el = $('#rLive'); if (!el || Page.cur !== 'rules') return;
-  if (!Brain.model){ el.innerHTML = `<p class="hint">Train the AI in <b>Step 3</b>, then come back: point the camera at a sign and see which condition fires.</p>`; return; }
+  if (!Brain.model){ el.innerHTML = `<p class="hint">Train the AI in <b>Step 4</b>, then come back: point the camera at a sign and see which condition fires.</p>`; return; }
   if (Source.kind === 'none'){ el.innerHTML = `<p class="hint">Turn on a camera to test your conditions live.</p>`; return; }
   const c = Engine.cur, conf = Engine.res?.conf || 0, hits = c ? Rules.on().filter(r => norm(r.label) === norm(c.name)) : [];
   const ends = c ? Rules.on().filter(r => ACT[r.act].zone && r.until === 'label' && norm(r.endLabel) === norm(c.name)) : [];

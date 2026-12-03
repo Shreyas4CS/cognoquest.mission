@@ -1200,3 +1200,14 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
 .kbempty .lnk{color:var(--brand-d);font-weight:800}
 .numrow .key{position:relative;width:auto;min-width:40px;height:40px;padding:0 .5rem 8px}
 .numrow .key small{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-family:var(--f-b);font-size:.5rem;font-weight:800;opacity:.8}
+
+/* ===== Conditions page layout: builder on the left, your list + live check on the right ===== */
+.rhow .pb{padding:.85rem 1.1rem;font-size:.78rem;line-height:1.55;background:var(--bg-soft,#F7F8FC);border-radius:inherit}
+@media (min-width:1000px){
+  .agrid.nocam #pRules{grid-template-columns:minmax(0,1.85fr) minmax(320px,1fr)}
+  .agrid.nocam #pRules .rside{position:sticky;top:.5rem}
+  .agrid.nocam #pRules .actgrid{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:.55rem}
+  .agrid.nocam #pRules .actc{padding:.7rem .75rem;min-height:74px}
+  .agrid.nocam #pRules .actc small{-webkit-line-clamp:3}
+  .agrid.nocam #pRules .actg{margin-top:.9rem}
+}
