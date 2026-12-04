@@ -515,6 +515,9 @@ const SVC = '6e400001-b5a3-f393-e0a9-e50e24dcca9e', RXU = '6e400002-b5a3-f393-e0
 const MAX_PICS = 200, MIN_PICS = 5, GOOD_PICS = 30;
 const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+const DET_MODEL = 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';   // finds the object inside the AI box
+const OCR_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';   // reads words on signs (downloads ~5-10 MB the first time)
+const FV = 2;   // photo fingerprint version: 2 = object finder + colour-free copies (older photos are fingerprinted again at the next training)
 const EMB_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_small/float32/1/mobilenet_v3_small.tflite';
 const PTS = {found:10, order:5, cp:5, full:20, wrong:-8, dup:-2, pushFull:15, pushHalf:7, peek:-5, finish:10, sign:5, signMiss:-5, override:-5, bump:-2, lift:-5};
 
@@ -597,12 +600,12 @@ const Data = {
   count(id){ return this.imgs.get(id)?.length || 0; },
   total(){ let n = 0; for (const v of this.imgs.values()) n += v.length; return n; },
   ready(){ return this.classes.filter(c => this.count(c.id) >= MIN_PICS); },
-  sig(){ return this.ready().map(c => c.id + ':' + this.count(c.id)).join('|'); },
+  sig(){ return this.ready().map(c => c.id + ':' + this.count(c.id) + (c.gray ? ':g' : '')).join('|'); },
   async load(){
     try {
       this.classes = (await DB.all('classes')).sort((a, b) => (b.bg - a.bg) || (a.at - b.at));
       this.imgs = new Map();
-      for (const r of await DB.all('images')) this.list(r.cls).push({id:r.id, cls:r.cls, url:r.url, at:r.at, e:r.e ? dequant(r.e instanceof Int8Array ? r.e : new Int8Array(r.e)) : null, ea:r.ea ? r.ea.map(q => dequant(q instanceof Int8Array ? q : new Int8Array(q))) : null});
+      for (const r of await DB.all('images')) this.list(r.cls).push({id:r.id, cls:r.cls, url:r.url, at:r.at, e:r.e ? dequant(r.e instanceof Int8Array ? r.e : new Int8Array(r.e)) : null, ea:r.ea ? r.ea.map(q => dequant(q instanceof Int8Array ? q : new Int8Array(q))) : null, fe:r.fe ? dequant(r.fe instanceof Int8Array ? r.fe : new Int8Array(r.fe)) : null, ge:r.ge ? r.ge.map(q => dequant(q instanceof Int8Array ? q : new Int8Array(q))) : null, fv:r.fv || 0});
       for (const v of this.imgs.values()) v.sort((a, b) => a.at - b.at);
     } catch (e) { console.warn(e); this.classes = []; }
     if (!this.bg()){ const b = {id:'bg', name:'Nothing / floor', bg:true, color:'#94A3B8', at:0}; this.classes.unshift(b); DB.put('classes', b).catch(() => {}); }
@@ -618,7 +621,8 @@ const Data = {
   async addImage(cls, url, e){ const r = {id:uid(), cls, url, at:Date.now(), e}; this.list(cls).push(r); await DB.put('images', {id:r.id, cls, url, at:r.at, e:e ? quant(e) : null}); return r; },
   async delImage(cls, id){ const l = this.list(cls), i = l.findIndex(x => x.id === id); if (i >= 0) l.splice(i, 1); await DB.del('images', id); },
   async clearImages(cls){ const ids = this.list(cls).map(x => x.id); this.imgs.set(cls, []); await DB.delMany('images', ids); },
-  async saveEmb(list){ await DB.putMany('images', list.map(r => ({id:r.id, cls:r.cls, url:r.url, at:r.at, e:quant(r.e), ...(r.ea ? {ea:r.ea.map(quant)} : {})}))); }
+  async saveEmb(list){ await DB.putMany('images', list.map(r => ({id:r.id, cls:r.cls, url:r.url, at:r.at, e:quant(r.e), fv:r.fv || 0, ...(r.ea ? {ea:r.ea.map(quant)} : {}), ...(r.fe ? {fe:quant(r.fe)} : {}), ...(r.ge ? {ge:r.ge.map(quant)} : {})}))); },
+  async setProp(id, k, v){ const c = this.byId(id); if (!c) return; c[k] = v; await DB.put('classes', c); }
 };
 
 /* =====================================================================
@@ -630,44 +634,74 @@ const AI = {
     if (this.loading) return this.loading;
     this.loading = (async () => {
       try {
-        const {FilesetResolver, ImageEmbedder} = await import(VISION);
+        const {FilesetResolver, ImageEmbedder, ObjectDetector} = await import(VISION);
         const vision = await FilesetResolver.forVisionTasks(WASM);
         const o = d => ({baseOptions:{modelAssetPath:EMB_MODEL, delegate:d}, runningMode:'IMAGE', l2Normalize:true, quantize:false});
         try { this.emb = await ImageEmbedder.createFromOptions(vision, o('GPU')); } catch { this.emb = await ImageEmbedder.createFromOptions(vision, o('CPU')); }
+        // object finder: draws a tight box around the thing, so the table or floor behind it matters less
+        try { const od = d => ({baseOptions:{modelAssetPath:DET_MODEL, delegate:d}, runningMode:'IMAGE', scoreThreshold:.3, maxResults:6});
+          try { this.det = await ObjectDetector.createFromOptions(vision, od('GPU')); } catch { this.det = await ObjectDetector.createFromOptions(vision, od('CPU')); }
+        } catch (e) { console.warn('Object finder not loaded, using the whole AI box', e); this.det = null; }
         this.sq = document.createElement('canvas'); this.sq.width = this.sq.height = 224; this.sqx = this.sq.getContext('2d', {willReadFrequently:true});
         this.ready = true; renderMode();
       } catch (e) { console.error(e); this.loading = null; toast('Could not load the AI. Check the internet connection, then try again.', 'bad'); }
     })();
     return this.loading;
   },
-  embed(src, b){
-    this.sqx.fillStyle = '#808080'; this.sqx.fillRect(0, 0, 224, 224);
-    this.sqx.drawImage(src, b.x, b.y, b.s, b.s, 0, 0, 224, 224);
+  embed(src, b, gray){
+    this.sqx.filter = 'none'; this.sqx.fillStyle = '#808080'; this.sqx.fillRect(0, 0, 224, 224);
+    if (gray) this.sqx.filter = 'grayscale(1) contrast(1.15)';           // colour-free copy: shape and lettering only
+    if (b.w){ const k = 208/Math.max(b.w, b.h), dw = b.w*k, dh = b.h*k; this.sqx.drawImage(src, b.x, b.y, b.w, b.h, (224 - dw)/2, (224 - dh)/2, dw, dh); }   // the found object alone, on plain grey
+    else this.sqx.drawImage(src, b.x, b.y, b.s, b.s, 0, 0, 224, 224);
+    this.sqx.filter = 'none';
     return Float32Array.from(this.emb.embed(this.sq).embeddings[0].floatEmbedding);
+  },
+  /* everything the object finder sees in a picture: [{x,y,w,h,s,label}] in the picture's pixels */
+  objects(src){
+    if (!this.det) return [];
+    try { return (this.det.detect(src).detections || []).map(d => ({x:d.boundingBox.originX, y:d.boundingBox.originY, w:d.boundingBox.width, h:d.boundingBox.height, s:d.categories?.[0]?.score || 0, label:d.categories?.[0]?.categoryName || ''})); }
+    catch (e) { console.warn(e); return []; }
   }
 };
+/* the found object inside box b: its own rectangle (w, h) plus a square around it (s) for drawing; null = nothing clear, use the whole box */
+const SKIP_LABELS = new Set(['person', 'dining table', 'bed', 'couch']);
+function focusIn(dets, b, W, H){
+  let best = null; const A = b.s*b.s;
+  for (const d of dets){
+    if (SKIP_LABELS.has(d.label)) continue;
+    const cx = d.x + d.w/2, cy = d.y + d.h/2, a = d.w*d.h;
+    if (cx < b.x || cx > b.x + b.s || cy < b.y || cy > b.y + b.s || a < A*.04 || a > A*1.1) continue;
+    if (!best || d.s > best.s) best = d;
+  }
+  if (!best) return null;
+  const p = .06, x = clamp(best.x - best.w*p, 0, W - 2), y = clamp(best.y - best.h*p, 0, H - 2), w = Math.min(W - x, best.w*(1 + 2*p)), h = Math.min(H - y, best.h*(1 + 2*p));
+  const s = clamp(Math.max(w, h), 40, Math.min(W, H)), cx = x + w/2, cy = y + h/2;
+  return {x, y, w, h, s, sx:clamp(cx - s/2, 0, W - s), sy:clamp(cy - s/2, 0, H - s), label:best.label};
+}
 /* training variations of each photo: zoom in (object bigger, less background), off-centre, mirror, darker, brighter */
 const AUG = [{z:.72}, {z:.52}, {z:.72, dx:-.1, dy:.08}, {flip:1}, {f:'brightness(.7) contrast(1.15)'}, {f:'brightness(1.25) saturate(.8)', z:.85}];
-function augEmbeds(im, cv, cx){
+function augEmbeds(im, cv, cx, gray){
   const W = im.naturalWidth || 224, H = im.naturalHeight || 224;
   return AUG.map(a => {
     const z = a.z || 1, sw = W*z, sh = H*z, sx = clamp((W - sw)/2 + (a.dx || 0)*W, 0, W - sw), sy = clamp((H - sh)/2 + (a.dy || 0)*H, 0, H - sh);
     cx.save(); cx.filter = a.f || 'none';
     if (a.flip){ cx.translate(224, 0); cx.scale(-1, 1); }
     cx.drawImage(im, sx, sy, sw, sh, 0, 0, 224, 224); cx.restore();
-    return AI.embed(cv, {x:0, y:0, s:224});
+    return AI.embed(cv, {x:0, y:0, s:224}, gray);
   });
 }
 /* KNN on cosine similarity over a model {cls, E (n×1024), ci, n} */
-function classifyWith(M, e, strict=1){
+function classifyWith(M, e, strict=1, eg=null){
   if (!M || !M.n) return null;
   const K = 7, C = M.cls.length, mx = new Float32Array(C).fill(-1), top = [], E = M.E;
   for (let i = 0; i < M.n; i++){
-    let d = 0; const o = i*1024; for (let j = 0; j < 1024; j++) d += e[j]*E[o + j];
+    const v = M.g && M.g[i] ? eg : e; if (!v) continue;
+    let d = 0; const o = i*1024; for (let j = 0; j < 1024; j++) d += v[j]*E[o + j];
     const c = M.ci[i]; if (d > mx[c]) mx[c] = d;
     if (top.length < K){ top.push([d, c]); top.sort((a, b) => b[0] - a[0]); }
     else if (d > top[K-1][0]){ top[K-1] = [d, c]; top.sort((a, b) => b[0] - a[0]); }
   }
+  if (!top.length) return null;
   const d0 = top[0][0], vote = new Float32Array(C); let tot = 0;
   for (const [d, c] of top){ const w = Math.exp(12*(d - d0)); vote[c] += w; tot += w; }
   const list = [...vote].map((w, c) => ({c:M.cls[c], p:w/tot})).filter(x => x.p > .005).sort((a, b) => b.p - a.p);
@@ -687,14 +721,15 @@ const Brain = {
   model:null, running:false, sent:null,
   stale(){ return !!this.model && this.model.sig !== Data.sig(); },
   async load(){
-    try { const r = await DB.get('kv', 'model'); if (r?.v){ const v = r.v, E = new Float32Array(v.n*1024), q = new Int8Array(v.E); for (let i = 0; i < v.n; i++) E.set(dequant(q.subarray(i*1024, i*1024 + 1024)), i*1024); this.model = {...v, E, ci:new Int16Array(v.ci)}; } } catch (e) { console.warn(e); }
+    try { const r = await DB.get('kv', 'model'); if (r?.v){ const v = r.v, E = new Float32Array(v.n*1024), q = new Int8Array(v.E); for (let i = 0; i < v.n; i++) E.set(dequant(q.subarray(i*1024, i*1024 + 1024)), i*1024); this.model = {...v, E, ci:new Int16Array(v.ci), g:v.g ? new Uint8Array(v.g) : null}; } } catch (e) { console.warn(e); }
   },
   async save(){
     const M = this.model, q = new Int8Array(M.n*1024);
     for (let i = 0; i < M.n; i++) q.set(quant(M.E.subarray(i*1024, i*1024 + 1024)), i*1024);
-    await DB.put('kv', {k:'model', v:{sig:M.sig, at:M.at, acc:M.acc, cls:M.cls, n:M.n, E:q.buffer, ci:M.ci.buffer, per:M.per, conf:M.conf}});
+    await DB.put('kv', {k:'model', v:{sig:M.sig, at:M.at, acc:M.acc, cls:M.cls, n:M.n, E:q.buffer, ci:M.ci.buffer, g:M.g ? M.g.buffer : null, per:M.per, conf:M.conf}});
   },
-  classify(e){ return classifyWith(this.model, e, S.strict); },
+  classify(e, eg){ return classifyWith(this.model, e, S.strict, eg); },
+  hasGray(){ return !!this.model?.g?.some?.(x => x); },
   async train(){
     if (this.running) return;
     const cls = Data.ready(), objs = cls.filter(c => !c.bg);
@@ -706,34 +741,41 @@ const Brain = {
       const all = cls.flatMap(c => Data.list(c.id)); $('#ps0').textContent = all.length + ' photos'; await sleep(350);
       // 2 features
       //   each photo plus zoomed-in, mirrored and darker / brighter copies, so the AI learns the object, not the table it stood on
-      setPipe(1); const todo = all.filter(r => !r.e || !r.ea), cv = document.createElement('canvas'); cv.width = cv.height = 224; const cx = cv.getContext('2d');
+      setPipe(1); const grayIds = new Set(cls.filter(c => c.gray).map(c => c.id));
+      const todo = all.filter(r => !r.e || !r.ea || r.fv !== FV || (grayIds.has(r.cls) && !r.ge)), cv = document.createElement('canvas'); cv.width = cv.height = 224; const cx = cv.getContext('2d');
+      const full = {x:0, y:0, s:224};
       for (let i = 0; i < todo.length; i++){
         const r = todo[i], im = new Image(); im.src = r.url; await im.decode();
-        if (!r.e){ cx.drawImage(im, 0, 0, 224, 224); r.e = AI.embed(cv, {x:0, y:0, s:224}); }
+        cx.drawImage(im, 0, 0, 224, 224); r.e = AI.embed(cv, full);
+        const fb = focusIn(AI.objects(cv), full, 224, 224); r.fe = fb ? AI.embed(cv, fb) : null;     // the object alone
         r.ea = augEmbeds(im, cv, cx);
-        if (i % 4 === 3 || i === todo.length - 1){ $('#tBar').style.width = (5 + 70*(i + 1)/todo.length) + '%'; tLog(`Fingerprinting photo ${i + 1} of ${todo.length} (+${AUG.length} variations each)`); $('#ps1').textContent = `${i + 1}/${todo.length}`; await sleep(0); }
+        if (grayIds.has(r.cls)){ cx.drawImage(im, 0, 0, 224, 224); r.ge = [AI.embed(cv, full, true), ...(fb ? [AI.embed(cv, fb, true)] : []), ...augEmbeds(im, cv, cx, true)]; } else r.ge = null;
+        r.fv = FV;
+        if (i % 4 === 3 || i === todo.length - 1){ $('#tBar').style.width = (5 + 70*(i + 1)/todo.length) + '%'; tLog(`Fingerprinting photo ${i + 1} of ${todo.length} (object finder + ${AUG.length} variations each)`); $('#ps1').textContent = `${i + 1}/${todo.length}`; await sleep(0); }
       }
       if (todo.length) await Data.saveEmb(todo); else { $('#ps1').textContent = 'cached'; $('#tBar').style.width = '75%'; await sleep(300); }
       // 3 learn
       setPipe(2); tLog('Building the memory of every object…'); await sleep(350);
-      const mcls = cls.map(c => ({id:c.id, name:c.name, color:c.color, bg:!!c.bg})), A = 1 + AUG.length;
-      const P = all.length, n = P*A, E = new Float32Array(n*1024), ci = new Int16Array(n);
-      all.forEach((r, i) => { const c = cls.findIndex(x => x.id === r.cls); E.set(r.e, i*A*1024); ci[i*A] = c; r.ea.forEach((e, k) => { E.set(e, (i*A + 1 + k)*1024); ci[i*A + 1 + k] = c; }); });
+      const mcls = cls.map(c => ({id:c.id, name:c.name, color:c.color, bg:!!c.bg, gray:!!c.gray, text:c.text || ''}));
+      const vecs = r => [...[r.e, r.fe, ...(r.ea || [])].filter(Boolean).map(v => [v, 0]), ...(grayIds.has(r.cls) && r.ge ? r.ge.map(v => [v, 1]) : [])];
+      const groups = all.map(r => ({c:cls.findIndex(x => x.id === r.cls), r, v:vecs(r)}));
+      const pack = G => { const n = G.reduce((t, x) => t + x.v.length, 0), E = new Float32Array(n*1024), ci = new Int16Array(n), g = new Uint8Array(n); let k = 0; for (const x of G) for (const [v, gg] of x.v){ E.set(v, k*1024); ci[k] = x.c; g[k] = gg; k++; } return {cls:mcls, E, ci, g, n}; };
+      const FULL = pack(groups), n = FULL.n;
       $('#ps2').textContent = `${n} samples`; $('#tBar').style.width = '82%';
-      // 4 test on hidden 20%
+      // 4 test on hidden 20% of the photos (all copies of a hidden photo are left out)
       setPipe(3); tLog('Testing on photos it has never seen…');
-      const tr = [], te = [];
-      for (let c = 0; c < cls.length; c++){ const idx = []; for (let i = 0; i < P; i++) if (ci[i*A] === c) idx.push(i); idx.sort(() => Math.random() - .5); const nt = Math.max(1, Math.round(idx.length*.2)); idx.forEach((i, j) => { if (j < nt) te.push(i*A); else for (let k = 0; k < A; k++) tr.push(i*A + k); }); }
-      const sub = I => { const e2 = new Float32Array(I.length*1024), c2 = new Int16Array(I.length); I.forEach((i, j) => { e2.set(E.subarray(i*1024, i*1024 + 1024), j*1024); c2[j] = ci[i]; }); return {cls:mcls, E:e2, ci:c2, n:I.length}; };
-      const TM = sub(tr); let ok = 0; const per = mcls.map(() => [0, 0]), conf = {};
-      for (let k = 0; k < te.length; k++){
-        const i = te[k], r = classifyWith(TM, E.subarray(i*1024, i*1024 + 1024), 0), real = ci[i], got = r?.list?.[0] ? mcls.indexOf(r.list[0].c) : -1;
+      const trG = [], teG = [];
+      for (let c = 0; c < cls.length; c++){ const gs = groups.filter(x => x.c === c).sort(() => Math.random() - .5), nt = Math.max(1, Math.round(gs.length*.2)); gs.forEach((x, j) => (j < nt ? teG : trG).push(x)); }
+      const TM = pack(trG); let ok = 0; const per = mcls.map(() => [0, 0]), conf = {};
+      for (let k = 0; k < teG.length; k++){
+        const x = teG[k], ge = x.r.ge ? x.r.ge[x.r.fe ? 1 : 0] : null, r = classifyWith(TM, x.r.fe || x.r.e, 0, ge), real = x.c, got = r?.list?.[0] ? mcls.indexOf(r.list[0].c) : -1;
         per[real][1]++; if (got === real){ ok++; per[real][0]++; } else if (got >= 0){ const key = mcls[real].name + ' → ' + mcls[got].name; conf[key] = (conf[key] || 0) + 1; }
-        if (k % 30 === 29){ $('#tBar').style.width = (82 + 16*k/te.length) + '%'; await sleep(0); }
+        if (k % 30 === 29){ $('#tBar').style.width = (82 + 16*k/teG.length) + '%'; await sleep(0); }
       }
+      const te = teG;
       const acc = te.length ? ok/te.length : 0;
       $('#ps3').textContent = `${ok}/${te.length} right`; $('#tBar').style.width = '100%'; setPipe(4);
-      this.model = {sig:Data.sig(), at:Date.now(), acc, cls:mcls, n, E, ci, per, conf};
+      this.model = {sig:Data.sig(), at:Date.now(), acc, cls:mcls, n, E:FULL.E, ci:FULL.ci, g:FULL.g.some(x => x) ? FULL.g : null, per, conf};
       await this.save(); this.sent = null;
       tLog(`Done: ${Math.round(acc*100)}% accuracy on ${te.length} hidden photos.`);
       toast(`Model trained · ${Math.round(acc*100)}% accurate`, 'ok');
@@ -748,7 +790,7 @@ const Brain = {
     $('#sendCard').classList.add('sending'); $('#sendBtn').disabled = true; $('#sendBtn').innerHTML = '<i class="spin"></i>Sending'; $('#sendTxt').textContent = `Sending ${M.cls.length} objects, ${M.n} samples…`;
     const ack = new Promise((res, rej) => { Link.onAck = res; setTimeout(() => rej(new Error('The phone did not answer')), 25000); });
     try {
-      Link.send({t:'model', at:M.at, acc:M.acc, cls:M.cls, n:M.n, E:q.buffer, ci:M.ci.buffer.slice(0)});
+      Link.send({t:'model', at:M.at, acc:M.acc, cls:M.cls, n:M.n, E:q.buffer, ci:M.ci.buffer.slice(0), g:M.g ? M.g.buffer.slice(0) : null});
       const a = await ack; this.sent = {at:M.at, when:Date.now(), n:a.n};
       toast('Model is on the robot camera', 'ok'); confettiSmall();
     } catch (e) { toast('Send failed: ' + e.message, 'bad'); }
@@ -910,10 +952,15 @@ function scanBoxes(W, H){
   return [L, c, Rt, T];
 }
 /* run the AI on each box and keep the most confident sign (falls back to the centre box) */
-function classifyBoxes(classify, f, boxes){
+function classifyBoxes(classify, f, boxes, gray){
   let best = null, base = null;
-  const mid = boxes.length > 2 ? boxes[1] : boxes[0];
-  for (const b of boxes){ const r = classify(AI.embed(f, b)); if (!r) continue; if (b === mid) base = {r, b}; if (r.c && (!best || r.conf > best.r.conf)) best = {r, b}; }
+  const mid = boxes.length > 2 ? boxes[1] : boxes[0], dets = AI.objects(f);
+  for (const b of boxes){
+    const fb = focusIn(dets, b, f.width, f.height) || b;                 // the object itself, not the floor around it
+    const r = classify(AI.embed(f, fb), gray ? AI.embed(f, fb, true) : null); if (!r) continue;
+    const sb = fb.w ? {x:fb.sx, y:fb.sy, s:fb.s} : fb;                    // square for the highlight on screen
+    if (b === mid) base = {r, b:sb}; if (r.c && (!best || r.conf > best.r.conf)) best = {r, b:sb};
+  }
   return best || base || {r:null, b:mid};
 }
 
@@ -1197,7 +1244,7 @@ const Cam = {
       const buf = x => x instanceof ArrayBuffer ? x : x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength);   // PeerJS may deliver a typed array
       const q = new Int8Array(buf(d.E)), E = new Float32Array(d.n*1024);
       for (let i = 0; i < d.n; i++) E.set(dequant(q.subarray(i*1024, i*1024 + 1024)), i*1024);
-      this.model = {cls:d.cls, n:d.n, E, ci:new Int16Array(buf(d.ci)), at:d.at};
+      this.model = {cls:d.cls, n:d.n, E, ci:new Int16Array(buf(d.ci)), g:d.g ? new Uint8Array(buf(d.g)) : null, at:d.at};
       this.conn?.open && this.conn.send({t:'modelAck', n:d.n, at:d.at});
       const objs = d.cls.filter(c => !c.bg).length;
       $('#camModel').hidden = false; $('#camModel').textContent = `AI · ${objs} objects`; $('#camDet').hidden = false;
@@ -1211,7 +1258,7 @@ const Cam = {
       const v = $('#camLocal');
       if (v.videoWidth){
         const k = 360/Math.max(v.videoWidth, v.videoHeight); cv.width = Math.round(v.videoWidth*k); cv.height = Math.round(v.videoHeight*k); x.drawImage(v, 0, 0, cv.width, cv.height);
-        const r = classifyBoxes(e => classifyWith(this.model, e, 1), cv, scanBoxes(cv.width, cv.height)).r;
+        const r = classifyBoxes((e, eg) => classifyWith(this.model, e, 1, eg), cv, scanBoxes(cv.width, cv.height), !!this.model.g?.some(x => x)).r;
         $('#camDetDot').style.background = r?.c ? r.c.color : 'var(--faint)'; $('#camDetName').textContent = r?.c ? r.c.name : 'Looking…'; $('#camDetPct').textContent = r?.c ? Math.round(r.conf*100) + '%' : '';
       }
       await sleep(300);
@@ -1997,6 +2044,100 @@ function renderKeys(){
 
 
 /* =====================================================================
+   TEXT · reads words on signs (Tesseract), so a HOSPITAL sign is found
+   by its word in any colour. Loads the first time a word is set.
+   ===================================================================== */
+const loadScript = src => new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(el); });
+const normT = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function lev(a, b){ const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({length:n + 1}, (_, j) => j); for (let i = 1; i <= m; i++){ const q = [i]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[n]; }
+/* does the text t contain the word k? allows 1 wrong letter (2 for long words) */
+function textHas(t, k){
+  if (!t || !k || t.length < k.length - 1) return false;
+  if (t.includes(k)) return true;
+  const tol = k.length >= 8 ? 2 : k.length >= 4 ? 1 : 0; if (!tol) return false;
+  for (let L = k.length - 1; L <= k.length + 1; L++) for (let i = 0; i + L <= t.length; i++) if (lev(t.slice(i, i + L), k) <= tol) return true;
+  return false;
+}
+/* black-and-white letters for the reader: each pixel is compared with its neighbourhood, so the sign's colour
+   (pink, yellow, blue…) doesn't matter. light = true looks for white letters on a dark sign */
+function binarize(x, W, H, light){
+  const im = x.getImageData(0, 0, W, H), d = im.data, n = W*H, L = new Uint8ClampedArray(n), I = new Float64Array((W + 1)*(H + 1));
+  for (let i = 0, p = 0; i < n; i++, p += 4) L[i] = (d[p]*77 + d[p + 1]*150 + d[p + 2]*29) >> 8;
+  for (let y = 0; y < H; y++){ let rs = 0; for (let xx = 0; xx < W; xx++){ rs += L[y*W + xx]; I[(y + 1)*(W + 1) + xx + 1] = I[y*(W + 1) + xx + 1] + rs; } }
+  const r = Math.max(8, Math.round(Math.min(W, H)/16)), C = 20;
+  for (let y = 0; y < H; y++){ const y0 = Math.max(0, y - r), y1 = Math.min(H, y + r + 1);
+    for (let xx = 0; xx < W; xx++){ const x0 = Math.max(0, xx - r), x1 = Math.min(W, xx + r + 1), a = (y1 - y0)*(x1 - x0);
+      const m = (I[y1*(W + 1) + x1] - I[y0*(W + 1) + x1] - I[y1*(W + 1) + x0] + I[y0*(W + 1) + x0])/a, v = L[y*W + xx];
+      L[y*W + xx] = (light ? v > m + C : v < m - C) ? 1 : 0; } }
+  // tidy up: drop dust specks and hollow frames (a sign's border), which confuse the reader
+  const lab = new Int32Array(n), st = new Int32Array(n), big = W*H*.02, comps = [];
+  for (let i = 0, id = 0; i < n; i++){
+    if (!L[i] || lab[i]) continue; id++; let sp = 0, cnt = 0, x0 = W, x1 = 0, y0 = H, y1 = 0; st[sp++] = i; lab[i] = id; const list = [];
+    while (sp){ const q = st[--sp], qx = q % W, qy = (q - qx)/W; list.push(q); cnt++; if (qx < x0) x0 = qx; if (qx > x1) x1 = qx; if (qy < y0) y0 = qy; if (qy > y1) y1 = qy;
+      if (qx > 0 && L[q - 1] && !lab[q - 1]){ lab[q - 1] = id; st[sp++] = q - 1; } if (qx < W - 1 && L[q + 1] && !lab[q + 1]){ lab[q + 1] = id; st[sp++] = q + 1; }
+      if (qy > 0 && L[q - W] && !lab[q - W]){ lab[q - W] = id; st[sp++] = q - W; } if (qy < H - 1 && L[q + W] && !lab[q + W]){ lab[q + W] = id; st[sp++] = q + W; } }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    if (cnt < 14 || (bw*bh > big && cnt/(bw*bh) < .22) || bh > H*.6){ for (const q of list) L[q] = 0; continue; }
+    comps.push({x0, x1, y0, y1, a:bw*bh, list});
+  }
+  for (const c of comps) if (c.a > big && comps.filter(o => o !== c && o.x0 > c.x0 && o.x1 < c.x1 && o.y0 > c.y0 && o.y1 < c.y1).length >= 2) for (const q of c.list) L[q] = 0;   // a frame with letters inside
+  for (let i = 0, p = 0; i < n; i++, p += 4) d[p] = d[p + 1] = d[p + 2] = L[i] ? 0 : 255;
+  x.putImageData(im, 0, 0);
+}
+const OCR = {
+  w:null, loading:null, busy:false, lastT:0, hit:null, cv:null, light:false,
+  keys(){ return Data.classes.filter(c => !c.bg && normT(c.text).length >= 2).map(c => ({id:c.id, k:normT(c.text)})); },
+  ensure(){
+    if (this.w) return Promise.resolve(true);
+    if (!this.loading) this.loading = (async () => {
+      if (!window.Tesseract) await loadScript(OCR_JS);
+      const w = await Tesseract.createWorker('eng');
+      await w.setParameters({tessedit_pageseg_mode:'11', tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 '});
+      this.w = w; return true;
+    })().catch(e => { console.warn(e); this.loading = null; toast('Could not load the text reader. Check the internet connection.', 'bad'); return false; });
+    return this.loading;
+  },
+  /* words (and whole lines) found in a picture, in that picture's pixels */
+  async read(src){
+    const {data} = await this.w.recognize(src);
+    const words = (data.words || []).filter(w => w.confidence > 40 && normT(w.text).length >= 2).map(w => ({t:normT(w.text), b:w.bbox}));
+    const lines = (data.lines || []).map(l => ({t:normT(l.text), b:l.bbox})).filter(l => l.t.length >= 2);
+    return [...words, ...lines];
+  },
+  match(found, keys){ for (const {id, k} of keys) for (const f of found) if (textHas(f.t, k)) return {id, k, f}; return null; },
+  fresh(){ return this.hit && performance.now() - this.hit.t < 1300 ? this.hit : null; },
+  /* about twice a second: read the strip the AI boxes cover (made bigger and grey for the reader) */
+  tick(f){
+    const now = performance.now(); if (this.busy || now - this.lastT < 450) return;
+    if (!this.w){ this.ensure(); return; }
+    this.busy = true; this.lastT = now;
+    const z = zoneBox(f.width, f.height), k = 2, y0 = z.y, h = z.s, W = f.width;
+    const cv = this.cv || (this.cv = document.createElement('canvas')); cv.width = W*k; cv.height = h*k;
+    const x = cv.getContext('2d', {willReadFrequently:true}); x.drawImage(f, 0, y0, W, h, 0, 0, W*k, h*k);
+    this.light = !this.light; binarize(x, cv.width, cv.height, this.light);              // every other look: white letters on a dark sign
+    this.read(cv).then(found => {
+      const m = this.match(found, this.keys());
+      if (m){ const b = m.f.b, bw = (b.x1 - b.x0)/k, bh = (b.y1 - b.y0)/k, s = clamp(Math.max(bw, bh)*1.4, 40, z.s), cx = b.x0/k + bw/2, cy = y0 + b.y0/k + bh/2;
+        this.hit = {cid:m.id, word:m.k, t:performance.now(), box:{x:clamp(cx - s/2, 0, f.width - s), y:clamp(cy - s/2, 0, f.height - s), s}}; }
+    }).catch(e => console.warn(e)).finally(() => { this.busy = false; });
+  },
+  /* Collect page: find the word printed on an object from its photos */
+  async fromPhotos(c){
+    if (!(await this.ensure())) return null;
+    const l = Data.list(c.id), pick = l.filter((_, i) => i % Math.max(1, Math.floor(l.length/8)) === 0).slice(0, 8), cnt = {};
+    const cv = document.createElement('canvas'); cv.width = cv.height = 448; const x = cv.getContext('2d', {willReadFrequently:true});
+    for (const r of pick){
+      const im = new Image(); im.src = r.url; await im.decode(); const words = [];
+      for (const light of [false, true]){ x.drawImage(im, 0, 0, 448, 448); binarize(x, 448, 448, light); words.push(...await this.read(cv)); }
+      const seen = new Set(words.map(w => w.t).filter(t => t.length >= 3 && t.length <= 16 && /[A-Z]/.test(t)));
+      for (const t of seen) cnt[t] = (cnt[t] || 0) + 1;
+    }
+    const best = Object.entries(cnt).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0];
+    return best ? {word:best[0], n:best[1], of:pick.length} : null;
+  }
+};
+
+/* =====================================================================
    ENGINE · frame → AI → steady filter (+ QR scanning)
    ===================================================================== */
 const Engine = {
@@ -2017,7 +2158,10 @@ const Engine = {
       if (q?.data){ this.qr = {loc:q.location, t:performance.now()}; const now = Date.now(); if (q.data !== this.lastQR || now - this.lastQRT > 4000){ this.lastQR = q.data; this.lastQRT = now; Mission.onQR(q.data); } }
     }
     if (AI.ready && Brain.model && Page.cur !== 'collect'){
-      const hit = classifyBoxes(e => Brain.classify(e), f, scanBoxes(W, H)), r = hit.r; this.res = r; this.box = hit.b;
+      const hit = classifyBoxes((e, eg) => Brain.classify(e, eg), f, scanBoxes(W, H), Brain.hasGray()); let r = hit.r, box = hit.b;
+      if (OCR.keys().length){ OCR.tick(f); const t = OCR.fresh(), mc = t && Brain.model.cls.find(c => c.id === t.cid);   // a word on the sign wins, whatever its colour
+        if (mc){ r = {c:mc, conf:.97, list:[{c:mc, p:1}], text:t.word}; box = t.box; } }
+      this.res = r; this.box = box;
       if (r?.c){ this.unk = 0; this.cand = this.cand.id === r.c.id ? {id:r.c.id, n:this.cand.n + 1} : {id:r.c.id, n:1}; if (this.cand.n >= 3) this.cur = r.c; }
       else { this.cand = {id:null, n:0}; if (++this.unk >= 2) this.cur = null; }
       if (this.cur && Mission.state === 'run' && Mission.m?.cap === 'auto') Mission.autoCapture();
@@ -2081,7 +2225,12 @@ function renderSel(){
     <div class="capzone"><button class="capbtn" id="capBtn" title="Click for one photo, hold for a burst (or hold C)"></button>
       <div class="capinfo grow"><b id="selCount">0</b><small id="selHint"></small><div class="meter"><i id="selMeter"></i></div></div>
       <button class="btn btn--sm btn--ghost" id="selClear">Clear photos</button></div>
-    ${c.bg ? '<p class="hint" style="padding:0 1.15rem .8rem">Photos of things that are <b>not</b> objects: empty track, walls, the QR cards. This stops the robot from guessing.</p>' : ''}
+    ${c.bg ? '<p class="hint" style="padding:0 1.15rem .8rem">Photos of things that are <b>not</b> objects: empty track, walls, the QR cards. This stops the robot from guessing.</p>' : `<div class="aiopts">
+      <p class="hint">${icon('i-sparkle')}<span>Take photos in <b>2 or 3 different places</b> (table, floor, the track), so the AI learns the object, not what is behind it.</span></p>
+      <div class="tgrow"><span><b>Ignore colour</b><small>Learn the shape only: a pink one and a yellow one count as the same.</small></span><button class="toggle ${c.gray ? 'on' : ''}" id="selGray" role="switch" aria-checked="${c.gray ? 'true' : 'false'}" aria-label="Ignore colour"></button></div>
+      <div class="txtopt"><label for="selText"><b>Read text</b><small>Is there a word on it, like HOSPITAL? Type it. The robot then also finds it by the word, in any colour.</small></label>
+        <div class="row"><input class="inp" id="selText" maxlength="24" placeholder="e.g. HOSPITAL" value="${esc(c.text || '')}" autocomplete="off" spellcheck="false"><button class="btn btn--sm" id="selFind" title="Look for a word in this object's photos">${icon('i-eye')}Find in photos</button></div></div>
+    </div>`}
     <div class="gallery" id="gallery"></div>`;
   const g = $('#gallery'), l = Data.list(c.id);
   g.innerHTML = l.length ? '' : '<div class="gempty">No photos yet. Hold the shutter while the camera looks at the object.</div>';
@@ -2494,7 +2643,7 @@ function renderDet(){
   } else {
     col = c ? c.color : col; pct = c && r?.c === c ? Math.round(r.conf*100) : 0;
     name = !Brain.model ? 'Not trained yet' : !AI.ready ? 'AI loading…' : c ? c.name : r?.c ? `Checking ${r.c.name}…` : 'Nothing seen';
-    why = !Brain.model ? 'Train the model in Step 2' : c ? (Mission.state === 'run' ? (Mission.m.cap === 'auto' ? 'Auto capture is on' : 'Press C to capture') : 'Inside the AI box') : (r?.why || 'Point the camera at a trained object');
+    why = !Brain.model ? 'Train the model in Step 2' : c && r?.text && r.c?.id === c.id ? `Read the word “${r.text}” · any colour` : c ? (Mission.state === 'run' ? (Mission.m.cap === 'auto' ? 'Auto capture is on' : 'Press C to capture') : 'Inside the AI box') : (r?.why || 'Point the camera at a trained object');
     $('#detPct').textContent = pct + '%'; $('#detPct').nextElementSibling.textContent = 'sure';
   }
   $('#detSw').style.background = col; $('#detName').textContent = name; $('#detWhy').textContent = why;
@@ -2813,12 +2962,23 @@ $('#selCard').addEventListener('pointerdown', e => { const b = e.target.closest(
 ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { if (Shoot.on && !Shoot.key) Shoot.stop(); }));
 $('#selCard').addEventListener('click', async e => {
   const c = Data.byId(selId); if (!c) return;
-  if (e.target.closest('#selUp')) Upload.open();
+  if (e.target.closest('#selGray')){ await Data.setProp(c.id, 'gray', !c.gray); renderSel(); renderStepper(); toast(c.gray ? `${c.name}: colour is ignored. Train again to use it.` : `${c.name}: colour counts again. Train again to use it.`, 'ok'); }
+  else if (e.target.closest('#selFind')){
+    if (!Data.count(c.id)){ toast('Take some photos first', 'warn'); return; }
+    const b = e.target.closest('#selFind'); b.disabled = true; b.innerHTML = '<i class="spin"></i>Reading…';
+    const f = await OCR.fromPhotos(c);
+    if (f){ await Data.setProp(c.id, 'text', f.word); toast(`Found “${f.word}” in ${f.n} of ${f.of} photos`, 'ok'); } else toast('No clear word found. Type it yourself.', 'warn');
+    renderSel();
+  }
+  else if (e.target.closest('#selUp')) Upload.open();
   else if (e.target.closest('#selDel')){ if (await modal({title:`Delete “${c.name}”?`, text:`Its ${Data.count(c.id)} photos are removed from this device.`, ok:'Delete', danger:true})){ await Data.remove(c.id); selId = Data.real()[0]?.id || 'bg'; LS.set('sel', selId); renderCollect(); renderStepper(); toast(`Deleted ${c.name}`); } }
   else if (e.target.closest('#selClear')){ if (Data.count(c.id) && await modal({title:`Clear photos of “${c.name}”?`, text:'The object stays. Take new photos afterwards.', ok:'Clear', danger:true})){ await Data.clearImages(c.id); renderSel(); renderObjects(); renderStepper(); } }
   else { const gi = e.target.closest('.gi button'); if (gi){ const d = gi.closest('.gi'); await Data.delImage(c.id, d.dataset.id); d.remove(); renderSelCount(); renderObjects(); renderStepper(); } }
 });
-$('#selCard').addEventListener('change', async e => { if (e.target.id !== 'selName') return; if (!(await Data.rename(selId, e.target.value))){ toast('Name is empty or already used', 'warn'); e.target.value = Data.byId(selId)?.name || ''; } renderObjects(); });
+$('#selCard').addEventListener('change', async e => {
+  if (e.target.id === 'selText'){ const c = Data.byId(selId); if (!c) return; const t = String(e.target.value).trim().toUpperCase().slice(0, 24); e.target.value = t; await Data.setProp(c.id, 'text', t);
+    if (t){ toast(`${c.name} is also found by the word “${t}”`, 'ok'); OCR.ensure(); } else toast(`${c.name}: text reading off`); return; }
+  if (e.target.id !== 'selName') return; if (!(await Data.rename(selId, e.target.value))){ toast('Name is empty or already used', 'warn'); e.target.value = Data.byId(selId)?.name || ''; } renderObjects(); });
 $('#upFile').onchange = e => Upload.files([...e.target.files]);
 $('#toTrain').onclick = () => Page.set('code');
 $('#toTrain2').onclick = () => Page.set('train');
