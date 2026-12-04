@@ -320,6 +320,7 @@
         <button class="ibtn" data-v="focus" title="Auto focus · click to lock. Click the video to focus on a spot"><svg class="i"><use href="#i-focus"/></svg></button>
         <span class="sep"></span>
         <span class="zone scanl" title="The AI always looks at the left, centre and right of the picture">Look at<span class="lockv"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Left + centre + right</span></span>
+        <label class="zone" title="Horn volume on the robot phone"><svg class="i" aria-hidden="true"><use href="#i-horn"/></svg><input type="range" id="hornVol" min="0" max="100" step="5"><output id="hornVolOut" class="mono">80%</output></label>
         <label class="zone" title="Size of the box the AI looks at">AI box <input type="range" id="zone" min="40" max="100" step="5"><output id="zoneOut" class="mono">70%</output></label>
         <button class="ibtn" data-v="full" title="Full screen"><svg class="i"><use href="#i-full"/></svg></button>
       </div>
@@ -601,7 +602,7 @@ const Data = {
     try {
       this.classes = (await DB.all('classes')).sort((a, b) => (b.bg - a.bg) || (a.at - b.at));
       this.imgs = new Map();
-      for (const r of await DB.all('images')) this.list(r.cls).push({id:r.id, cls:r.cls, url:r.url, at:r.at, e:r.e ? dequant(r.e instanceof Int8Array ? r.e : new Int8Array(r.e)) : null});
+      for (const r of await DB.all('images')) this.list(r.cls).push({id:r.id, cls:r.cls, url:r.url, at:r.at, e:r.e ? dequant(r.e instanceof Int8Array ? r.e : new Int8Array(r.e)) : null, ea:r.ea ? r.ea.map(q => dequant(q instanceof Int8Array ? q : new Int8Array(q))) : null});
       for (const v of this.imgs.values()) v.sort((a, b) => a.at - b.at);
     } catch (e) { console.warn(e); this.classes = []; }
     if (!this.bg()){ const b = {id:'bg', name:'Nothing / floor', bg:true, color:'#94A3B8', at:0}; this.classes.unshift(b); DB.put('classes', b).catch(() => {}); }
@@ -617,7 +618,7 @@ const Data = {
   async addImage(cls, url, e){ const r = {id:uid(), cls, url, at:Date.now(), e}; this.list(cls).push(r); await DB.put('images', {id:r.id, cls, url, at:r.at, e:e ? quant(e) : null}); return r; },
   async delImage(cls, id){ const l = this.list(cls), i = l.findIndex(x => x.id === id); if (i >= 0) l.splice(i, 1); await DB.del('images', id); },
   async clearImages(cls){ const ids = this.list(cls).map(x => x.id); this.imgs.set(cls, []); await DB.delMany('images', ids); },
-  async saveEmb(list){ await DB.putMany('images', list.map(r => ({id:r.id, cls:r.cls, url:r.url, at:r.at, e:quant(r.e)}))); }
+  async saveEmb(list){ await DB.putMany('images', list.map(r => ({id:r.id, cls:r.cls, url:r.url, at:r.at, e:quant(r.e), ...(r.ea ? {ea:r.ea.map(quant)} : {})}))); }
 };
 
 /* =====================================================================
@@ -645,6 +646,18 @@ const AI = {
     return Float32Array.from(this.emb.embed(this.sq).embeddings[0].floatEmbedding);
   }
 };
+/* training variations of each photo: zoom in (object bigger, less background), off-centre, mirror, darker, brighter */
+const AUG = [{z:.72}, {z:.52}, {z:.72, dx:-.1, dy:.08}, {flip:1}, {f:'brightness(.7) contrast(1.15)'}, {f:'brightness(1.25) saturate(.8)', z:.85}];
+function augEmbeds(im, cv, cx){
+  const W = im.naturalWidth || 224, H = im.naturalHeight || 224;
+  return AUG.map(a => {
+    const z = a.z || 1, sw = W*z, sh = H*z, sx = clamp((W - sw)/2 + (a.dx || 0)*W, 0, W - sw), sy = clamp((H - sh)/2 + (a.dy || 0)*H, 0, H - sh);
+    cx.save(); cx.filter = a.f || 'none';
+    if (a.flip){ cx.translate(224, 0); cx.scale(-1, 1); }
+    cx.drawImage(im, sx, sy, sw, sh, 0, 0, 224, 224); cx.restore();
+    return AI.embed(cv, {x:0, y:0, s:224});
+  });
+}
 /* KNN on cosine similarity over a model {cls, E (n×1024), ci, n} */
 function classifyWith(M, e, strict=1){
   if (!M || !M.n) return null;
@@ -668,7 +681,7 @@ function classifyWith(M, e, strict=1){
 /* =====================================================================
    BRAIN · the trained model (Step 2)
    ===================================================================== */
-const S = Object.assign({team:'', blePrefix:'Cogno', strict:1, zone:70, trim:0, turn:70, speed:50, rot:false, mirror:false, flip:false, assist:true, practice:false, scan:'wide', qeSecs:.7}, LS.get('settings', {}));
+const S = Object.assign({hornVol:80, team:'', blePrefix:'Cogno', strict:1, zone:70, trim:0, turn:70, speed:50, rot:false, mirror:false, flip:false, assist:true, practice:false, scan:'wide', qeSecs:.7}, LS.get('settings', {}));
 const saveS = () => LS.set('settings', S);
 const Brain = {
   model:null, running:false, sent:null,
@@ -692,22 +705,25 @@ const Brain = {
       // 1 read photos
       const all = cls.flatMap(c => Data.list(c.id)); $('#ps0').textContent = all.length + ' photos'; await sleep(350);
       // 2 features
-      setPipe(1); const todo = all.filter(r => !r.e), cv = document.createElement('canvas'); cv.width = cv.height = 224; const cx = cv.getContext('2d');
+      //   each photo plus zoomed-in, mirrored and darker / brighter copies, so the AI learns the object, not the table it stood on
+      setPipe(1); const todo = all.filter(r => !r.e || !r.ea), cv = document.createElement('canvas'); cv.width = cv.height = 224; const cx = cv.getContext('2d');
       for (let i = 0; i < todo.length; i++){
         const r = todo[i], im = new Image(); im.src = r.url; await im.decode();
-        cx.drawImage(im, 0, 0, 224, 224); r.e = AI.embed(cv, {x:0, y:0, s:224});
-        if (i % 6 === 5 || i === todo.length - 1){ $('#tBar').style.width = (5 + 70*(i + 1)/todo.length) + '%'; tLog(`Fingerprinting photo ${i + 1} of ${todo.length}`); $('#ps1').textContent = `${i + 1}/${todo.length}`; await sleep(0); }
+        if (!r.e){ cx.drawImage(im, 0, 0, 224, 224); r.e = AI.embed(cv, {x:0, y:0, s:224}); }
+        r.ea = augEmbeds(im, cv, cx);
+        if (i % 4 === 3 || i === todo.length - 1){ $('#tBar').style.width = (5 + 70*(i + 1)/todo.length) + '%'; tLog(`Fingerprinting photo ${i + 1} of ${todo.length} (+${AUG.length} variations each)`); $('#ps1').textContent = `${i + 1}/${todo.length}`; await sleep(0); }
       }
       if (todo.length) await Data.saveEmb(todo); else { $('#ps1').textContent = 'cached'; $('#tBar').style.width = '75%'; await sleep(300); }
       // 3 learn
       setPipe(2); tLog('Building the memory of every object…'); await sleep(350);
-      const n = all.length, E = new Float32Array(n*1024), ci = new Int16Array(n), mcls = cls.map(c => ({id:c.id, name:c.name, color:c.color, bg:!!c.bg}));
-      all.forEach((r, i) => { E.set(r.e, i*1024); ci[i] = cls.findIndex(c => c.id === r.cls); });
+      const mcls = cls.map(c => ({id:c.id, name:c.name, color:c.color, bg:!!c.bg})), A = 1 + AUG.length;
+      const P = all.length, n = P*A, E = new Float32Array(n*1024), ci = new Int16Array(n);
+      all.forEach((r, i) => { const c = cls.findIndex(x => x.id === r.cls); E.set(r.e, i*A*1024); ci[i*A] = c; r.ea.forEach((e, k) => { E.set(e, (i*A + 1 + k)*1024); ci[i*A + 1 + k] = c; }); });
       $('#ps2').textContent = `${n} samples`; $('#tBar').style.width = '82%';
       // 4 test on hidden 20%
       setPipe(3); tLog('Testing on photos it has never seen…');
       const tr = [], te = [];
-      for (let c = 0; c < cls.length; c++){ const idx = []; for (let i = 0; i < n; i++) if (ci[i] === c) idx.push(i); idx.sort(() => Math.random() - .5); const nt = Math.max(1, Math.round(idx.length*.2)); idx.forEach((i, j) => (j < nt ? te : tr).push(i)); }
+      for (let c = 0; c < cls.length; c++){ const idx = []; for (let i = 0; i < P; i++) if (ci[i*A] === c) idx.push(i); idx.sort(() => Math.random() - .5); const nt = Math.max(1, Math.round(idx.length*.2)); idx.forEach((i, j) => { if (j < nt) te.push(i*A); else for (let k = 0; k < A; k++) tr.push(i*A + k); }); }
       const sub = I => { const e2 = new Float32Array(I.length*1024), c2 = new Int16Array(I.length); I.forEach((i, j) => { e2.set(E.subarray(i*1024, i*1024 + 1024), j*1024); c2[j] = ci[i]; }); return {cls:mcls, E:e2, ci:c2, n:I.length}; };
       const TM = sub(tr); let ok = 0; const per = mcls.map(() => [0, 0]), conf = {};
       for (let k = 0; k < te.length; k++){
@@ -889,14 +905,16 @@ const zoneBox = (W, H) => { const s = Math.min(W, H)*S.zone/100; return {x:(W - 
 function scanBoxes(W, H){
   const c = zoneBox(W, H), m = Math.round(W*.02), L = {x:m, y:c.y, s:c.s}, Rt = {x:W - c.s - m, y:c.y, s:c.s};
   const mode = S.scan || 'wide';
-  if (mode === 'left') return [L]; if (mode === 'right') return [Rt]; if (mode === 'center' || W - c.s < c.s*.25) return [c];
-  return [L, c, Rt];
+  const t = c.s*.6, T = {x:(W - t)/2, y:c.y + (c.s - t)*.6, s:t};
+  if (mode === 'left') return [L]; if (mode === 'right') return [Rt]; if (mode === 'center' || W - c.s < c.s*.25) return [c, T];
+  return [L, c, Rt, T];
 }
 /* run the AI on each box and keep the most confident sign (falls back to the centre box) */
 function classifyBoxes(classify, f, boxes){
   let best = null, base = null;
-  for (const b of boxes){ const r = classify(AI.embed(f, b)); if (!r) continue; if (b === boxes[Math.floor(boxes.length/2)]) base = {r, b}; if (r.c && (!best || r.conf > best.r.conf)) best = {r, b}; }
-  return best || base || {r:null, b:boxes[Math.floor(boxes.length/2)]};
+  const mid = boxes.length > 2 ? boxes[1] : boxes[0];
+  for (const b of boxes){ const r = classify(AI.embed(f, b)); if (!r) continue; if (b === mid) base = {r, b}; if (r.c && (!best || r.conf > best.r.conf)) best = {r, b}; }
+  return best || base || {r:null, b:mid};
 }
 
 /* =====================================================================
@@ -1169,7 +1187,8 @@ const Cam = {
     else if (d.t === 'model') this.setModel(d);
     else if (d.t === 'zoom') this.setZoom(d.v);
     else if (d.t === 'wide') this.setWide(d.v);
-    else if (d.t === 'horn') hornSound(d.n || 1);
+    else if (d.t === 'horn'){ if (d.v != null) LS.set('hornVol', d.v); hornSound(d.n || 1); }
+    else if (d.t === 'hornVol') LS.set('hornVol', d.v);
     else if (d.t === 'focus') this.setFocus(d.mode, d.pt);
   },
   /* the trained model sent from the laptop: the phone shows its own live labels */
@@ -2425,14 +2444,14 @@ let actx = null;
 addEventListener('pointerdown', () => { try { actx = actx || new AudioContext(); if (actx.state !== 'running') actx.resume(); } catch {} }, {capture:true, passive:true});
 const hornLit = (sel, n) => $$(sel).forEach(b => { b.classList.add('on'); clearTimeout(b._hT); b._hT = setTimeout(() => b.classList.toggle('on', false), 480*n); });
 /* a car-style horn: two buzzy tones a third apart, n honks */
-function hornSound(n = 1){
+function hornSound(n = 1, vol = LS.get('hornVol', 80)){
   try {
     actx = actx || new AudioContext(); if (actx.state !== 'running') actx.resume();
     const t0 = actx.currentTime + .02, len = .34, gap = .14;
     for (let i = 0; i < n; i++){
       const t = t0 + i*(len + gap), g = actx.createGain(), lp = actx.createBiquadFilter();
       lp.type = 'lowpass'; lp.frequency.value = 2200;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.32, t + .02); g.gain.setValueAtTime(.32, t + len - .05); g.gain.linearRampToValueAtTime(0, t + len);
+      g.gain.setValueAtTime(0, t); const pk = .6*clamp(vol, 0, 100)/100 + .0001; g.gain.linearRampToValueAtTime(pk, t + .02); g.gain.setValueAtTime(pk, t + len - .05); g.gain.linearRampToValueAtTime(0, t + len);
       g.connect(lp).connect(actx.destination);
       for (const f of [415, 523]){ const o = actx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + len + .02); }
     }
@@ -2441,9 +2460,13 @@ function hornSound(n = 1){
 }
 /* honk on the robot phone when it is the camera, otherwise on the laptop */
 function horn(n = 1){
-  if (Link.conn?.open){ Link.send({t:'horn', n}); hornLit('[data-v="horn"]', n); }
-  else hornSound(n);
+  if (Link.conn?.open){ Link.send({t:'horn', n, v:S.hornVol}); hornLit('[data-v="horn"]', n); }
+  else hornSound(n, S.hornVol);
 }
+{ const hv = $('#hornVol'), ho = $('#hornVolOut'), show = () => { hv.value = S.hornVol; ho.textContent = S.hornVol + '%'; };
+  show();
+  hv.addEventListener('input', () => { S.hornVol = +hv.value; saveS(); show(); Link.send({t:'hornVol', v:S.hornVol}); });
+  hv.addEventListener('change', () => horn(1)); }   // let go of the slider: a test honk at the new volume
 function beep(freq, dur){ try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = freq; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + dur); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + dur); } catch {} }
 function confetti(n=170, spread=200){
   const cv = $('#confetti'); cv.hidden = false; const x = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight;
@@ -2502,7 +2525,7 @@ function frame(){
   const x = ov.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
   if (Source.kind === 'none' || !proc.width) return;
   const rc = contentRect(W, H, proc.width, proc.height), k = rc.w/proc.width, boxes = Page.cur === 'collect' ? [zoneBox(proc.width, proc.height)] : scanBoxes(proc.width, proc.height);
-  const b = boxes.length > 1 ? (boxes.find(o => o.x === Engine.box?.x && Engine.cur) || boxes[1]) : boxes[0];
+  const b = (Engine.cur && boxes.find(o => o.x === Engine.box?.x && o.s === Engine.box?.s)) || (boxes.length > 2 ? boxes[1] : boxes[0]);
   const mx = px => S.mirror ? rc.x + rc.w - px*k : rc.x + px*k;
   const col = Page.cur === 'collect' ? (Shoot.on ? '#F0434F' : Data.byId(selId)?.color || '#fff') : Engine.cur ? Engine.cur.color : 'rgba(255,255,255,.85)';
   const solid = Shoot.on || (Page.cur !== 'collect' && !!Engine.cur);
