@@ -912,7 +912,7 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
   .hud{top:38px;max-width:92%;flex-wrap:wrap;justify-content:center}
 
   /* toolbar: even grid of large touch targets */
-  .toolbar{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:.35rem;margin-top:0;padding:.45rem}
+  .toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(36px,1fr));gap:.35rem;margin-top:0;padding:.45rem}
   .toolbar .seg{grid-column:1/-1}
   .toolbar .ibtn{width:100%;height:42px;border-radius:12px}
   .toolbar .zone{grid-column:1/-1;order:0;padding:.15rem .25rem}
@@ -1096,7 +1096,8 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
   .sline{width:8px}
 }
 .steplist .empty{display:block;text-align:center}
-.zone.scanl{flex:0 1 auto;min-width:0}
+.zone.scanl{flex:0 1 auto;min-width:0;animation:none!important;transform:none!important}
+.ibtn.dim{opacity:.4}
 .zone.scanl select{width:auto;padding:.38rem .6rem;font-size:.78rem;font-weight:800;border-radius:10px;background:var(--bg)}
 @media (max-width:760px){.toolbar .zone.scanl{grid-column:1/-1}.zone.scanl select{flex:1}}
 
