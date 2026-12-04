@@ -709,7 +709,9 @@ function classifyWith(M, e, strict=1, eg=null){
   if (t.c.bg) return {c:null, why:'Only floor / background in view', list};
   if (t.p < .6) return {c:null, why:'Not sure which object', list};
   if (m < [.55, .62, .7][strict] || (bgMx > -1 && m - bgMx < .03)) return {c:null, why:'Not close enough to anything trained', list};
-  return {c:t.c, conf:clamp(t.p*clamp((m - Math.max(bgMx, .3))*4 + .55, .5, 1), 0, 1), list};
+  let m2 = bgMx; for (let c = 0; c < C; c++) if (c !== ti && mx[c] > m2) m2 = mx[c];
+  if (bgMx < 0 && m - m2 < [.004, .008, .015][strict]) return {c:null, why:'Looks like more than one object. Add “Nothing / floor” photos', list};
+  return {c:t.c, conf:clamp(t.p*clamp((m - Math.max(bgMx, m2 - .05, .3))*4 + .55, .5, 1), 0, 1), list};
 }
 
 /* =====================================================================
@@ -734,6 +736,8 @@ const Brain = {
     if (this.running) return;
     const cls = Data.ready(), objs = cls.filter(c => !c.bg);
     if (objs.length < 2){ toast(`Collect at least ${MIN_PICS} photos for 2 objects first`, 'warn'); return; }
+    /* without "Nothing / floor" photos the AI has never seen an empty floor, so every view looks like the closest object (e.g. Zone2 everywhere) */
+    if (!cls.some(c => c.bg)){ toast(`First take ${MIN_PICS}+ photos for “Nothing / floor”: empty floor, walls and other places where no object is. Otherwise the robot thinks every place is an object.`, 'warn'); selectObj('bg'); Page.set('collect'); return; }
     this.running = true; renderTrain(); setPipe(0); tLog('Loading the AI…'); $('#tBar').style.width = '3%';
     await AI.init(); if (!AI.ready){ this.running = false; renderTrain(); return; }
     try {
@@ -759,6 +763,20 @@ const Brain = {
       const mcls = cls.map(c => ({id:c.id, name:c.name, color:c.color, bg:!!c.bg, gray:!!c.gray, text:c.text || ''}));
       const vecs = r => [...[r.e, r.fe, ...(r.ea || [])].filter(Boolean).map(v => [v, 0]), ...(grayIds.has(r.cls) && r.ge ? r.ge.map(v => [v, 1]) : [])];
       const groups = all.map(r => ({c:cls.findIndex(x => x.id === r.cls), r, v:vecs(r)}));
+      /* a zoomed-in or object-only copy that ends up looking like plain floor (or like another object) teaches the AI
+         "any floor = this object". Keep a copy only if it still looks more like its own photo than like any other class's photos. */
+      const dot = (a, b) => { let d = 0; for (let j = 0; j < 1024; j++) d += a[j]*b[j]; return d; };
+      let dropped = 0;
+      for (const x of groups){
+        const own = x.r.e, others = groups.filter(o => o.c !== x.c);
+        x.v = x.v.filter(([v, gg]) => {
+          if (v === own || gg) return true;
+          const mine = dot(v, own); let best = -1;
+          for (const o of others){ const d = dot(v, o.r.e); if (d > best){ best = d; if (best >= mine) break; } }
+          if (best < mine) return true; dropped++; return false;
+        });
+      }
+      if (dropped) tLog(`Skipped ${dropped} zoomed copies that looked like plain floor or another object`);
       const pack = G => { const n = G.reduce((t, x) => t + x.v.length, 0), E = new Float32Array(n*1024), ci = new Int16Array(n), g = new Uint8Array(n); let k = 0; for (const x of G) for (const [v, gg] of x.v){ E.set(v, k*1024); ci[k] = x.c; g[k] = gg; k++; } return {cls:mcls, E, ci, g, n}; };
       const FULL = pack(groups), n = FULL.n;
       $('#ps2').textContent = `${n} samples`; $('#tBar').style.width = '82%';
@@ -924,6 +942,7 @@ function renderSource(){
   for (const v of ['rot', 'mirror', 'flip']) $(`[data-v="${v}"]`).classList.toggle('on', !!S[v]);
   const dz = on ? Source.dz() : 1;
   vid.style.transform = `scale(${(S.mirror ? -1 : 1)*(S.rot ? -1 : 1)*dz},${(S.flip ? -1 : 1)*(S.rot ? -1 : 1)*dz})`;
+  const zo = $('#zoneOut'); if (zo) zo.textContent = isWide() ? 'Full' : S.zone + '%'; if (zo) zo.title = isWide() ? 'Ultrawide is on: the AI checks the full height' : '';
   const wb = $('[data-v="wide"]'), wok = k === 'phone' && !!Link.info?.wideOk; wb.classList.toggle('dim', !wok); wb.classList.toggle('on', wok && !!Link.info?.wide); wb.title = !wok ? 'Ultrawide (0.5x): needs a robot phone with an ultrawide lens' : Link.info?.wide ? 'Ultrawide on · click for the normal lens' : 'Ultrawide lens on the robot phone (0.5x)';
   $('#zoomTxt').textContent = (S.zoom || 1) + 'x'; $('[data-v="zoom"]').disabled = !on; $('[data-v="zoom"]').classList.toggle('on', (S.zoom || 1) > 1);
   const fb = $('[data-v="focus"]'); fb.disabled = !on; fb.classList.toggle('on', Source.focus === 'lock'); fb.title = Source.focus === 'lock' ? 'Focus locked · click for auto focus' : 'Auto focus · click to lock. Click the video to focus on a spot';
@@ -943,9 +962,12 @@ function grab(){
   return proc;
 }
 const zoneBox = (W, H) => { const s = Math.min(W, H)*S.zone/100; return {x:(W - s)/2, y:(H - s)/2, s}; };
+/* ultrawide (0.5x) on the robot phone: signs end up near the top and bottom of the picture, so the AI checks the full height */
+const isWide = () => (Source.kind === 'phone' && !!Link.info?.wide) || (View.cur === 'cam' && !!Cam.wide);
+const scanZone = (W, H) => { const s = Math.min(W, H)*(isWide() ? 100 : S.zone)/100; return {x:(W - s)/2, y:(H - s)/2, s}; };
 /* where the AI looks: one square, or left + centre + right so signs at the side of the road are seen too */
 function scanBoxes(W, H){
-  const c = zoneBox(W, H), m = Math.round(W*.02), L = {x:m, y:c.y, s:c.s}, Rt = {x:W - c.s - m, y:c.y, s:c.s};
+  const c = scanZone(W, H), m = Math.round(W*.02), L = {x:m, y:c.y, s:c.s}, Rt = {x:W - c.s - m, y:c.y, s:c.s};
   const mode = S.scan || 'wide';
   const t = c.s*.6, T = {x:(W - t)/2, y:c.y + (c.s - t)*.6, s:t};
   if (mode === 'left') return [L]; if (mode === 'right') return [Rt]; if (mode === 'center' || W - c.s < c.s*.25) return [c, T];
@@ -2111,7 +2133,7 @@ const OCR = {
     const now = performance.now(); if (this.busy || now - this.lastT < 450) return;
     if (!this.w){ this.ensure(); return; }
     this.busy = true; this.lastT = now;
-    const z = zoneBox(f.width, f.height), k = 2, y0 = z.y, h = z.s, W = f.width;
+    const z = scanZone(f.width, f.height), k = 2, y0 = z.y, h = z.s, W = f.width;
     const cv = this.cv || (this.cv = document.createElement('canvas')); cv.width = W*k; cv.height = h*k;
     const x = cv.getContext('2d', {willReadFrequently:true}); x.drawImage(f, 0, y0, W, h, 0, 0, W*k, h*k);
     this.light = !this.light; binarize(x, cv.width, cv.height, this.light);              // every other look: white letters on a dark sign
@@ -2947,7 +2969,7 @@ $('#stage').addEventListener('click', e => {
 });
 S.scan = 'wide';   // locked: the AI always scans left + centre + right
 $('#zone').value = S.zone; setRange($('#zone')); $('#zoneOut').textContent = S.zone + '%';
-$('#zone').addEventListener('input', e => { S.zone = +e.target.value; setRange(e.target); $('#zoneOut').textContent = S.zone + '%'; saveS(); });
+$('#zone').addEventListener('input', e => { S.zone = +e.target.value; setRange(e.target); $('#zoneOut').textContent = isWide() ? 'Full' : S.zone + '%'; saveS(); if (isWide()) toast('Ultrawide is on, so the AI checks the full height. The slider counts again with the normal lens.'); });
 // collect
 $('#objAdd').onclick = async () => { const c = await addObj($('#objName').value); if (!c){ $('#objName').focus(); return; } $('#objName').value = ''; await selectObj(c.id); renderObjects(); renderOffList(); renderStepper(); toast(`Added “${c.name}”. Hold the shutter to take photos.`, 'ok'); };
 $('#objName').addEventListener('keydown', e => { if (e.key === 'Enter') $('#objAdd').click(); });
