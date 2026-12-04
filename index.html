@@ -83,6 +83,7 @@
   <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
   <symbol id="i-sign" viewBox="0 0 24 24"><path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17h.01"/></symbol>
+  <symbol id="i-horn" viewBox="0 0 24 24"><path d="M3 10v4h3l7 5V5L6 10H3z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
   <symbol id="i-speak" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
@@ -238,6 +239,7 @@
     <div class="cam-tools">
       <button class="ibtn" data-ct="switch" title="Switch camera"><svg class="i"><use href="#i-switch"/></svg></button>
       <button class="ibtn" data-ct="torch" title="Torch"><svg class="i"><use href="#i-torch"/></svg></button>
+      <button class="ibtn" data-ct="horn" title="Horn"><svg class="i"><use href="#i-horn"/></svg></button>
       <button class="ibtn" data-ct="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" style="font-size:.78rem" id="camZ">1x</b></button>
       <button class="ibtn" data-ct="focus" title="Focus: auto / lock"><svg class="i"><use href="#i-focus"/></svg></button>
       <button class="ibtn" data-ct="quality" title="Stream quality"><b class="mono" style="font-size:.72rem" id="camQ">480p</b></button>
@@ -312,6 +314,7 @@
         <button class="ibtn" data-v="flip" title="Flip upside down"><svg class="i"><use href="#i-flip"/></svg></button>
         <button class="ibtn" data-v="torch" title="Phone torch"><svg class="i"><use href="#i-torch"/></svg></button>
         <button class="ibtn zoomb" data-v="zoom" title="Zoom 1x / 2x / 3x"><b class="mono" id="zoomTxt">1x</b></button>
+        <button class="ibtn" data-v="horn" title="Horn · plays on the robot phone speaker (or the laptop)"><svg class="i"><use href="#i-horn"/></svg></button>
         <button class="ibtn" data-v="focus" title="Auto focus · click to lock. Click the video to focus on a spot"><svg class="i"><use href="#i-focus"/></svg></button>
         <span class="sep"></span>
         <span class="zone scanl" title="The AI always looks at the left, centre and right of the picture">Look at<span class="lockv"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Left + centre + right</span></span>
@@ -1136,6 +1139,7 @@ const Cam = {
     else if (d.t === 'torch') this.tool('torch');
     else if (d.t === 'model') this.setModel(d);
     else if (d.t === 'zoom') this.setZoom(d.v);
+    else if (d.t === 'horn') hornSound(d.n || 1);
     else if (d.t === 'focus') this.setFocus(d.mode, d.pt);
   },
   /* the trained model sent from the laptop: the phone shows its own live labels */
@@ -1194,6 +1198,7 @@ const Cam = {
     }
     else if (a === 'quality'){ const o = ['auto', '480', '720', '1080']; this.qSel = o[(o.indexOf(this.qSel) + 1) % o.length]; LS.set('camQSel', this.qSel); await this.open(); this.okStatus(); toast(this.qSel === 'auto' ? `Quality auto (${this.q}p${this.net === 'lan' ? ', same Wi-Fi' : ''})` : `Stream quality ${this.q}p`); }
     else if (a === 'zoom'){ await this.setZoom(this.zoom % 3 + 1); toast(`Zoom ${this.zoom}x`); }
+    else if (a === 'horn') hornSound(1);
     else if (a === 'focus'){ await this.setFocus(this.focus === 'auto' ? 'lock' : 'auto'); toast(this.focus === 'lock' ? 'Focus locked' : 'Auto focus'); }
     else if (a === 'full'){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
   },
@@ -1347,7 +1352,7 @@ const ACT = {
   fwd:  {g:'Move', t:'Go forward', d:'Drives forward for the seconds you set, e.g. across a crossing.', ic:'i-arrowup', c:'#0FA37A', speed:1, secs:[.1, 5, .1], move:1},
   back: {g:'Move', t:'Reverse', d:'Backs up for the seconds you set.', ic:'i-arrowdown', c:'#0FA37A', speed:1, secs:[.1, 5, .1], move:1},
   seq:  {g:'Move', t:'Custom moves', d:'Your own list of moves, e.g. stop 1 s, spin right 0.7 s, forward 1 s.', ic:'i-list', c:'#0B74CF', move:1},
-  honk: {g:'Signal', t:'Honk', d:'Beeps the horn on the laptop and keeps going.', ic:'i-bell', c:'#E07A1F'},
+  honk: {g:'Signal', t:'Honk', d:'Sounds the horn on the robot phone speaker (or the laptop) and keeps going.', ic:'i-bell', c:'#E07A1F'},
   say:  {g:'Signal', t:'Say it', d:'The laptop speaks your sentence out loud.', ic:'i-speak', c:'#E07A1F'},
   photo:{g:'Signal', t:'Take a photo', d:'Captures a mission photo, like pressing C.', ic:'i-shot', c:'#FF4F87'},
   count:{g:'Signal', t:'Count it', d:'Counts how many times it is seen and shows the count.', ic:'i-plus', c:'#636D8C'}
@@ -1438,7 +1443,7 @@ const Rules = {
       this.note(r, a === 'auto' ? `Auto zone: robot drives at ${r.speed}%, manual off` : `Speed zone: max ${r.speed}%`, 'ok');
       beep(740, .08); setTimeout(() => beep(990, .1), 120); this.apply(); return;
     }
-    if (a === 'honk'){ for (let i = 0; i < r.beeps; i++) setTimeout(() => beep(520, .16), i*260); this.note(r, `Honk ×${r.beeps}`, 'ok'); return; }
+    if (a === 'honk'){ horn(r.beeps); this.note(r, `Honk ×${r.beeps}`, 'ok'); return; }
     if (a === 'say'){ try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(r.text || r.label)); } catch {} this.note(r, `Said “${r.text || r.label}”`, 'ok'); return; }
     if (a === 'photo'){ if (Mission.state === 'run'){ Mission.capture(); this.log(r.label, 'Took a photo'); } else toast(`${r.label} → photo (only during a mission)`, 'warn'); return; }
     if (a === 'count'){ this.counts[r.label] = (this.counts[r.label] || 0) + 1; this.note(r, `Count: ${this.counts[r.label]}`, 'ok'); this.renderBar(); return; }
@@ -1574,7 +1579,7 @@ function renderRules(){
     const st = F.steps || (F.steps = JSON.parse(JSON.stringify(ACT_DEF.seq.steps)));
     opts += `<div class="field" style="grid-column:1/-1">Moves, in order<div class="seqlist">${st.map((s, i) => `<div class="seqrow"><b class="mono">${i + 1}</b><select class="inp" data-si="${i}" data-sf="m">${Object.entries(MOVES).map(([k, v]) => `<option value="${k}" ${s.m === k ? 'selected' : ''}>${v}</option>`).join('')}</select><label>for<input class="inp" type="number" min="0.1" max="5" step="0.1" value="${s.secs}" data-si="${i}" data-sf="secs">s</label><label ${s.m === 's' ? 'style="visibility:hidden"' : ''}>at<input class="inp" type="number" min="15" max="100" step="5" value="${s.speed}" data-si="${i}" data-sf="speed">%</label><button class="ibtn danger" data-sdel="${i}" title="Remove move" aria-label="Remove move">${icon('i-x')}</button></div>`).join('')}</div>${st.length < 8 ? `<button class="btn btn--sm" id="seqAdd" style="margin-top:.4rem;align-self:flex-start">${icon('i-plus')}Add a move</button>` : ''}</div>`;
   }
-  if (F.act === 'honk') opts += fld('beeps', 'How many beeps', 1, 5, 1, v => v + '×');
+  if (F.act === 'honk') opts += fld('beeps', 'How many honks', 1, 5, 1, v => v + '×');
   if (F.act === 'say') opts += `<label class="field" style="grid-column:1/-1">What should the laptop say?<input class="inp" id="rfSay" maxlength="80" placeholder="e.g. ${esc(F.label || 'School')} ahead, slowing down" value="${esc(F.text)}"></label>`;
   if (F.act !== 'end') opts += fld('delay', 'Wait before acting', 0, 3, .1, v => v ? fmtS(v) : 'no wait', 'Keep going this long after seeing it, to act closer to the sign');
   opts += fld('min', 'How sure the AI must be', 50, 95, 5, v => Math.round(v*100) + '%');
@@ -2384,6 +2389,29 @@ function flyToStrip(src){
   setTimeout(() => im.remove(), 800);
 }
 let actx = null;
+/* phones only allow sound after a tap: unlock the audio on the first touch */
+addEventListener('pointerdown', () => { try { actx = actx || new AudioContext(); if (actx.state !== 'running') actx.resume(); } catch {} }, {capture:true, passive:true});
+const hornLit = (sel, n) => $$(sel).forEach(b => { b.classList.add('on'); clearTimeout(b._hT); b._hT = setTimeout(() => b.classList.toggle('on', false), 480*n); });
+/* a car-style horn: two buzzy tones a third apart, n honks */
+function hornSound(n = 1){
+  try {
+    actx = actx || new AudioContext(); if (actx.state !== 'running') actx.resume();
+    const t0 = actx.currentTime + .02, len = .34, gap = .14;
+    for (let i = 0; i < n; i++){
+      const t = t0 + i*(len + gap), g = actx.createGain(), lp = actx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 2200;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.32, t + .02); g.gain.setValueAtTime(.32, t + len - .05); g.gain.linearRampToValueAtTime(0, t + len);
+      g.connect(lp).connect(actx.destination);
+      for (const f of [415, 523]){ const o = actx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(g); o.start(t); o.stop(t + len + .02); }
+    }
+  } catch {}
+  hornLit('[data-v="horn"],[data-ct="horn"]', n);
+}
+/* honk on the robot phone when it is the camera, otherwise on the laptop */
+function horn(n = 1){
+  if (Link.conn?.open){ Link.send({t:'horn', n}); hornLit('[data-v="horn"]', n); }
+  else hornSound(n);
+}
 function beep(freq, dur){ try { actx = actx || new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = freq; g.gain.setValueAtTime(.12, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + dur); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + dur); } catch {} }
 function confetti(n=170, spread=200){
   const cv = $('#confetti'); cv.hidden = false; const x = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight;
@@ -2699,6 +2727,7 @@ $$('[data-v]').forEach(b => b.onclick = () => {
   else if (v === 'torch') Link.send({t:'torch'});
   else if (v === 'zoom') Source.zoomStep();
   else if (v === 'focus') Source.focusStep();
+  else if (v === 'horn') horn(1);
   else if (v === 'full') document.fullscreenElement ? document.exitFullscreen() : $('#stage').requestFullscreen?.();
 });
 // click the video to focus on that spot (cameras that allow it)
