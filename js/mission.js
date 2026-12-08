@@ -350,13 +350,21 @@ function frame(){
   const solid = Shoot.on || (Page.cur !== 'collect' && !!Engine.cur);
   const bx = Math.min(mx(b.x), mx(b.x + b.s)), by = rc.y + b.y*k, bs = b.s*k;
   if (boxes.length === 1){ x.fillStyle = 'rgba(13,19,38,.32)'; x.beginPath(); x.rect(rc.x, rc.y, rc.w, rc.h); x.rect(bx + bs, by, -bs, bs); x.fill('evenodd'); }
-  else for (const o of boxes){ if (o === b && solid) continue; const ox = Math.min(mx(o.x), mx(o.x + o.s)); x.setLineDash([8, 10]); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.45)'; rr(x, ox, rc.y + o.y*k, o.s*k, o.s*k, 18); x.stroke(); x.setLineDash([]); }
+  else {
+    // one calm dotted outline around everything the AI checks (the small inner focus box is left out)
+    const outer = boxes.length > 1 ? boxes.slice(0, -1) : boxes;
+    const x0 = Math.min(...outer.map(o => Math.min(mx(o.x), mx(o.x + o.s)))), x1 = Math.max(...outer.map(o => Math.max(mx(o.x), mx(o.x + o.s))));
+    const y0 = rc.y + Math.min(...outer.map(o => o.y))*k, y1 = rc.y + Math.max(...outer.map(o => o.y + o.s))*k, ins = 6;
+    x.setLineDash([8, 10]); x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.4)'; rr(x, x0 + ins, y0 + ins, x1 - x0 - 2*ins, y1 - y0 - 2*ins, 18); x.stroke(); x.setLineDash([]);
+  }
   dash = (dash + .6) % 28;
+  if (boxes.length === 1 || solid){                                     // nothing seen on the Mission: no extra box in the middle
   x.setLineDash(solid ? [] : [14, 10]); x.lineDashOffset = -dash; x.lineWidth = solid ? 4 : 2.5; x.strokeStyle = col; rr(x, bx, by, bs, bs, 18); x.stroke(); x.setLineDash([]);
   x.lineWidth = 5; x.lineCap = 'round'; const L = Math.min(34, bs*.18);
   for (const [cx, cy, dx, dy] of [[bx, by, 1, 1], [bx + bs, by, -1, 1], [bx, by + bs, 1, -1], [bx + bs, by + bs, -1, -1]]){ x.beginPath(); x.moveTo(cx, cy + dy*L); x.lineTo(cx, cy); x.lineTo(cx + dx*L, cy); x.stroke(); }
   const label = Page.cur === 'collect' ? Data.byId(selId)?.name : Engine.cur?.name;
   if (label){ x.font = '800 14px "Plus Jakarta Sans",system-ui'; x.textBaseline = 'middle'; const tw = x.measureText(label).width + 22, ty = Math.max(rc.y + 6, by - 34); x.fillStyle = Page.cur === 'collect' ? col : Engine.cur.color; rr(x, bx, ty, tw, 26, 13); x.fill(); x.fillStyle = '#fff'; x.fillText(label, bx + 11, ty + 13.5); }
+  }
   const q = Engine.qr;
   if (q && performance.now() - q.t < 700){
     const L2 = q.loc, pts = [L2.topLeftCorner, L2.topRightCorner, L2.bottomRightCorner, L2.bottomLeftCorner].map(p => [mx(p.x), rc.y + p.y*k]);

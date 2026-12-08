@@ -253,7 +253,7 @@ $('#stage').addEventListener('click', e => {
 });
 S.scan = 'wide';   // locked: the AI always scans left + centre + right
 $('#zone').value = S.zone; setRange($('#zone')); $('#zoneOut').textContent = S.zone + '%';
-$('#zone').addEventListener('input', e => { S.zone = +e.target.value; setRange(e.target); $('#zoneOut').textContent = isWide() ? 'Full' : S.zone + '%'; saveS(); if (isWide()) toast('Ultrawide is on, so the AI checks the full height. The slider counts again with the normal lens.'); });
+$('#zone').addEventListener('input', e => { S.zone = +e.target.value; setRange(e.target); $('#zoneOut').textContent = fullScan() ? 'Full' : S.zone + '%'; saveS(); if (isWide()) toast('Ultrawide is on, so the AI checks the full height. The slider counts again with the normal lens.'); else if (fullScan()) toast('Left + centre + right checks the whole picture. The slider sets the box for Centre, Left or Right only.'); });
 // collect
 $('#objAdd').onclick = async () => { const c = await addObj($('#objName').value); if (!c){ $('#objName').focus(); return; } $('#objName').value = ''; await selectObj(c.id); renderObjects(); renderOffList(); renderStepper(); toast(`Added “${c.name}”. Hold the shutter to take photos.`, 'ok'); };
 $('#objName').addEventListener('keydown', e => { if (e.key === 'Enter') $('#objAdd').click(); });

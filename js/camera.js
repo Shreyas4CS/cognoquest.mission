@@ -124,7 +124,7 @@ function renderSource(){
   for (const v of ['rot', 'mirror', 'flip']) $(`[data-v="${v}"]`).classList.toggle('on', !!S[v]);
   const dz = on ? Source.dz() : 1;
   vid.style.transform = `scale(${(S.mirror ? -1 : 1)*(S.rot ? -1 : 1)*dz},${(S.flip ? -1 : 1)*(S.rot ? -1 : 1)*dz})`;
-  const zo = $('#zoneOut'); if (zo) zo.textContent = isWide() ? 'Full' : S.zone + '%'; if (zo) zo.title = isWide() ? 'Ultrawide is on: the AI checks the full height' : '';
+  const zo = $('#zoneOut'); if (zo) zo.textContent = fullScan() ? 'Full' : S.zone + '%'; if (zo) zo.title = isWide() ? 'Ultrawide is on: the AI checks the full height' : fullScan() ? 'Left + centre + right: the AI checks the whole picture' : '';
   const wb = $('[data-v="wide"]'), wok = k === 'phone' && !!Link.info?.wideOk; wb.classList.toggle('dim', !wok); wb.classList.toggle('on', wok && !!Link.info?.wide); wb.title = !wok ? 'Ultrawide (0.5x): needs a robot phone with an ultrawide lens' : Link.info?.wide ? 'Ultrawide on · click for the normal lens' : 'Ultrawide lens on the robot phone (0.5x)';
   $('#zoomTxt').textContent = (S.zoom || 1) + 'x'; $('[data-v="zoom"]').disabled = !on; $('[data-v="zoom"]').classList.toggle('on', (S.zoom || 1) > 1);
   const fb = $('[data-v="focus"]'); fb.disabled = !on; fb.classList.toggle('on', Source.focus === 'lock'); fb.title = Source.focus === 'lock' ? 'Focus locked · click for auto focus' : 'Auto focus · click to lock. Click the video to focus on a spot';
@@ -146,10 +146,12 @@ function grab(){
 const zoneBox = (W, H) => { const s = Math.min(W, H)*S.zone/100; return {x:(W - s)/2, y:(H - s)/2, s}; };
 /* ultrawide (0.5x) on the robot phone: signs end up near the top and bottom of the picture, so the AI checks the full height */
 const isWide = () => (Source.kind === 'phone' && !!Link.info?.wide) || (View.cur === 'cam' && !!Cam.wide);
-const scanZone = (W, H) => { const s = Math.min(W, H)*(isWide() ? 100 : S.zone)/100; return {x:(W - s)/2, y:(H - s)/2, s}; };
+/* left + centre + right on the Mission: three full-height squares, so the AI covers the whole picture */
+const fullScan = () => isWide() || (Page.cur !== 'collect' && (S.scan || 'wide') === 'wide');
+const scanZone = (W, H) => { const s = Math.min(W, H)*(fullScan() ? 100 : S.zone)/100; return {x:(W - s)/2, y:(H - s)/2, s}; };
 /* where the AI looks: one square, or left + centre + right so signs at the side of the road are seen too */
 function scanBoxes(W, H){
-  const c = scanZone(W, H), m = Math.round(W*.02), L = {x:m, y:c.y, s:c.s}, Rt = {x:W - c.s - m, y:c.y, s:c.s};
+  const c = scanZone(W, H), m = fullScan() ? 0 : Math.round(W*.02), L = {x:m, y:c.y, s:c.s}, Rt = {x:W - c.s - m, y:c.y, s:c.s};
   const mode = S.scan || 'wide';
   const t = c.s*.6, T = {x:(W - t)/2, y:c.y + (c.s - t)*.6, s:t};
   if (mode === 'left') return [L]; if (mode === 'right') return [Rt]; if (mode === 'center' || W - c.s < c.s*.25) return [c, T];
