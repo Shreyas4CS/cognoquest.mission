@@ -94,3 +94,13 @@
   .cpgrid{grid-template-columns:1fr 1fr}
   .cobj{max-width:100%}
 }
+
+/* WHEN source: AI object or ultrasonic sensor */
+.csrc button{display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .7rem;font-size:.8rem}
+.csrc .i{width:15px;height:15px}
+.cusrow{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;margin-top:.55rem;font-size:.84rem;font-weight:800;color:var(--muted)}
+.pwhen.us{display:inline-flex;align-items:center;gap:.25rem;background:#DDF6F8;color:#0B7F8C}
+.pwhen.us .i{width:13px;height:13px}
+.uslive{margin-top:.5rem;padding-top:.45rem;border-top:1px dashed var(--line)}
+.uslive .hint{display:flex;align-items:center;gap:.4rem}
+.uslive .hint .i{width:16px;height:16px;color:#0EA5B7}
