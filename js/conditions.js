@@ -76,26 +76,6 @@ function stepShort(s){
 /* every label a condition reacts to (the trigger, zone-end boards, rules inside zones) */
 function ruleLabels(r){ const out = [r.label]; for (const s of r.acts || []){ if (ACT[s.k]?.zone && s.until === 'label' && s.endLabel) out.push(s.endLabel); for (const x of s.subs || []) out.push(x.label); } return out.filter(Boolean).map(norm); }
 
-/* ready-made ideas from the label names (tap to add a full condition) */
-function suggestFor(name, all){
-  const n = name.toLowerCase(), one = k => ({acts:[newStep(k)]});
-  if (/\b(end|ends|over|finish|exit)\b/.test(n)) return one('end');
-  if (/u.?turn|closed/.test(n)) return one('uturn');
-  if (/crossing/.test(n)) return one('slow');
-  if (/red|stop|tram/.test(n)) return one('stopw');
-  if (/school|hospital|zone|silen|children|kids/.test(n)){
-    const end = all.find(o => o !== name && norm(o).startsWith(norm(name)) && /end|over|exit/i.test(o)), s = newStep(/hospital/.test(n) ? 'zone' : 'auto');
-    Object.assign(s, end ? {until:'label', endLabel:end} : {until:'time', secs:8}); return {acts:[s]};
-  }
-  if (/limit|speed \d|\d+ ?km/.test(n)){ const v = /(\d+)/.exec(n); const s = newStep('speed'); if (v) s.speed = clamp(Math.round(+v[1]/5)*5, 15, 100); return {acts:[s]}; }
-  if (/breaker|bump|hump|slow|roundabout/.test(n)) return one('slow');
-  if (/bus/.test(n)) return one('stop');
-  if (/horn|honk/.test(n)) return one('honk');
-  if (/left/.test(n)) return one('left');
-  if (/right/.test(n)) return one('right');
-  return null;
-}
-
 /* =====================================================================
    ENGINE · runs while the mission (or practice) is on
    seq  = the actions of the condition that is running now (stop / move
@@ -389,7 +369,7 @@ function picker(path, inZone){
 }
 function renderRuleEdit(){
   const el = $('#rEdit'), F = Rules.form;
-  el.hidden = !F; if (!F){ el.innerHTML = ''; return; }
+  el.hidden = !F; $('#pRules').classList.toggle('editing', !!F); $('#rNew').classList.toggle('on', !!F && !F.id); if (!F){ el.innerHTML = ''; return; }
   const labels = Data.real();
   el.innerHTML = `
     <div class="ph"><h2>${icon(F.id ? 'i-edit' : 'i-plus')}${F.id ? 'Edit condition' : 'New condition'}</h2><div class="r"><button class="ibtn" id="rfClose" title="Close" aria-label="Close">${icon('i-x')}</button></div></div>
@@ -418,8 +398,7 @@ function chips(acts){ return acts.map(s => `<span class="pchip" style="--c:${ACT
 function renderRuleList(){
   const M = Brain.model, names = Data.real().map(c => norm(c.name)), editing = Rules.form?.id;
   $('#rCount').textContent = Rules.on().length + ' on';
-  const sugg = Data.real().filter(c => !Rules.list.some(r => norm(r.label) === norm(c.name))).map(c => ({c, s:suggestFor(c.name, Data.real().map(x => x.name))})).filter(x => x.s).slice(0, 6);
-  $('#rList').innerHTML = (Rules.list.length ? Rules.list.map(r => {
+  $('#rList').innerHTML = Rules.list.length ? Rules.list.map(r => {
     const a = ACT[r.acts[0]?.k] || {c:'#9AA3BF', ic:'i-rules'}, miss = ruleLabels(r).filter(l => !names.includes(l));
     const untrained = !miss.length && M && ruleLabels(r).some(l => !M.cls.some(c => norm(c.name) === l));
     const warn = !r.acts.length ? `<span style="color:var(--red)">no actions yet</span>` : miss.length ? `<span style="color:var(--red)">no photos for ${miss.length > 1 ? 'some labels' : 'a label'}</span>` : untrained ? `<span style="color:var(--sun-d)">retrain the AI to use it</span>` : '';
@@ -428,9 +407,7 @@ function renderRuleList(){
     return `<div class="ritem citem ${r.on ? '' : 'off'} ${editing === r.id ? 'editing' : ''}" style="--c:${a.c}"><span class="ri">${icon(a.ic)}</span>
       <div class="grow"><p><span class="pwhen">${esc(r.label)}</span>${r.acts.length ? chips(r.acts) : ''}${endB ? `<span class="pend">until ${esc(endB.endLabel)}</span>` : ''}</p>${zones}<small>AI ${Math.round(r.min*100)}% sure${r.delay ? ` · waits ${fmtS(r.delay)}` : ''}${r.once ? ' · only once' : ''}${warn ? ' · ' + warn : ''}</small></div>
       <span class="toggle ${r.on ? 'on' : ''}" data-tog="${r.id}" role="switch" title="On / off"></span><button class="ibtn" data-ed="${r.id}" title="Edit" aria-label="Edit">${icon('i-edit')}</button><button class="ibtn danger" data-del="${r.id}" title="Delete" aria-label="Delete">${icon('i-trash')}</button></div>`;
-  }).join('') : `<div class="gempty">No conditions yet.</div>`) +
-    `<button class="cadd big" id="rNew">${icon('i-plus')}New condition</button>` +
-    (sugg.length ? `<div class="sugg"><small class="hint">Quick ideas from your objects · tap to add, then edit</small><div class="row wrap" style="gap:.35rem;margin-top:.35rem">${sugg.map(x => `<button class="schip" data-sg="${esc(x.c.name)}">${icon(ACT[x.s.acts[0].k].ic)}${esc(x.c.name)} → ${esc(stepShort(x.s.acts[0]))}</button>`).join('')}</div></div>` : '');
+  }).join('') : `<div class="gempty">No conditions yet.<br>Tap <b>New condition</b> to make your first one.</div>`;
 }
 function renderRuleLive(){
   const el = $('#rLive'); if (!el || Page.cur !== 'rules') return;
@@ -516,13 +493,12 @@ function rulesEvents(){
     if (el.tagName === 'SELECT'){ o[f] = el.value; renderRuleEdit(); return; }
     if (el.type === 'number'){ o[f] = fixNum(f, o, +el.value); el.value = o[f]; sum(); }
   });
+  $('#rNew').addEventListener('click', () => { Rules.form = {...clone(RULE_DEF), id:null}; Rules.pick = null; renderRules(); $('#pRules .rmain').scrollTop = 0; });
   $('#rList').addEventListener('click', async e => {
-    const g = s => e.target.closest(s), tg = g('[data-tog]'), edb = g('[data-ed]'), del = g('[data-del]'), sg = g('[data-sg]');
-    if (g('#rNew')){ Rules.form = {...clone(RULE_DEF), id:null}; Rules.pick = null; renderRules(); $('#rEdit').scrollIntoView({behavior:'smooth', block:'start'}); }
-    else if (tg){ const r = Rules.list.find(x => x.id === tg.dataset.tog); r.on = !r.on; Rules.save(); renderRuleList(); renderStepper(); }
-    else if (edb){ const r = Rules.list.find(x => x.id === edb.dataset.ed); Rules.form = clone(r); Rules.pick = null; renderRules(); $('#rEdit').scrollIntoView({behavior:'smooth', block:'start'}); }
+    const g = s => e.target.closest(s), tg = g('[data-tog]'), edb = g('[data-ed]'), del = g('[data-del]');
+    if (tg){ const r = Rules.list.find(x => x.id === tg.dataset.tog); r.on = !r.on; Rules.save(); renderRuleList(); renderStepper(); }
+    else if (edb){ const r = Rules.list.find(x => x.id === edb.dataset.ed); Rules.form = clone(r); Rules.pick = null; renderRules(); }
     else if (del){ const r = Rules.list.find(x => x.id === del.dataset.del); if (await modal({title:'Delete this condition?', text:ruleText(r), ok:'Delete', danger:true})){ Rules.list = Rules.list.filter(x => x !== r); if (Rules.form?.id === r.id) Rules.form = null; Rules.save(); renderRules(); renderStepper(); } }
-    else if (sg){ const name = sg.dataset.sg, s = suggestFor(name, Data.real().map(c => c.name)); const r = {...clone(RULE_DEF), ...s, label:name, id:newId('r')}; Rules.list.push(r); Rules.save(); toast(`Added: ${ruleText(r, false)}`, 'ok'); renderRules(); renderStepper(); }
   });
 }
 function renderGyro(){}

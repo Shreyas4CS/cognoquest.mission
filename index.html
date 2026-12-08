@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/conditions.css">
+<link rel="stylesheet" href="css/fit-screen.css">
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"></div>
@@ -345,18 +346,11 @@
       <div class="phead"><div><span class="k">Step 3</span><h1>Conditions</h1><p>When the AI sees something, the robot does what you tell it. Build each condition like a sentence: <b>WHEN</b> it sees… <b>DO</b>…</p></div><span class="tag violet" id="rTag">0 conditions</span></div>
       <div class="pcol rmain">
       <div class="panel cedit" id="rEdit" hidden></div>
-      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-rules"/></svg>Your conditions</h2><div class="r"><span class="tag" id="rCount">0 on</span></div></div><div class="pb"><div class="rlist" id="rList"></div></div></div>
+      <div class="panel" id="rLivePanel"><div class="ph"><h2><svg class="i"><use href="#i-eye"/></svg>Live check</h2></div><div class="pb" id="rLive"></div></div>
       <div class="panel" id="oPanel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Obstacle rules · ultrasonic</h2><div class="r"><span class="tag" id="oOn">0 on</span></div></div><div class="pb" id="oBody"></div></div>
       </div>
       <div class="pcol rside">
-      <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-eye"/></svg>Live check</h2></div><div class="pb" id="rLive"></div></div>
-      <div class="panel rhow"><div class="pb hint"><b>How it works</b><ul class="howl">
-        <li>Conditions switch on when the mission starts.</li>
-        <li>Actions run <b>in order</b>, top to bottom. Use the arrows to reorder.</li>
-        <li>An <b>auto drive zone</b> turns the keyboard off. Add <b>rules inside the zone</b> to turn or change speed when it sees a sign.</li>
-        <li>Moves run for the seconds you set. Test and tune them on the track.</li>
-        <li>Press <kbd>O</kbd> to take over in an emergency (−5).</li>
-      </ul></div></div>
+      <div class="panel rlistp"><div class="ph"><h2><svg class="i"><use href="#i-rules"/></svg>Your conditions</h2><div class="r"><span class="tag" id="rCount">0 on</span></div></div><div class="pb rlbody"><div class="rlist" id="rList"></div></div><div class="rlfoot"><button class="cadd big" id="rNew"><svg class="i"><use href="#i-plus"/></svg>New condition</button></div></div>
       </div>
       <button class="nextcta" id="toTrain2"></button>
     </aside>
