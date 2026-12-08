@@ -125,7 +125,7 @@ function gaugeSvg(id){
     ticks += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" class="${major ? 'tk M' : 'tk'}${hot ? ' hot' : ''}"/>`;
     if (major && Math.abs(v/g.every - Math.round(v/g.every)) < 1e-6){ const [tx, ty] = pt(a, R - 24); nums += `<text x="${tx}" y="${ty + 4}" class="tn${hot ? ' hot' : ''}">${Math.round(v)}</text>`; }
   }
-  return `<svg viewBox="0 0 200 176" class="gsvg" aria-label="${g.label}">
+  return `<svg viewBox="0 0 200 200" class="gsvg" aria-label="${g.label}">
     <defs><linearGradient id="${id}Gr" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1E9BFF"/><stop offset=".55" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF4F87"/></linearGradient>
       <radialGradient id="${id}Bg" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#1B2550"/><stop offset="1" stop-color="#0B1024"/></radialGradient>
       <linearGradient id="${id}Nd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB25E"/><stop offset="1" stop-color="#F5821F"/></linearGradient></defs>

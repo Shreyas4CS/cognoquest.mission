@@ -65,12 +65,12 @@
 #define TX_UUID       "6e400003-b5a3-f393-e0a9-e50e24dcca9e"   // ESP32 -> laptop
 
 // Motor pins (fixed)
-#define ENA 32
-#define IN1 33
-#define IN2 25
-#define ENB 4
+#define ENA 13
+#define IN1 12
+#define IN2 14
+#define ENB 27
 #define IN3 26
-#define IN4 27
+#define IN4 25
 
 #define LED_PIN 2            // built-in LED on most ESP32 boards
 

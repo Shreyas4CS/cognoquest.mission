@@ -301,22 +301,22 @@
         <div class="hud" id="hud" hidden></div>
         <div class="scanbeam" id="beam" hidden></div>
         <div class="detbadge" id="det" hidden><span class="sw" id="detSw"></span><div><b id="detName">Nothing seen</b><small id="detWhy">Point at an object</small></div><div class="cf"><b id="detPct">0%</b><small>sure</small></div><i class="bar" id="detBar"></i></div>
+        <div class="cluster" id="cluster" hidden>
+          <div class="gwrap" id="gSpd"></div>
+          <div class="cmid">
+            <div class="cgear"><span id="cGear">N</span><small>GEAR</small></div>
+            <div class="cdir" id="cDir">STOPPED</div>
+            <div class="wbars"><div class="wbar"><span>L</span><span class="t"><i id="wlB"></i></span><output id="wl">0</output></div><div class="wbar"><span>R</span><span class="t"><i id="wrB"></i></span><output id="wr">0</output></div></div>
+            <div class="cmode" id="cMode">SET 50%</div>
+          </div>
+          <div class="gwrap" id="gRpm"></div>
+        </div>
         <div class="stage-empty" id="stEmpty"><div>
           <div class="ei"><svg class="i"><use href="#i-cam"/></svg></div>
           <b id="emTitle">Choose a camera</b>
           <p id="emSub">Use this laptop's camera, or the phone on the robot over Wi-Fi.</p>
           <div class="row"><button class="btn" id="emLaptop"><svg class="i"><use href="#i-laptop"/></svg>Laptop camera</button><button class="btn btn--grad" id="emRobot"><svg class="i"><use href="#i-phone"/></svg>Robot camera</button></div>
         </div></div>
-      </div>
-      <div class="cluster" id="cluster" hidden>
-        <div class="gwrap" id="gSpd"></div>
-        <div class="cmid">
-          <div class="cgear"><span id="cGear">N</span><small>GEAR</small></div>
-          <div class="cdir" id="cDir">STOPPED</div>
-          <div class="wbars"><div class="wbar"><span>L</span><span class="t"><i id="wlB"></i></span><output id="wl">0</output></div><div class="wbar"><span>R</span><span class="t"><i id="wrB"></i></span><output id="wr">0</output></div></div>
-          <div class="cmode" id="cMode">SET 50%</div>
-        </div>
-        <div class="gwrap" id="gRpm"></div>
       </div>
       <div class="toolbar">
         <div class="seg" id="srcSeg"><button data-src="laptop"><svg class="i"><use href="#i-laptop"/></svg>Laptop</button><button data-src="phone"><svg class="i"><use href="#i-phone"/></svg>Robot cam</button></div>

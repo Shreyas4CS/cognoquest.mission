@@ -1,11 +1,13 @@
 /* Cogno AI-Vision Mission · Mission dashboard (speedometer + tachometer) and arrow-pad keys */
 
-/* ---------- car dashboard under the camera ---------- */
-.cluster{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,.9fr) minmax(0,1fr);align-items:center;gap:.6rem;margin-top:.75rem;padding:.55rem .9rem;border-radius:22px;
-  background:radial-gradient(120% 140% at 50% 0%,#202B5C 0%,#0E1430 55%,#080B1C 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 18px 40px -22px rgba(8,11,28,.8);color:#fff;position:relative;overflow:hidden}
-.cluster::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.06),transparent 40%);pointer-events:none}
+/* ---------- car dashboard laid over the bottom of the camera (the camera keeps its full size) ---------- */
+.cluster{--gw:clamp(112px,17%,178px);position:absolute;left:0;right:0;bottom:0;z-index:3;pointer-events:none;display:grid;grid-template-columns:var(--gw) minmax(0,1fr) var(--gw);align-items:end;gap:.5rem;padding:2.2rem .7rem .55rem;color:#fff;
+  background:linear-gradient(180deg,transparent 0%,rgba(8,11,28,.55) 45%,rgba(8,11,28,.85) 100%)}
+.cluster[hidden]{display:none}
+.cluster .gwrap{border-radius:50%;aspect-ratio:1;box-shadow:0 10px 30px -8px rgba(0,0,0,.75)}
+.cluster .gface{fill-opacity:.92}
 .gwrap{display:grid;place-items:center;min-width:0}
-.gsvg{width:100%;max-width:190px;height:auto;display:block;overflow:visible}
+.gsvg{width:100%;height:auto;display:block;overflow:visible}
 .gface{stroke:rgba(255,255,255,.08);stroke-width:2}
 .gtrack{fill:none;stroke:rgba(255,255,255,.08);stroke-width:6;stroke-linecap:round}
 .gval{fill:none;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .35s ease-out;filter:drop-shadow(0 0 4px rgba(124,92,255,.8))}
@@ -23,18 +25,19 @@
 .glim path{fill:#FFBE2E}
 
 /* middle: gear, direction, wheels */
-.cmid{display:flex;flex-direction:column;align-items:center;gap:.35rem;min-width:0;text-align:center}
+.cmid{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"g d" "g w" "g m";align-items:center;column-gap:.7rem;row-gap:.15rem;min-width:0;max-width:360px;width:100%;justify-self:center;padding:.4rem .7rem;border-radius:16px;background:rgba(8,11,28,.72);border:1px solid rgba(255,255,255,.1);text-align:left}
+.cmid .cgear{grid-area:g}.cmid .cdir{grid-area:d}.cmid .wbars{grid-area:w}.cmid .cmode{grid-area:m}
 .cgear{display:flex;flex-direction:column;align-items:center;line-height:1}
-.cgear span{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-family:var(--f-d);font-size:2.2rem;font-weight:800;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.14);transition:.2s}
+.cgear span{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-family:var(--f-d);font-size:1.75rem;font-weight:800;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.14);transition:.2s}
 .cgear span[data-g="D"]{color:#3BF0B0;border-color:rgba(59,240,176,.5);box-shadow:0 0 18px -4px rgba(59,240,176,.6)}
 .cgear span[data-g="R"]{color:#FF6B75;border-color:rgba(255,107,117,.5);box-shadow:0 0 18px -4px rgba(255,107,117,.6)}
 .cgear span[data-g="S"]{color:#7CC4FF;border-color:rgba(124,196,255,.5)}
 .cgear span[data-g="A"]{color:#B9A6FF;border-color:rgba(185,166,255,.6);box-shadow:0 0 18px -4px rgba(124,92,255,.8)}
-.cgear small{margin-top:.25rem;font-size:.58rem;font-weight:800;letter-spacing:.14em;color:#93A0CC}
+.cgear small{margin-top:.2rem;font-size:.52rem;font-weight:800;letter-spacing:.14em;color:#93A0CC}
 .cdir{font-family:var(--f-m);font-size:.74rem;font-weight:700;letter-spacing:.08em;color:#E7ECFF}
-.cluster .wbars{width:100%;margin-top:.1rem;gap:.3rem}
-.cluster .wbar{grid-template-columns:14px 1fr 30px;font-size:.68rem;color:#93A0CC}
-.cluster .wbar .t{background:rgba(255,255,255,.1);height:7px}
+.cluster .wbars{width:100%;gap:.2rem}
+.cluster .wbar{grid-template-columns:12px 1fr 28px;font-size:.64rem;color:#93A0CC}
+.cluster .wbar .t{background:rgba(255,255,255,.12);height:5px}
 .cluster .wbar .t::after{background:rgba(255,255,255,.3)}
 .cluster .wbar output{color:#E7ECFF;font-size:.7rem}
 .cmode{font-size:.66rem;font-weight:800;letter-spacing:.08em;color:#FFBE2E}
@@ -55,16 +58,23 @@
 #drivePanel #keyHint{font-size:.72rem;line-height:1.9}
 #drivePanel #keyHint kbd{margin-right:.15rem}
 
-/* short screens: smaller dashboard */
+/* while the dashboard is on, the "what the AI sees" card sits between the two dials */
+.stage{--cmidh:6.4rem}
+.stage:has(#cluster:not([hidden])) .detbadge{left:calc(clamp(112px,17%,178px) + 1.2rem);right:calc(clamp(112px,17%,178px) + 1.2rem);bottom:calc(var(--cmidh,7rem) + .9rem);padding:.5rem .7rem}
+.stage:has(#cluster:not([hidden])) .detbadge b{font-size:1rem}
+
+/* short screens */
 @media (max-height:820px){
-  .cluster{padding:.35rem .8rem;margin-top:.55rem}
-  .gsvg{max-width:150px}
-  .cgear span{width:48px;height:48px;font-size:1.8rem}
   #drivePanel .kb{grid-auto-rows:40px}
 }
+/* narrow camera (phones, small tablets): smaller dials, no wheel bars */
 @media (max-width:760px){
-  .cluster{grid-template-columns:1fr 1fr;padding:.5rem}
-  .cmid{grid-column:1/-1;grid-row:2;flex-direction:row;flex-wrap:wrap;justify-content:center}
-  .cluster .wbars{width:auto;flex:1 1 200px}
+  .cluster{--gw:clamp(84px,24%,120px);padding:1.4rem .4rem .35rem;gap:.3rem}
+  .cmid{grid-template-areas:"g d" "g m";padding:.3rem .45rem;column-gap:.45rem}
+  .cluster .wbars{display:none}
+  .cgear span{width:36px;height:36px;font-size:1.35rem;border-radius:10px}
+  .cgear small{display:none}
+  .cdir{font-size:.62rem}
+  .stage:has(#cluster:not([hidden])) .detbadge{left:.5rem;right:.5rem;bottom:calc(clamp(84px,24vw,120px) * .9 + .6rem)}
 }
 #drivePanel .kb .key.multi{font-size:.82rem;letter-spacing:.04em}
