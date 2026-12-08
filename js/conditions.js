@@ -11,7 +11,7 @@
    The laptop decides, the robot obeys. Moves are timed (no gyro).
    ===================================================================== */
 const ACT = {
-  stopw:{g:'stop', t:'Stop until it is gone', sh:'Stop till gone', ic:'i-stop', c:'#F0434F', d:'Waits while the object is in view, e.g. a red light.'},
+  stopw:{g:'stop', t:'Stop until…', sh:'Stop till gone', ic:'i-stop', c:'#F0434F', d:'Waits until the object is gone, or until it sees another one, e.g. red light → wait for green light.'},
   stop: {g:'stop', t:'Stop and wait', sh:'Stop', ic:'i-clock', c:'#D93A4A', d:'Stops for some seconds, then carries on.', secs:[.5, 15, .5], def:{secs:3}},
   fwd:  {g:'move', t:'Go forward', sh:'Forward', ic:'i-arrowup', c:'#0FA37A', d:'Drives forward for some seconds.', secs:[.1, 5, .1], speed:1, move:'f', def:{secs:1, speed:50}},
   back: {g:'move', t:'Reverse', sh:'Reverse', ic:'i-arrowdown', c:'#0FA37A', d:'Backs up for some seconds.', secs:[.1, 5, .1], speed:1, move:'b', def:{secs:1, speed:50}},
@@ -40,48 +40,61 @@ const MAX_ACTS = 10, MAX_SUBS = 8;
 const fmtS = v => (Math.round(v*10)/10).toString().replace(/\.0$/, '') + ' s';
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const clone = o => JSON.parse(JSON.stringify(o));
-function newStep(k){ const A = ACT[k]; return {k, ...clone(A.def || {}), ...(A.zone ? {...ZONE_DEF, subs:[]} : {})}; }
+function newStep(k){ if (k === 'stopw') return {k:'stop', secs:3, w:'gone', wmax:30}; const A = ACT[k]; return {k, ...clone(A.def || {}), ...(A.zone ? {...ZONE_DEF, subs:[]} : {})}; }
+/* "until": a timed or one-off action can instead keep going until the trigger is gone, or until the AI sees something else
+   s.w = '' (for a time / once) | 'gone' | 'see' · s.wt = what it waits for {src, label, s, cm} · s.wmax = safety stop (s) */
+const WAIT_K = ['stop', 'fwd', 'back', 'left', 'right', 'uturn', 'slow', 'honk', 'say'];
+const canWait = s => WAIT_K.includes(s.k);
+const newTarget = () => ({src:'ai', label:'', s:'F', cm:20});
+const normStep = s => s.k === 'stopw' ? {k:'stop', secs:3, w:'gone', wmax:30} : s;
+const allSteps = r => (r.acts || []).flatMap(s => [s, ...(s.subs || []).flatMap(x => x.acts || [])]);
+const trigOf = r => isUS(r) ? {src:'us', s:r.s, cm:r.cm, label:usName(r)} : {src:'ai', label:r.label};
 
 /* old saved conditions (one action each) become the new shape (a list of actions) */
 function migrateRule(r){
-  if (Array.isArray(r.acts)) return {...RULE_DEF, ...r, acts:r.acts.filter(s => ACT[s.k]).map(s => ACT[s.k].zone ? {...ZONE_DEF, ...s, subs:(s.subs || []).map(x => ({...x, id:x.id || newId('z'), acts:(x.acts || []).filter(y => ACT[y.k])}))} : s)};
+  if (Array.isArray(r.acts)) return {...RULE_DEF, ...r, acts:r.acts.filter(s => ACT[s.k]).map(normStep).map(s => ACT[s.k].zone ? {...ZONE_DEF, ...s, subs:(s.subs || []).map(x => ({...x, id:x.id || newId('z'), acts:(x.acts || []).filter(y => ACT[y.k]).map(normStep)}))} : s)};
   const out = {...RULE_DEF, id:r.id || newId('r'), on:r.on !== false, label:r.label || '', min:r.min ?? .7, delay:r.delay || 0, once:!!r.once, acts:[]};
   if (r.act === 'seq') out.acts = (r.steps || []).map(s => ({k:{f:'fwd', b:'back', l:'left', r:'right', s:'stop'}[s.m] || 'stop', secs:s.secs || 1, speed:s.speed || 50}));
-  else if (ACT[r.act]){ const s = newStep(r.act); for (const f of ['secs', 'speed', 'beeps', 'text', 'until', 'endLabel', 'maxSecs']) if (r[f] !== undefined && f in s) s[f] = r[f]; out.acts = [s]; }
+  else if (ACT[r.act]){ const s = newStep(r.act); for (const f of ['secs', 'speed', 'beeps', 'text', 'until', 'endLabel', 'maxSecs']) if (r[f] !== undefined && f in s) s[f] = r[f]; out.acts = [normStep(s)]; }
   return out;
 }
 
 /* ---------- words ---------- */
 function zoneEndText(s, b){ return s.until === 'label' && s.endLabel ? `until it sees ${b(s.endLabel)}` : `for ${fmtS(s.secs)}`; }
-function stepText(s, b){
+function goneText(trig, b){ return isUS(trig) ? 'until the way is clear' : `until ${trig?.label ? b(trig.label) : 'it'} is gone`; }
+function seeText(t, b){ return !t ? 'until …' : isUS(t) ? `until the ${b((SENS[t.s] || '…') + ' sensor')} is closer than ${b(t.cm + ' cm')}` : `until it sees ${b(t.label || '…')}`; }
+function waitText(s, b, trig){ return !canWait(s) ? '' : s.w === 'gone' ? goneText(trig, b) : s.w === 'see' ? seeText(s.wt, b) : ''; }
+function stepText(s, b, trig){
   const A = ACT[s.k]; if (!A) return '';
-  return {stopw:`${b('stop')} until it is gone`, stop:`${b('stop')} for ${fmtS(s.secs)}`,
-    fwd:`${b('go forward')} for ${fmtS(s.secs)} at ${s.speed}%`, back:`${b('reverse')} for ${fmtS(s.secs)} at ${s.speed}%`,
-    left:`${b('turn left')} for ${fmtS(s.secs)} at ${s.speed}%`, right:`${b('turn right')} for ${fmtS(s.secs)} at ${s.speed}%`, uturn:`${b('U-turn')} for ${fmtS(s.secs)} at ${s.speed}%`,
-    speed:`${b('change speed')} to ${s.speed}%`, slow:`${b('slow to ' + s.speed + '%')} for ${fmtS(s.secs)}`,
+  const W = waitText(s, b, trig), D = W || `for ${fmtS(s.secs)}`, R = W ? `, again and again ${W}` : '';
+  return {stopw:`${b('stop')} until it is gone`, stop:`${b('stop')} ${D}`,
+    fwd:`${b('go forward')} at ${s.speed}% ${D}`, back:`${b('reverse')} at ${s.speed}% ${D}`,
+    left:`${b('turn left')} at ${s.speed}% ${D}`, right:`${b('turn right')} at ${s.speed}% ${D}`, uturn:`${b('U-turn')} at ${s.speed}% ${D}`,
+    speed:`${b('change speed')} to ${s.speed}%`, slow:`${b('slow to ' + s.speed + '%')} ${D}`,
     auto:`${b('drive itself')} at ${s.speed}% ${zoneEndText(s, b)}`, zone:`${b('limit speed')} to ${s.speed}% ${zoneEndText(s, b)}`, end:b('end the zone'),
-    honk:`${b('honk')} ${s.beeps}×`, say:`${b('say')} “${esc(s.text || '…')}”`, photo:b('take a photo'), count:b('count it')}[s.k];
+    honk:`${b('honk')} ${s.beeps}×${R}`, say:`${b('say')} “${esc(s.text || '…')}”${R}`, photo:b('take a photo'), count:b('count it')}[s.k];
 }
-function actsText(acts, b){ return acts.length ? acts.map(s => stepText(s, b)).join(', then ') : '<i>nothing yet</i>'; }
+function actsText(acts, b, trig){ return acts.length ? acts.map(s => stepText(s, b, trig)).join(', then ') : '<i>nothing yet</i>'; }
 function ruleText(r, html = true){
   const b = s => html ? `<b>${esc(s)}</b>` : s;
-  let t = `${isUS(r) ? `When the ${b((SENS[r.s] || '…') + ' sensor')} is closer than ${b(r.cm + ' cm')}` : `When the AI sees ${b(r.label || '…')}`}${r.delay > 0 ? `, wait ${fmtS(r.delay)}, then` : ' →'} ${actsText(r.acts || [], b)}${r.once ? ' (only once)' : ''}`;
-  for (const s of r.acts || []) if (s.subs?.length) t += `. Inside this zone: ${s.subs.map(x => `${b(trigShort(x) || '…')} → ${actsText(x.acts, b)}`).join('; ')}`;
+  let t = `${isUS(r) ? `When the ${b((SENS[r.s] || '…') + ' sensor')} is closer than ${b(r.cm + ' cm')}` : `When the AI sees ${b(r.label || '…')}`}${r.delay > 0 ? `, wait ${fmtS(r.delay)}, then` : ' →'} ${actsText(r.acts || [], b, r)}${r.once ? ' (only once)' : ''}`;
+  for (const s of r.acts || []) if (s.subs?.length) t += `. Inside this zone: ${s.subs.map(x => `${b(trigShort(x) || '…')} → ${actsText(x.acts, b, x)}`).join('; ')}`;
   return html ? t : t.replace(/<[^>]+>/g, '');
 }
 function stepShort(s){
   const A = ACT[s.k]; if (!A) return '';
-  const t = A.secs ? ' ' + fmtS(s.secs) : '';
+  const W = canWait(s) && s.w ? (s.w === 'gone' ? ' till gone' : ` till ${s.wt ? trigShort(s.wt) || '…' : '…'}`) : '';
+  const t = W || (A.secs ? ' ' + fmtS(s.secs) : '');
   if (A.zone) return `${A.sh} ${s.speed}%`;
   if (s.k === 'speed') return `Speed ${s.speed}%`;
-  if (s.k === 'slow') return `Slow ${s.speed}% · ${fmtS(s.secs)}`;
-  if (s.k === 'honk') return `Honk ×${s.beeps}`;
+  if (s.k === 'slow') return `Slow ${s.speed}%${W || ' · ' + fmtS(s.secs)}`;
+  if (s.k === 'honk') return `Honk ×${s.beeps}${W}`;
   return A.sh + t;
 }
 /* sensors a condition uses */
-function ruleSensors(r){ const out = isUS(r) ? [r.s] : []; for (const s of r.acts || []) for (const x of s.subs || []) if (isUS(x)) out.push(x.s); return out; }
+function ruleSensors(r){ const out = isUS(r) ? [r.s] : []; for (const s of r.acts || []) for (const x of s.subs || []) if (isUS(x)) out.push(x.s); for (const s of allSteps(r)) if (canWait(s) && s.w === 'see' && isUS(s.wt)) out.push(s.wt.s); return out; }
 /* every label a condition reacts to (the trigger, zone-end boards, rules inside zones) */
-function ruleLabels(r){ const out = isUS(r) ? [] : [r.label]; for (const s of r.acts || []){ if (ACT[s.k]?.zone && s.until === 'label' && s.endLabel) out.push(s.endLabel); for (const x of s.subs || []) if (!isUS(x)) out.push(x.label); } return out.filter(Boolean).map(norm); }
+function ruleLabels(r){ const out = isUS(r) ? [] : [r.label]; for (const s of r.acts || []){ if (ACT[s.k]?.zone && s.until === 'label' && s.endLabel) out.push(s.endLabel); for (const x of s.subs || []) if (!isUS(x)) out.push(x.label); } for (const s of allSteps(r)) if (canWait(s) && s.w === 'see' && s.wt && !isUS(s.wt)) out.push(s.wt.label); return out.filter(Boolean).map(norm); }
 
 /* =====================================================================
    ENGINE · runs while the mission (or practice) is on
@@ -99,7 +112,7 @@ const Rules = {
   inRun(){ return Mission.state === 'run' && !!this.stats; },
   lock(){
     const c = this.seq?.cur;
-    if (c) return {kind:c.kind === 'move' ? 'move' : 'stop'};
+    if (c && c.kind !== 'rep') return {kind:c.kind === 'move' ? 'move' : 'stop'};
     if (this.zone?.k === 'auto') return {kind:'auto', speed:this.zone.speed};
     return null;
   },
@@ -122,8 +135,7 @@ const Rules = {
       if (seen) this.gone[r.id] = 0; else if (!this.gone[r.id]) this.gone[r.id] = now;
       if (!seen && this.armed[r.id] === false && now - this.gone[r.id] > 1500) this.armed[r.id] = true;   // re-arm once it is out of view
     }
-    const c = this.seq?.cur;
-    if (c?.kind === 'stopw' && !c.us && cur && n === norm(c.label)) c.lastSeen = now;
+    for (const w of this.waits()) if (!isUS(w.t) && cur && n === norm(w.t.label)){ if (w.mode === 'gone') w.seen = now; else if (conf >= w.min*.9) w.hit = true; }
     if (!cur) return;
     const z = this.zone;
     if (z && z.st.until === 'label' && z.st.endLabel && n === norm(z.st.endLabel) && conf >= z.min*.9){ this.handled(cur.name); this.endZone(`${cur.name} seen`); }
@@ -137,9 +149,9 @@ const Rules = {
   /* ultrasonic readings from the robot (10x a second, only while active) */
   near(t, now = performance.now()){ const d = Prog.dist[t.s]; return BLE.connected && now - Prog.distAt < 1500 && d > 0 && d < t.cm; },
   sensorTick(now){
-    const subs = this.zone?.subs || [], us = [...this.on(), ...subs].filter(isUS), c = this.seq?.cur;
-    if (!us.length && !c?.us) return;
-    if (c?.kind === 'stopw' && c.us && this.near(c.us, now)) c.lastSeen = now;
+    const subs = this.zone?.subs || [], us = [...this.on(), ...subs].filter(isUS), ws = this.waits().filter(w => isUS(w.t));
+    if (!us.length && !ws.length) return;
+    for (const w of ws) if (this.near(w.t, now)){ if (w.mode === 'gone') w.seen = now; else w.hit = true; }
     for (const r of us){
       const seen = this.near(r, now);
       if (seen) this.gone[r.id] = 0; else if (!this.gone[r.id]) this.gone[r.id] = now;
@@ -151,6 +163,10 @@ const Rules = {
     if (z){ this.fire(z, true); return; }
     for (const r of this.on()) if (isUS(r) && ready(r)){ this.fire(r); if (this.seq) return; }
   },
+  /* the "until" checks that are running now */
+  waits(){ return [this.seq?.cur?.w, this.slow?.w].filter(Boolean); },
+  newWait(s, r, now){ return canWait(s) && s.w && r && (s.w === 'gone' || s.wt) ? {mode:s.w, t:s.w === 'gone' ? trigOf(r) : s.wt, min:r.min ?? .7, seen:now, hit:false, max:s.wmax || 30} : null; },
+  met(w, now){ return w.mode === 'gone' ? (now - w.seen > 1000 ? `${w.t.label || 'It'} is gone, carrying on` : '') : w.hit ? `${w.t.label || 'Seen'} · carrying on` : ''; },
   fire(r, sub){
     this.armed[r.id] = false; this.done[r.id] = true; this.handled(r.label);
     if (r.delay > 0){ this.pending.push({r, at:performance.now() + r.delay*1000}); this.log(r.label, `Seen · acting in ${fmtS(r.delay)}`); this.renderBar(); return; }
@@ -170,12 +186,14 @@ const Rules = {
     const now = performance.now();
     while (++q.i < q.acts.length){
       const s = q.acts[q.i], A = ACT[s.k]; if (!A) continue;
-      if (s.k === 'stop'){ q.cur = {kind:'stop', until:now + s.secs*1000}; this.log(q.label, `Stop for ${fmtS(s.secs)}`); beep(330, .2); this.apply(); return; }
-      if (s.k === 'stopw'){ q.cur = {kind:'stopw', label:q.label, us:isUS(q.r) ? {s:q.r.s, cm:q.r.cm} : null, lastSeen:now, until:now + 30000}; this.log(q.label, 'Stop until it is gone'); beep(330, .2); this.apply(); return; }
+      const w = this.newWait(s, q.r, now), dur = w ? w.max : s.secs;
+      if (w && w.mode === 'see' && !isUS(w.t)) this.handled(w.t.label);
+      if (s.k === 'stop' || s.k === 'stopw'){ q.cur = {kind:'stop', w, until:now + dur*1000}; this.log(q.label, `Stop ${w ? waitText(s, t => t, q.r) : 'for ' + fmtS(s.secs)}`); beep(330, .2); this.apply(); return; }
+      if (w && (s.k === 'honk' || s.k === 'say')){ this.quick(s, q.r); q.cur = {kind:'rep', s, w, label:q.label, every:s.k === 'honk' ? 1500 : 4000, last:now, until:now + dur*1000}; this.apply(); return; }
       if (A.move){
-        const t = S.trim/100, sp = s.speed || 50, w = {f:[sp*(1 + t), sp*(1 - t)], b:[-sp*(1 + t), -sp*(1 - t)], l:[-sp, sp], r:[sp, -sp]}[A.move];
-        q.cur = {kind:'move', l:Math.round(w[0]), r:Math.round(w[1]), until:now + s.secs*1000, name:A.t};
-        this.log(q.label, `${A.t} ${fmtS(s.secs)} at ${sp}%`); BLE.latest = null; this.apply(); return;
+        const t = S.trim/100, sp = s.speed || 50, wh = {f:[sp*(1 + t), sp*(1 - t)], b:[-sp*(1 + t), -sp*(1 - t)], l:[-sp, sp], r:[sp, -sp]}[A.move];
+        q.cur = {kind:'move', l:Math.round(wh[0]), r:Math.round(wh[1]), w, until:now + dur*1000, name:A.t};
+        this.log(q.label, `${A.t} ${q.cur.w ? waitText(s, t => t, q.r) : fmtS(s.secs)} at ${sp}%`); BLE.latest = null; this.apply(); return;
       }
       this.quick(s, q.r);
     }
@@ -190,7 +208,7 @@ const Rules = {
       else { S.speed = s.speed; saveS(); this.log(label, `Driving speed ${s.speed}%`); }
       beep(620, .08); this.apply(); return;
     }
-    if (k === 'slow'){ this.slow = {speed:s.speed, label, until:performance.now() + s.secs*1000}; this.log(label, `Slow to ${s.speed}% for ${fmtS(s.secs)}`); beep(520, .1); this.apply(); return; }
+    if (k === 'slow'){ const now = performance.now(), w = this.newWait(s, r, now); this.slow = {speed:s.speed, label, w, until:now + (w ? w.max : s.secs)*1000}; this.log(label, `Slow to ${s.speed}% ${w ? waitText(s, t => t, r) : 'for ' + fmtS(s.secs)}`); beep(520, .1); this.apply(); return; }
     if (k === 'honk'){ horn(s.beeps); this.log(label, `Honk ×${s.beeps}`); return; }
     if (k === 'say'){ const t = s.text || label; try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(t)); } catch {} this.log(label, `Said “${t}”`); return; }
     if (k === 'photo'){ if (Mission.state === 'run'){ Mission.capture(); this.log(label, 'Took a photo'); } else toast(`${label} → photo (only during a mission)`, 'warn'); return; }
@@ -224,10 +242,14 @@ const Rules = {
     this.sensorTick(now);
     const c = this.seq?.cur;
     if (c){
-      if (c.kind === 'stopw'){ if (now - c.lastSeen > 1000) this.endCur('Gone, drive on'); else if (now > c.until) this.endCur('Waited 30 s, drive on'); }
+      if (c.w){
+        const m = this.met(c.w, now);
+        if (m) this.endCur(m); else if (now > c.until) this.endCur(`Safety stop after ${c.w.max} s, carrying on`);
+        else if (c.kind === 'rep' && now - c.last > c.every){ c.last = now; if (c.s.k === 'honk') horn(c.s.beeps); else { try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(c.s.text || c.label)); } catch {} } }
+      }
       else if (now >= c.until) this.endCur('');
     }
-    if (this.slow && now > this.slow.until){ this.slow = null; this.apply(); }
+    if (this.slow && (now > this.slow.until || (this.slow.w && this.met(this.slow.w, now)))){ this.slow = null; this.apply(); }
     if (this.zone && now > this.zone.until) this.endZone(this.zone.st.until === 'label' && this.zone.st.endLabel ? 'safety time reached' : 'time up');
     this.renderBar();
   },
@@ -302,17 +324,17 @@ const Rules = {
       right = !n ? `<button class="btn btn--sm" data-rgo="1">Add conditions</button>` : Mission.state === 'idle' ? `<label class="tgl">Practise now<span class="toggle ${S.practice ? 'on' : ''}" id="practT" role="switch"></span></label>` : '';
     } else if (L?.kind === 'stop'){
       const c = q.cur;
-      cls = 'stop'; head = `${icon('i-stop')}<b>STOP · ${esc(q.label)}</b><span>${c.kind === 'stopw' ? 'waiting until it is gone' : `wait ${Math.ceil(Math.max(0, (c.until - now)/1000))} s`}${steps}</span>`;
+      cls = 'stop'; head = `${icon('i-stop')}<b>STOP · ${esc(q.label)}</b><span>${c.w ? (c.w.mode === 'gone' ? 'waiting until it is gone' : `waiting for ${esc(c.w.t.label || '…')}`) : `wait ${Math.ceil(Math.max(0, (c.until - now)/1000))} s`}${steps}</span>`;
       right = take();
     } else if (L?.kind === 'move'){
       const c = q.cur;
-      cls = 'turn'; head = `${icon('i-rot')}<b>MOVING · ${esc(q.label)}</b><span>${esc(c.name)} · ${fmtS(Math.max(0, (c.until - now)/1000))} left${steps}</span>`;
+      cls = 'turn'; head = `${icon('i-rot')}<b>MOVING · ${esc(q.label)}</b><span>${esc(c.name)} · ${c.w ? (c.w.mode === 'gone' ? 'until it is gone' : `until ${esc(c.w.t.label || '…')}`) : fmtS(Math.max(0, (c.until - now)/1000)) + ' left'}${steps}</span>`;
       right = take();
     } else if (L?.kind === 'auto'){
       cls = 'auto'; head = `${icon('i-robot')}<b>AUTO · ${esc(z.label)}</b><span>robot drives at ${z.speed}% · hands off</span>`;
       sub = zEnd() + zIn(); right = take(true);
     } else {
-      const caps = []; if (z?.k === 'zone') caps.push(`${esc(z.label)} · max ${z.speed}%`); if (this.slow) caps.push(`${esc(this.slow.label)} · ${this.slow.speed}% for ${Math.ceil(Math.max(0, (this.slow.until - now)/1000))} s`);
+      const caps = []; if (z?.k === 'zone') caps.push(`${esc(z.label)} · max ${z.speed}%`); if (this.slow) caps.push(`${esc(this.slow.label)} · ${this.slow.speed}% ${this.slow.w ? (this.slow.w.mode === 'gone' ? 'until it is gone' : `until ${esc(this.slow.w.t.label || '…')}`) : `for ${Math.ceil(Math.max(0, (this.slow.until - now)/1000))} s`}`);
       if (caps.length){ cls = 'cap'; head = `${icon('i-gauge')}<b>MANUAL · LIMITED</b><span>${caps.join(' · ')}</span>`; if (z) sub = zEnd() + zIn(); }
       else sub = n ? `${n} condition${n > 1 ? 's' : ''} watching · <kbd>Q</kbd>/<kbd>E</kbd> timed turns` : 'No conditions · <kbd>Q</kbd>/<kbd>E</kbd> timed turns';
     }
@@ -334,7 +356,7 @@ setInterval(() => Rules.time(), 100);
    ===================================================================== */
 const getPath = p => p === '' ? Rules.form : p.split('.').reduce((o, k) => o?.[k], Rules.form);
 const parentOf = p => { const i = p.lastIndexOf('.'); return [getPath(p.slice(0, i)), +p.slice(i + 1)]; };
-const LIMITS = {cm:[3, 200, 1], speed:[15, 100, 5], beeps:[1, 5, 1], maxSecs:[5, 120, 5], zsecs:[2, 60, 1]};
+const LIMITS = {cm:[3, 200, 1], speed:[15, 100, 5], beeps:[1, 5, 1], maxSecs:[5, 120, 5], zsecs:[2, 60, 1], wmax:[3, 120, 1]};
 
 function renderRules(){
   const n = Rules.list.length;
@@ -349,9 +371,9 @@ function objSel(path, f, val, ph, skip){
   const has = val && names.some(x => norm(x) === norm(val));
   return `<select class="inp cobj" data-path="${path}" data-f="${f}"><option value="">${ph}</option>${names.map(x => `<option ${norm(x) === norm(val) ? 'selected' : ''}>${esc(x)}</option>`).join('')}${val && !has ? `<option selected>${esc(val)}</option>` : ''}</select>`;
 }
-function stepRow(s, path, i, len, inZone, trigger){
-  const A = ACT[s.k]; let f = '';
-  if (A.secs) f += `${A.move ? 'for' : ''}${numIn(path, 'secs', s.secs, A.secs, 's')}`;
+function stepRow(s, path, i, len, inZone, trig){
+  const A = ACT[s.k], trigger = trig && !isUS(trig) ? trig.label : '', W = canWait(s) && s.w; let f = '';
+  if (A.secs && !W) f += `${A.move ? 'for' : ''}${numIn(path, 'secs', s.secs, A.secs, 's')}`;
   if (A.speed && !A.zone) f += `${A.secs ? 'at' : 'to'}${numIn(path, 'speed', s.speed, LIMITS.speed, '%')}`;
   if (s.k === 'honk') f += numIn(path, 'beeps', s.beeps, LIMITS.beeps, '×');
   if (s.k === 'say') f += `<input class="inp csay" data-path="${path}" data-f="text" maxlength="80" placeholder="What to say, e.g. ${esc(trigger || 'School')} ahead" value="${esc(s.text)}">`;
@@ -371,10 +393,14 @@ function stepRow(s, path, i, len, inZone, trigger){
       </div>
     </div>`;
   }
+  const wait = canWait(s) ? `<div class="cwait"><span class="czl">${A.secs ? 'How long' : 'How often'}</span>
+      <div class="seg3"><button data-wmode="${path}" data-w="" class="${W ? '' : 'on'}">${A.secs ? 'for a time' : 'just once'}</button><button data-wmode="${path}" data-w="gone" class="${s.w === 'gone' ? 'on' : ''}">${esc(goneText(trig, x => x))}</button><button data-wmode="${path}" data-w="see" class="${s.w === 'see' ? 'on' : ''}">until it sees…</button></div>
+      ${s.w === 'see' ? subSel(s.wt || newTarget(), `${path}.wt`, 'Pick what it waits for') : ''}
+      ${W ? `<span class="czl">safety stop</span>${numIn(path, 'wmax', s.wmax || 30, LIMITS.wmax, 's')}` : ''}</div>` : '';
   return `<li class="cstep" style="--c:${A.c}">
-    <div class="csh"><span class="csn">${i + 1}</span><span class="csi">${icon(A.ic)}</span><b>${A.t}</b><span class="csf">${f}</span>
+    <div class="csh"><span class="csn">${i + 1}</span><span class="csi">${icon(s.k === 'stop' && W ? 'i-stop' : A.ic)}</span><b>${s.k === 'stop' && W ? 'Stop' : A.t}</b><span class="csf">${f}</span>
       <span class="cst"><button class="ibtn" data-mv="${path}" data-d="-1" title="Move up" aria-label="Move up" ${i ? '' : 'disabled'}>${icon('i-arrowup')}</button><button class="ibtn" data-mv="${path}" data-d="1" title="Move down" aria-label="Move down" ${i < len - 1 ? '' : 'disabled'}>${icon('i-arrowdown')}</button><button class="ibtn danger" data-sdel="${path}" title="Remove" aria-label="Remove">${icon('i-x')}</button></span></div>
-    ${zone}</li>`;
+    ${wait}${zone}</li>`;
 }
 /* pick a sensor (top-level WHEN) */
 function usPick(o, path){
@@ -386,10 +412,10 @@ function usPick(o, path){
     <div class="cusrow">is closer than${numIn(path, 'cm', o.cm, LIMITS.cm, 'cm')}<small class="hint">${live ? `now: <b>${d ? d + ' cm' : 'nothing near'}</b>` : 'connect the robot to see live distances'}</small></div>`;
 }
 /* WHEN picker inside a zone: objects and sensors in one list */
-function subSel(x, path){
+function subSel(x, path, ph = 'Pick an object or sensor'){
   const names = Data.real().map(c => c.name), sens = Prog.d.sensors, val = isUS(x) ? '__us:' + x.s : x.label;
   const extra = isUS(x) && !Prog.sensor(x.s) ? `<option value="__us:${x.s}" selected>${SENS[x.s]} sensor (not in Code)</option>` : !isUS(x) && x.label && !names.some(n => norm(n) === norm(x.label)) ? `<option selected>${esc(x.label)}</option>` : '';
-  return `<select class="inp cobj" data-path="${path}" data-f="trig"><option value="">Pick an object or sensor</option>
+  return `<select class="inp cobj" data-path="${path}" data-f="trig"><option value="">${ph}</option>
     ${names.length ? `<optgroup label="The AI sees">${names.map(n => `<option ${!isUS(x) && norm(n) === norm(val) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>` : ''}
     ${sens.length ? `<optgroup label="Ultrasonic sensor is close">${sens.map(s => `<option value="__us:${s.id}" ${val === '__us:' + s.id ? 'selected' : ''}>${SENS[s.id]} sensor</option>`).join('')}</optgroup>` : ''}${extra}</select>`
     + (isUS(x) ? `closer than${numIn(path, 'cm', x.cm || 20, LIMITS.cm, 'cm')}` : '');
@@ -397,7 +423,7 @@ function subSel(x, path){
 function subRow(x, path){
   return `<div class="csub">
     <div class="csubh"><span class="kw when">WHEN</span>${subSel(x, path)}<span class="kw do">DO</span><button class="ibtn danger" data-subdel="${path}" title="Remove this rule" aria-label="Remove this rule">${icon('i-trash')}</button></div>
-    ${actsBlock(x.acts, `${path}.acts`, true, trigShort(x))}
+    ${actsBlock(x.acts, `${path}.acts`, true, x)}
   </div>`;
 }
 function actsBlock(acts, path, inZone, trigger){
@@ -426,7 +452,7 @@ function renderRuleEdit(){
       </div>
       <div class="cblk"><div class="clab"><span class="kw do">DO</span>these actions, in order</div>
         ${F.acts.length ? '' : '<p class="hint cempty">Nothing yet. Tap <b>Add an action</b> to choose what the robot does.</p>'}
-        ${actsBlock(F.acts, 'acts', false, trigShort(F))}
+        ${actsBlock(F.acts, 'acts', false, F)}
       </div>
       <details class="more cmore"><summary>${icon('i-chev')}More options</summary>
         <div class="fgrid" style="margin-top:.6rem">
@@ -441,12 +467,13 @@ function renderRuleEdit(){
   $$('#rEdit input[type=range]').forEach(setRange);
 }
 function pwhen(o){ return isUS(o) ? `<span class="pwhen us">${icon('i-sonar')}${esc(usName(o))}</span>` : `<span class="pwhen">${esc(o.label || '…')}</span>`; }
-function chips(acts){ return acts.map(s => `<span class="pchip" style="--c:${ACT[s.k].c}">${icon(ACT[s.k].ic)}${esc(stepShort(s))}</span>`).join('<span class="parr">→</span>'); }
+const stepIc = s => s.k === 'stop' && s.w ? 'i-stop' : ACT[s.k].ic;
+function chips(acts){ return acts.map(s => `<span class="pchip" style="--c:${ACT[s.k].c}">${icon(stepIc(s))}${esc(stepShort(s))}</span>`).join('<span class="parr">→</span>'); }
 function renderRuleList(){
   const M = Brain.model, names = Data.real().map(c => norm(c.name)), editing = Rules.form?.id;
   $('#rCount').textContent = Rules.on().length + ' on';
   $('#rList').innerHTML = Rules.list.length ? Rules.list.map(r => {
-    const a = ACT[r.acts[0]?.k] || {c:'#9AA3BF', ic:'i-rules'}, miss = ruleLabels(r).filter(l => !names.includes(l));
+    const a = r.acts[0] ? {c:ACT[r.acts[0].k].c, ic:stepIc(r.acts[0])} : {c:'#9AA3BF', ic:'i-rules'}, miss = ruleLabels(r).filter(l => !names.includes(l));
     const untrained = !miss.length && M && ruleLabels(r).some(l => !M.cls.some(c => norm(c.name) === l));
     const warn = !r.acts.length ? `<span style="color:var(--red)">no actions yet</span>` : miss.length ? `<span style="color:var(--red)">no photos for ${miss.length > 1 ? 'some labels' : 'a label'}</span>` : untrained ? `<span style="color:var(--sun-d)">retrain the AI to use it</span>` : '';
     const zones = r.acts.filter(s => s.subs?.length).map(s => `<div class="pin">${icon('i-rules')}<span>Inside ${esc(ACT[s.k].sh.toLowerCase())}:</span>${s.subs.map(x => `${pwhen(x)}${chips(x.acts)}`).join('<span class="psep">·</span>')}</div>`).join('');
@@ -467,10 +494,10 @@ function renderRuleLive(){
   const row = (ok, col, ic, txt) => `<div class="rlh ${ok ? 'go' : ''}" style="--c:${col}">${icon(ic)}<span>${txt}</span></div>`;
   const out = [];
   if (c){
-    for (const r of on.filter(r => !isUS(r) && norm(r.label) === n)) out.push(row(conf >= r.min, ACT[r.acts[0]?.k]?.c || '#999', ACT[r.acts[0]?.k]?.ic || 'i-rules', `${conf >= r.min ? 'Would' : `Needs ${Math.round(r.min*100)}% to`}: ${actsText(r.acts, s => s)}`));
+    for (const r of on.filter(r => !isUS(r) && norm(r.label) === n)) out.push(row(conf >= r.min, ACT[r.acts[0]?.k]?.c || '#999', ACT[r.acts[0]?.k]?.ic || 'i-rules', `${conf >= r.min ? 'Would' : `Needs ${Math.round(r.min*100)}% to`}: ${actsText(r.acts, s => s, r)}`));
     for (const r of on) for (const s of r.acts){
       if (ACT[s.k].zone && s.until === 'label' && norm(s.endLabel) === n) out.push(row(true, '#08946A', 'i-flag', `Would end the ${esc(r.label)} zone`));
-      for (const x of s.subs || []) if (!isUS(x) && norm(x.label) === n) out.push(row(conf >= r.min, '#7C5CFF', 'i-rules', `Inside “${esc(r.label)}”: ${actsText(x.acts, t => t)}`));
+      for (const x of s.subs || []) if (!isUS(x) && norm(x.label) === n) out.push(row(conf >= r.min, '#7C5CFF', 'i-rules', `Inside “${esc(r.label)}”: ${actsText(x.acts, t => t, x)}`));
     }
   }
   const html = !c ? `<div class="rlv"><span class="sw"></span><div><b>Nothing steady</b><small>Point the camera at a sign</small></div></div>`
@@ -485,8 +512,8 @@ function usLive(){
   if (!live) return `<div class="uslive"><p class="hint">${icon('i-sonar')}Connect the robot to test your ultrasonic conditions.</p></div>`;
   const rows = [];
   for (const r of on){
-    if (isUS(r)){ const ok = Rules.near(r); rows.push(`<div class="rlh ${ok ? 'go' : ''}" style="--c:#0EA5B7">${icon('i-sonar')}<span>${esc(SENS[r.s])} ${Prog.dist[r.s] ? Prog.dist[r.s] + ' cm' : '—'} · ${ok ? 'Would' : `under ${r.cm} cm it would`}: ${actsText(r.acts, t => t)}</span></div>`); }
-    for (const s of r.acts) for (const x of s.subs || []) if (isUS(x)){ const ok = Rules.near(x); rows.push(`<div class="rlh ${ok ? 'go' : ''}" style="--c:#7C5CFF">${icon('i-sonar')}<span>Inside “${esc(r.label)}” · ${esc(SENS[x.s])} ${Prog.dist[x.s] ? Prog.dist[x.s] + ' cm' : '—'}: ${actsText(x.acts, t => t)}</span></div>`); }
+    if (isUS(r)){ const ok = Rules.near(r); rows.push(`<div class="rlh ${ok ? 'go' : ''}" style="--c:#0EA5B7">${icon('i-sonar')}<span>${esc(SENS[r.s])} ${Prog.dist[r.s] ? Prog.dist[r.s] + ' cm' : '—'} · ${ok ? 'Would' : `under ${r.cm} cm it would`}: ${actsText(r.acts, t => t, r)}</span></div>`); }
+    for (const s of r.acts) for (const x of s.subs || []) if (isUS(x)){ const ok = Rules.near(x); rows.push(`<div class="rlh ${ok ? 'go' : ''}" style="--c:#7C5CFF">${icon('i-sonar')}<span>Inside “${esc(r.label)}” · ${esc(SENS[x.s])} ${Prog.dist[x.s] ? Prog.dist[x.s] + ' cm' : '—'}: ${actsText(x.acts, t => t, x)}</span></div>`); }
   }
   return `<div class="uslive">${rows.join('')}</div>`;
 }
@@ -496,6 +523,7 @@ function ruleProblem(F){
   if (isUS(F)){ if (!Prog.d.sensors.length) return 'Add an Ultrasonic sensor block in Step 2 · Code first'; if (!F.s) return 'Pick a sensor'; }
   else if (!F.label) return 'Pick what the AI sees first';
   if (!F.acts.length) return 'Add at least one action with the + button';
+  for (const s of allSteps(F)) if (canWait(s) && s.w === 'see' && !(s.wt && (isUS(s.wt) ? s.wt.s : s.wt.label))) return `${ACT[s.k].t}: pick what it waits for (until it sees…)`;
   for (const s of F.acts){
     if (!ACT[s.k].zone) continue;
     if (s.until === 'label' && !s.endLabel) return `${ACT[s.k].t}: pick the board that ends the zone, or choose "after a time"`;
@@ -509,7 +537,7 @@ function ruleProblem(F){
 function fixNum(f, s, v){
   if (f === 'cm') return isFinite(v) ? Math.round(clamp(v, LIMITS.cm[0], LIMITS.cm[1])) : s.cm;
   const A = ACT[s.k];
-  const lim = f === 'speed' ? LIMITS.speed : f === 'beeps' ? LIMITS.beeps : f === 'maxSecs' ? LIMITS.maxSecs : f === 'secs' ? (A.zone ? LIMITS.zsecs : A.secs) : null;
+  const lim = f === 'wmax' ? LIMITS.wmax : f === 'speed' ? LIMITS.speed : f === 'beeps' ? LIMITS.beeps : f === 'maxSecs' ? LIMITS.maxSecs : f === 'secs' ? (A.zone ? LIMITS.zsecs : A.secs) : null;
   if (!lim || !isFinite(v)) return s[f];
   return +(Math.round(clamp(v, lim[0], lim[1])/lim[2])*lim[2]).toFixed(2);
 }
@@ -531,6 +559,7 @@ function rulesEvents(){
     }
     else if (g('[data-sdel]')){ const [list, i] = parentOf(g('[data-sdel]').dataset.sdel); list.splice(i, 1); Rules.pick = null; renderRuleEdit(); }
     else if (g('[data-mv]')){ const b = g('[data-mv]'), [list, i] = parentOf(b.dataset.mv), j = i + +b.dataset.d; if (j >= 0 && j < list.length){ [list[i], list[j]] = [list[j], list[i]]; Rules.pick = null; renderRuleEdit(); } }
+    else if (g('[data-wmode]')){ const b = g('[data-wmode]'), st = getPath(b.dataset.wmode); st.w = b.dataset.w; if (st.w === 'see' && !st.wt) st.wt = newTarget(); if (st.w && !st.wmax) st.wmax = 30; renderRuleEdit(); }
     else if (g('[data-until]')){ const b = g('[data-until]'); getPath(b.dataset.until).until = b.dataset.u; renderRuleEdit(); }
     else if (g('[data-addsub]')){ const p = g('[data-addsub]').dataset.addsub, s = getPath(p); (s.subs = s.subs || []).push({id:newId('z'), src:'ai', label:'', s:'F', cm:20, acts:[]}); Rules.pick = null; renderRuleEdit(); }
     else if (g('[data-subdel]')){ const [list, i] = parentOf(g('[data-subdel]').dataset.subdel); list.splice(i, 1); Rules.pick = null; renderRuleEdit(); }
@@ -540,6 +569,7 @@ function rulesEvents(){
       const bad = ruleProblem(F); if (bad){ toast(bad, 'warn'); return; }
       const r = syncLabel(clone({...RULE_DEF, ...F, id:F.id || newId('r')})); delete r.touched;
       for (const st of r.acts) for (const x of st.subs || []) syncLabel(x);
+      for (const st of allSteps(r)){ if (st.wt) syncLabel(st.wt); if (!canWait(st) || !st.w) delete st.wt; }
       const i = Rules.list.findIndex(x => x.id === F.id);
       if (i >= 0){ r.on = Rules.list[i].on; Rules.list[i] = r; } else Rules.list.push(r);
       Rules.save(); toast(F.id ? 'Condition updated' : 'Condition saved', 'ok'); Rules.form = null; Rules.pick = null; renderRules(); renderStepper();

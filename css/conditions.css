@@ -104,3 +104,11 @@
 .uslive{margin-top:.5rem;padding-top:.45rem;border-top:1px dashed var(--line)}
 .uslive .hint{display:flex;align-items:center;gap:.4rem}
 .uslive .hint .i{width:16px;height:16px;color:#0EA5B7}
+
+/* "until" row under an action: for a time · until it is gone · until it sees … */
+.cwait{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;margin:.4rem 0 .05rem 2.6rem;padding-top:.4rem;border-top:1px dashed var(--line)}
+.cwait .seg3 button{padding:.28rem .5rem;font-size:.72rem}
+.cwait .seg3 button[data-w="see"].on,.cwait .seg3 button[data-w="gone"].on{color:color-mix(in srgb,var(--c) 80%,#000)}
+.cwait .cobj{max-width:13rem}
+.csub .cwait{margin-left:1.4rem}
+@media (max-width:760px){.cwait{margin-left:0}.cwait .seg3{flex-wrap:wrap}}
