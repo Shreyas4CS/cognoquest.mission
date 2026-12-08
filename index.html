@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/conditions.css">
 <link rel="stylesheet" href="css/fit-screen.css">
+<link rel="stylesheet" href="css/dashboard.css">
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"></div>
@@ -307,6 +308,16 @@
           <div class="row"><button class="btn" id="emLaptop"><svg class="i"><use href="#i-laptop"/></svg>Laptop camera</button><button class="btn btn--grad" id="emRobot"><svg class="i"><use href="#i-phone"/></svg>Robot camera</button></div>
         </div></div>
       </div>
+      <div class="cluster" id="cluster" hidden>
+        <div class="gwrap" id="gSpd"></div>
+        <div class="cmid">
+          <div class="cgear"><span id="cGear">N</span><small>GEAR</small></div>
+          <div class="cdir" id="cDir">STOPPED</div>
+          <div class="wbars"><div class="wbar"><span>L</span><span class="t"><i id="wlB"></i></span><output id="wl">0</output></div><div class="wbar"><span>R</span><span class="t"><i id="wrB"></i></span><output id="wr">0</output></div></div>
+          <div class="cmode" id="cMode">SET 50%</div>
+        </div>
+        <div class="gwrap" id="gRpm"></div>
+      </div>
       <div class="toolbar">
         <div class="seg" id="srcSeg"><button data-src="laptop"><svg class="i"><use href="#i-laptop"/></svg>Laptop</button><button data-src="phone"><svg class="i"><use href="#i-phone"/></svg>Robot cam</button></div>
         <span class="sep"></span>
@@ -399,13 +410,9 @@
         <div class="ph"><h2><svg class="i"><use href="#i-key"/></svg>Drive</h2><div class="r"><span class="dirpill" id="dirPill"><svg class="i"><use href="#i-stop"/></svg>STOPPED</span></div></div>
         <div class="pb">
           <div class="drive">
-            <div class="kb" id="kbd"><div class="key" data-k="Q">Q<small></small></div><div class="key" data-k="W">W<small></small></div><div class="key" data-k="E">E<small></small></div><div class="key" data-k="A">A<small></small></div><div class="key" data-k="S">S<small></small></div><div class="key" data-k="D">D<small></small></div><div class="key space" data-k="stop">SPACE · STOP</div></div>
-            <div><div class="gauge"><svg viewBox="0 0 240 150"><path d="M20 130a100 100 0 0 1 200 0" fill="none" stroke="var(--line2)" stroke-width="16" stroke-linecap="round"/><path id="gArc" d="M20 130a100 100 0 0 1 200 0" fill="none" stroke="url(#rg)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="transition:stroke-dashoffset .25s"/><text class="gv" x="120" y="118" text-anchor="middle" id="gVal">0</text><text class="gu" x="120" y="142" text-anchor="middle" id="gSub">SPEED 50%</text></svg></div>
-              <div class="wbars"><div class="wbar"><span>L</span><span class="t"><i id="wlB"></i></span><output id="wl">0</output></div><div class="wbar"><span>R</span><span class="t"><i id="wrB"></i></span><output id="wr">0</output></div></div></div>
+            <div class="kb" id="kbd"></div>
+            <div class="dside"><small class="dlab">Speed keys</small><div class="numrow" id="numrow"></div><div class="usstrip" id="usStrip" hidden></div><p class="hint" id="keyHint"></p></div>
           </div>
-          <div class="numrow" id="numrow"></div>
-          <div class="usstrip" id="usStrip" hidden></div>
-          <p class="hint" style="text-align:center;margin-top:.5rem" id="keyHint"></p>
           <details class="more"><summary><svg class="i"><use href="#i-chev"/></svg>Tuning</summary>
             <div class="fgrid" style="margin-top:.6rem"><label class="field"><span>Trim (if it drifts) <output id="trimOut" class="mono">0</output></span><input type="range" id="trim" min="-25" max="25" step="1"></label><label class="field"><span>Turn strength <output id="turnOut" class="mono">70%</output></span><input type="range" id="turn" min="30" max="100" step="5"></label></div>
             <label class="field" style="margin-top:.6rem"><span>One-tap turn time (Q / E keys) <output id="qeOut" class="mono">0.7 s</output></span><input type="range" id="qeSecs" min="0.2" max="2" step="0.05"></label>

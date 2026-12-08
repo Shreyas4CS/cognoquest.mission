@@ -275,10 +275,21 @@ function renderKeys(){
   const short = k => ({Up:'↑', Down:'↓', Left:'←', Right:'→'})[k] || k;
   const moves = Prog.d.keys.filter(k => !k.m.startsWith('sp')), speeds = Prog.d.keys.filter(k => k.m.startsWith('sp')).sort((a, b) => +a.m.slice(2) - +b.m.slice(2));
   const kb = $('#kbd'); if (!kb) return;
-  kb.innerHTML = (moves.length ? moves.map(k => `<div class="key${k.m === 'tl' || k.m === 'tr' ? ' turnk' : ''}${k.m === 'stop' ? ' stopk' : ''}" data-k="${esc(k.k)}" title="${esc(PKEY_LBL(k.k))}: ${esc(PMOVES[k.m])}">${esc(short(k.k))}<small>${PMOVE_SHORT[k.m]}</small></div>`).join('')
-    : `<div class="kbempty">No move keys yet.<br>Add <b>When key is pressed → move</b> in <a href="#" class="lnk" data-go="code">Code</a>.</div>`) + `<div class="key space" data-k="stop">SPACE · STOP</div>`;
+  /* arrow pad, like Q W E / A S D on a keyboard. Keys that do the same move share one button (e.g. "W ↑").
+       turn L / curve L | forward | turn R / curve R
+       spin L           |  back   | spin R
+       curve or turn    |  stop   | curve or turn       (when both a curve and a one-tap turn exist) */
+  const SLOT = {f:[1, 2], b:[2, 2], l:[2, 1], r:[2, 3], fl:[1, 1], fr:[1, 3], tl:[1, 1], tr:[1, 3], stop:[3, 2]}, ALT = {fl:[3, 1], fr:[3, 3], tl:[3, 1], tr:[3, 3]};
+  const groups = []; for (const k of moves){ const g = groups.find(x => x.m === k.m); if (g) g.keys.push(k.k); else groups.push({m:k.m, keys:[k.k]}); }
+  const order = ['f', 'b', 'l', 'r', 'tl', 'tr', 'fl', 'fr', 'stop'], taken = new Set();
+  groups.sort((x, y) => order.indexOf(x.m) - order.indexOf(y.m));
+  for (const g of groups) g.p = [SLOT[g.m], ALT[g.m]].find(p => p && !taken.has(p + '')) || null, g.p && taken.add(g.p + '');
+  const rows = Math.max(2, ...groups.map(g => g.p ? g.p[0] : 3));
+  const keyHtml = g => `<div class="key${g.m === 'tl' || g.m === 'tr' ? ' turnk' : ''}${g.m === 'stop' ? ' stopk' : ''}${g.keys.length > 1 ? ' multi' : ''}" data-k="${esc(g.keys[0])}" data-ks="${esc(g.keys.join(' '))}" title="${esc(g.keys.map(PKEY_LBL).join(' or '))}: ${esc(PMOVES[g.m])}"${g.p ? ` style="grid-row:${g.p[0]};grid-column:${g.p[1]}"` : ''}>${esc(g.keys.map(short).join(' '))}<small>${PMOVE_SHORT[g.m]}</small></div>`;
+  kb.innerHTML = (moves.length ? groups.map(keyHtml).join('')
+    : `<div class="kbempty">No move keys yet.<br>Add <b>When key is pressed → move</b> in <a href="#" class="lnk" data-go="code">Code</a>.</div>`) + `<div class="key space" data-k="stop" style="grid-row:${moves.length ? rows + 1 + Math.ceil(groups.filter(g => !g.p).length/3) : 'auto'}">SPACE · STOP</div>`;
   const nr = $('#numrow'); nr.hidden = !speeds.length;
   nr.innerHTML = speeds.map(k => `<div class="key" data-k="${esc(k.k)}" data-sp="${k.m.slice(2)}" title="${esc(PKEY_LBL(k.k))}: ${esc(PMOVES[k.m])}">${esc(short(k.k))}<small>${k.m.slice(2)}%</small></div>`).join('');
-  const h = $('#keyHint'); if (h) h.innerHTML = `${Prog.d.keys.length ? 'Keys come from your <b>Code</b> blocks' : 'No keys yet. Add <b>When key is pressed</b> blocks in <b>Code</b>.'} · <kbd>Space</kbd> stop · <kbd>Shift</kbd> slow · <kbd>C</kbd> capture · <kbd>H</kbd> peek · <kbd>O</kbd> take over`;
+  const h = $('#keyHint'); if (h) h.innerHTML = `${Prog.d.keys.length ? '' : 'No keys yet: add <b>When key is pressed</b> in <b>Code</b>.<br>'}<kbd>Space</kbd> stop <kbd>Shift</kbd> slow <kbd>C</kbd> capture <kbd>H</kbd> peek <kbd>O</kbd> take over`;
   renderDrive();
 }

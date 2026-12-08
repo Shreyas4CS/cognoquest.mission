@@ -68,8 +68,9 @@
   #pCollect>.panel:has(#objList){flex:0 1 auto;min-height:7.5rem;max-height:30%;overflow-y:auto}
   #pCollect>.nextcta{flex:none;margin-top:auto}
   /* Mission: status on top, the drive panel takes what is left */
-  #pMission>#mBox,#pMission>#modeBar,#pMission>.phead{flex:none}
-  #pMission>#drivePanel{flex:1 1 auto;min-height:0;overflow-y:auto}
+  /* Mission: Drive is always fully visible; a long mission card scrolls inside itself */
+  #pMission>#modeBar,#pMission>.phead,#pMission>#drivePanel{flex:none}
+  #pMission>#mBox{flex:0 1 auto;min-height:0;overflow-y:auto}
 }
 
 /* shorter laptop screens (e.g. 1366 × 768): tighter Mission checklist */
@@ -78,5 +79,22 @@
   #mBox .prechk{gap:.35rem;margin:.6rem 0 .7rem}
   #mBox .prechk>div{padding-top:.3rem;padding-bottom:.3rem}
   #mBox .btn--xl{padding-top:.8rem;padding-bottom:.8rem}
-  #pMission>.phead p{display:none}
+  #pMission>.phead{display:none}
+  #mBox>.pb>.hint{display:none}
+}
+
+/* Mission checklist as three small cards in a row, so the Drive panel has room */
+@media (min-width:1181px) and (min-height:560px){
+  #mBox .prechk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin:.65rem 0 .75rem}
+  #mBox .prechk>div{flex-direction:column;align-items:flex-start;gap:.35rem;padding:.5rem .6rem;font-size:.78rem;line-height:1.25;min-width:0}
+  #mBox .prechk button{margin-left:0;padding:.3rem .6rem;font-size:.74rem}
+  #mBox .prechk .ck{width:20px;height:20px;border-radius:7px}
+  #mBox .field .inp{padding-top:.5rem;padding-bottom:.5rem}
+  #mBox .btn--xl{padding-top:.75rem;padding-bottom:.75rem}
+  #mBox>.pb>.hint{font-size:.76rem;margin-top:.4rem!important}
+}
+@media (min-width:1181px) and (min-height:560px){
+  #mBox .field:has(#teamIn){flex-direction:row;align-items:center;gap:.7rem;white-space:nowrap}
+  #mBox .field:has(#teamIn) .inp{flex:1;min-width:0}
+  #mStart{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 18px -6px #fff,0 14px 30px -14px rgba(255,79,135,.8)}
 }
