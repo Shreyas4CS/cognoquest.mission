@@ -143,7 +143,10 @@ function grab(){
   pctx.setTransform(sx, 0, 0, sy, sx < 0 ? W : 0, sy < 0 ? H : 0); pctx.drawImage(vid, (vw - cw)/2, (vh - chh)/2, cw, chh, 0, 0, W, H); pctx.setTransform(1, 0, 0, 1, 0, 0);
   return proc;
 }
-const zoneBox = (W, H) => { const s = Math.min(W, H)*S.zone/100; return {x:(W - s)/2, y:(H - s)/2, s}; };
+/* Collect: the photo box is a rectangle the student moves and resizes on the picture (stored as fractions of the picture) */
+const CROP_DEF = {x:.15, y:.1, w:.7, h:.68};
+const cropOf = () => { const c = S.crop; return c && c.w >= .08 && c.h >= .08 && c.x >= 0 && c.y >= 0 && c.x + c.w <= 1.001 && c.y + c.h <= 1.001 ? c : CROP_DEF; };
+const zoneBox = (W, H) => { const c = cropOf(), w = c.w*W, h = c.h*H; return {x:c.x*W, y:c.y*H, w, h, s:Math.max(w, h)}; };
 /* ultrawide (0.5x) on the robot phone: signs end up near the top and bottom of the picture, so the AI checks the full height */
 const isWide = () => (Source.kind === 'phone' && !!Link.info?.wide) || (View.cur === 'cam' && !!Cam.wide);
 /* left + centre + right on the Mission: three full-height squares, so the AI covers the whole picture */

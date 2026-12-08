@@ -307,7 +307,7 @@ function renderDet(){
   if (pg === 'collect'){
     const s = Data.byId(selId); col = s?.color || col;
     name = s ? (Shoot.on ? `Capturing ${s.name}…` : s.name) : 'No object selected';
-    why = s ? `${Data.count(s.id)} photos · put the object inside the box` : 'Add an object on the right';
+    why = s ? `${Data.count(s.id)} photos · drag the box to fit the object` : 'Add an object on the right';
     pct = s ? Math.min(100, Math.round(Data.count(s.id)/GOOD_PICS*100)) : 0;
     $('#detPct').textContent = Data.count(s?.id) || 0; $('#detPct').nextElementSibling.textContent = 'photos';
   } else {
@@ -342,14 +342,17 @@ function frame(){
   const st = $('#stage'), W = st.clientWidth, H = st.clientHeight, dpr = devicePixelRatio || 1;
   if (ov.width !== Math.round(W*dpr) || ov.height !== Math.round(H*dpr)){ ov.width = Math.round(W*dpr); ov.height = Math.round(H*dpr); }
   const x = ov.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const cb = $('#cropBox'), cropOn = Page.cur === 'collect' && Source.kind !== 'none' && !!proc.width;
+  if (cb && cb.hidden === cropOn) cb.hidden = !cropOn;
   if (Source.kind === 'none' || !proc.width) return;
   const rc = contentRect(W, H, proc.width, proc.height), k = rc.w/proc.width, boxes = Page.cur === 'collect' ? [zoneBox(proc.width, proc.height)] : scanBoxes(proc.width, proc.height);
   const b = (Engine.cur && boxes.find(o => o.x === Engine.box?.x && o.s === Engine.box?.s)) || (boxes.length > 2 ? boxes[1] : boxes[0]);
   const mx = px => S.mirror ? rc.x + rc.w - px*k : rc.x + px*k;
   const col = Page.cur === 'collect' ? (Shoot.on ? '#F0434F' : Data.byId(selId)?.color || '#fff') : Engine.cur ? Engine.cur.color : 'rgba(255,255,255,.85)';
   const solid = Shoot.on || (Page.cur !== 'collect' && !!Engine.cur);
-  const bx = Math.min(mx(b.x), mx(b.x + b.s)), by = rc.y + b.y*k, bs = b.s*k;
-  if (boxes.length === 1){ x.fillStyle = 'rgba(13,19,38,.32)'; x.beginPath(); x.rect(rc.x, rc.y, rc.w, rc.h); x.rect(bx + bs, by, -bs, bs); x.fill('evenodd'); }
+  const bw = (b.w || b.s)*k, bh = (b.h || b.s)*k, bx = Math.min(mx(b.x), mx(b.x + (b.w || b.s))), by = rc.y + b.y*k, bs = Math.min(bw, bh);
+  if (cropOn){ const st = `left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px`; if (cb._st !== st){ cb._st = st; cb.style.cssText = st; } }
+  if (boxes.length === 1){ x.fillStyle = 'rgba(13,19,38,.32)'; x.beginPath(); x.rect(rc.x, rc.y, rc.w, rc.h); x.rect(bx + bw, by, -bw, bh); x.fill('evenodd'); }
   else {
     // one calm dotted outline around everything the AI checks (the small inner focus box is left out)
     const outer = boxes.length > 1 ? boxes.slice(0, -1) : boxes;
@@ -359,9 +362,9 @@ function frame(){
   }
   dash = (dash + .6) % 28;
   if (boxes.length === 1 || solid){                                     // nothing seen on the Mission: no extra box in the middle
-  x.setLineDash(solid ? [] : [14, 10]); x.lineDashOffset = -dash; x.lineWidth = solid ? 4 : 2.5; x.strokeStyle = col; rr(x, bx, by, bs, bs, 18); x.stroke(); x.setLineDash([]);
+  x.setLineDash(solid ? [] : [14, 10]); x.lineDashOffset = -dash; x.lineWidth = solid ? 4 : 2.5; x.strokeStyle = col; rr(x, bx, by, bw, bh, 18); x.stroke(); x.setLineDash([]);
   x.lineWidth = 5; x.lineCap = 'round'; const L = Math.min(34, bs*.18);
-  for (const [cx, cy, dx, dy] of [[bx, by, 1, 1], [bx + bs, by, -1, 1], [bx, by + bs, 1, -1], [bx + bs, by + bs, -1, -1]]){ x.beginPath(); x.moveTo(cx, cy + dy*L); x.lineTo(cx, cy); x.lineTo(cx + dx*L, cy); x.stroke(); }
+  for (const [cx, cy, dx, dy] of [[bx, by, 1, 1], [bx + bw, by, -1, 1], [bx, by + bh, 1, -1], [bx + bw, by + bh, -1, -1]]){ x.beginPath(); x.moveTo(cx, cy + dy*L); x.lineTo(cx, cy); x.lineTo(cx + dx*L, cy); x.stroke(); }
   const label = Page.cur === 'collect' ? Data.byId(selId)?.name : Engine.cur?.name;
   if (label){ x.font = '800 14px "Plus Jakarta Sans",system-ui'; x.textBaseline = 'middle'; const tw = x.measureText(label).width + 22, ty = Math.max(rc.y + 6, by - 34); x.fillStyle = Page.cur === 'collect' ? col : Engine.cur.color; rr(x, bx, ty, tw, 26, 13); x.fill(); x.fillStyle = '#fff'; x.fillText(label, bx + 11, ty + 13.5); }
   }

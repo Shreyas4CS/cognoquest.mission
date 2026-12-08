@@ -1224,3 +1224,16 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
 .txtopt .inp{background:#fff;text-transform:uppercase;font-family:var(--f-m);letter-spacing:.06em;padding:.55rem .75rem}
 .txtopt .btn{flex:none}
 @media (max-width:420px){.txtopt .row{flex-wrap:wrap}.txtopt .btn{width:100%}}
+
+/* Collect: the photo box students drag and resize on the picture */
+.cropbox{position:absolute;z-index:4;cursor:move;touch-action:none;border-radius:18px}
+.cropbox[hidden]{display:none}
+.cropbox i{position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--brand);box-shadow:0 2px 8px rgba(0,0,0,.4);transform:translate(-50%,-50%);transition:transform .12s}
+.cropbox i:hover,.cropbox.drag i{transform:translate(-50%,-50%) scale(1.15)}
+.cropbox i[data-h="nw"]{left:0;top:0;cursor:nwse-resize}.cropbox i[data-h="se"]{left:100%;top:100%;cursor:nwse-resize}
+.cropbox i[data-h="ne"]{left:100%;top:0;cursor:nesw-resize}.cropbox i[data-h="sw"]{left:0;top:100%;cursor:nesw-resize}
+.cropbox i[data-h="n"],.cropbox i[data-h="s"]{left:50%;width:30px;height:12px;border-radius:7px;cursor:ns-resize}
+.cropbox i[data-h="n"]{top:0}.cropbox i[data-h="s"]{top:100%}
+.cropbox i[data-h="w"],.cropbox i[data-h="e"]{top:50%;width:12px;height:30px;border-radius:7px;cursor:ew-resize}
+.cropbox i[data-h="w"]{left:0}.cropbox i[data-h="e"]{left:100%}
+@media (pointer:coarse){.cropbox i{width:26px;height:26px}}

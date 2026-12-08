@@ -14,6 +14,7 @@ const Page = {
     for (const [k, id] of Object.entries(ids)) $(id).hidden = k !== p;
     $('#vApp .agrid').classList.toggle('nocam', ['code', 'rules', 'train'].includes(p));
     $('#cluster').hidden = p !== 'mission';
+    $('#zone').closest('label').hidden = p === 'collect';            // Collect uses the box you drag on the picture
     if (changed){ const el = $(ids[p]); [...el.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 8))); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); el.scrollTop = 0; window.scrollTo({top:0, behavior:'smooth'}); }
     if (p === 'collect') renderCollect();
     if (p === 'train') renderTrain();

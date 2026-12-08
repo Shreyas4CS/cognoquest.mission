@@ -16,8 +16,10 @@ const Shoot = {
   async one(){
     const c = Data.byId(selId), f = grab(); if (!c || !f) return;
     if (Data.count(c.id) >= MAX_PICS){ this.stop(); return; }
+    // the rectangle the student drew, fitted into the AI's 224 × 224 square on plain grey (never stretched)
     const b = zoneBox(f.width, f.height), cv = document.createElement('canvas'); cv.width = cv.height = 224;
-    cv.getContext('2d').drawImage(f, b.x, b.y, b.s, b.s, 0, 0, 224, 224);
+    const cx = cv.getContext('2d'), k = 224/Math.max(b.w, b.h), dw = b.w*k, dh = b.h*k;
+    cx.fillStyle = '#808080'; cx.fillRect(0, 0, 224, 224); cx.drawImage(f, b.x, b.y, b.w, b.h, (224 - dw)/2, (224 - dh)/2, dw, dh);
     const url = cv.toDataURL('image/jpeg', .85), e = AI.ready ? AI.embed(cv, {x:0, y:0, s:224}) : null;
     const r = await Data.addImage(c.id, url, e); this.n++;
     addGalleryItem(r, true); renderSelCount();
@@ -156,3 +158,37 @@ function renderPreds(){
   el.innerHTML = `<div class="row" style="justify-content:space-between"><b style="font-family:var(--f-d);font-size:1.05rem">${r?.c ? esc(r.c.name) : 'Nothing sure'}</b><span class="tag ${r?.c ? 'ok' : ''}">${r?.c ? Math.round(r.conf*100) + '% sure' : esc(r?.why || '')}</span></div>`
     + top.map(x => `<div class="pr"><span>${esc(x.c.name)}</span><span class="t"><i style="width:${Math.round(x.p*100)}%;background:${x.c.color}"></i></span><span>${Math.round(x.p*100)}%</span></div>`).join('');
 }
+
+/* =====================================================================
+   PHOTO BOX (Collect) · drag inside to move, drag a corner or an edge to
+   resize, double-click to reset. Works with mouse and touch.
+   ===================================================================== */
+(() => {
+  const cb = $('#cropBox'); if (!cb) return;
+  let d = null;
+  cb.addEventListener('pointerdown', e => {
+    if (!proc.width) return;
+    e.preventDefault(); e.stopPropagation(); try { cb.setPointerCapture(e.pointerId); } catch {}
+    const st = $('#stage'), rc = contentRect(st.clientWidth, st.clientHeight, proc.width, proc.height);
+    let m = e.target.dataset.h || 'move';
+    if (S.mirror) m = m.replace(/[ew]/g, c => c === 'e' ? 'w' : 'e');  // the picture is shown mirrored
+    d = {m, x0:e.clientX, y0:e.clientY, c:{...cropOf()}, rw:rc.w, rh:rc.h}; cb.classList.add('drag');
+  });
+  cb.addEventListener('pointermove', e => {
+    if (!d) return;
+    let dx = (e.clientX - d.x0)/d.rw; const dy = (e.clientY - d.y0)/d.rh; if (S.mirror) dx = -dx;
+    const c = {...d.c}, M = .1, m = d.m;
+    if (m === 'move'){ c.x = clamp(c.x + dx, 0, 1 - c.w); c.y = clamp(c.y + dy, 0, 1 - c.h); }
+    else {
+      if (m.includes('w')){ const nx = clamp(c.x + dx, 0, c.x + c.w - M); c.w += c.x - nx; c.x = nx; }
+      if (m.includes('e')) c.w = clamp(c.w + dx, M, 1 - c.x);
+      if (m.includes('n')){ const ny = clamp(c.y + dy, 0, c.y + c.h - M); c.h += c.y - ny; c.y = ny; }
+      if (m.includes('s')) c.h = clamp(c.h + dy, M, 1 - c.y);
+    }
+    S.crop = c;
+  });
+  const end = () => { if (!d) return; d = null; cb.classList.remove('drag'); saveS(); };
+  cb.addEventListener('pointerup', end); cb.addEventListener('pointercancel', end);
+  cb.addEventListener('click', e => e.stopPropagation());                 // not a tap-to-focus
+  cb.addEventListener('dblclick', e => { e.stopPropagation(); S.crop = {...CROP_DEF}; saveS(); toast('Photo box reset', 'ok'); });
+})();
