@@ -1,0 +1,96 @@
+/* Cogno AI-Vision Mission · Step 3 conditions editor (WHEN … DO …) */
+
+/* WHEN / DO keywords */
+.kw{display:inline-grid;place-items:center;padding:.18rem .5rem;border-radius:8px;font-family:var(--f-m);font-size:.7rem;font-weight:700;letter-spacing:.06em;color:#fff;flex:none}
+.kw.when{background:var(--violet)}
+.kw.do{background:var(--mint-d)}
+
+/* editor panel */
+.cedit{border-color:#CFC4FF;box-shadow:0 0 0 4px var(--violet-s),var(--sh1)}
+.cblk{margin-bottom:1rem}
+.clab{display:flex;align-items:center;gap:.55rem;margin-bottom:.55rem;font-family:var(--f-d);font-size:1.02rem;font-weight:700}
+.cempty{margin:.1rem 0 .5rem}
+
+/* action list */
+.csteps{list-style:none;display:flex;flex-direction:column;gap:.45rem}
+.csteps:empty{display:none}
+.cstep{--c:#999;border:1.5px solid var(--line);border-left:5px solid var(--c);border-radius:14px;background:#fff;padding:.45rem .5rem}
+.csh{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
+.csn{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:var(--bg2);font-family:var(--f-m);font-size:.72rem;font-weight:700;color:var(--muted);flex:none}
+.csi{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c);flex:none}
+.csi .i{width:18px;height:18px}
+.csh>b{font-size:.88rem}
+.csf{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;font-size:.78rem;font-weight:700;color:var(--muted)}
+.cst{margin-left:auto;display:flex;gap:.25rem}
+.cst .ibtn{width:30px;height:30px;border-radius:9px}
+.cst .ibtn .i{width:15px;height:15px}
+
+/* small inputs */
+.cnum{display:inline-flex;align-items:center;gap:.2rem;font-size:.78rem;font-weight:800;color:var(--muted)}
+.cnum .inp{width:4.4rem;padding:.32rem .45rem;font-size:.85rem;font-family:var(--f-m);border-radius:9px;text-align:center}
+.csay{min-width:14rem;flex:1;padding:.36rem .55rem;font-size:.85rem;border-radius:9px}
+.cobj{width:auto;max-width:15rem;padding:.34rem .55rem;font-size:.84rem;font-weight:700;border-radius:9px}
+
+/* zone box with rules inside */
+.czone{margin:.5rem 0 .1rem 1.6rem;display:flex;flex-direction:column;gap:.5rem}
+.czrow{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
+.czl{font-size:.76rem;font-weight:800;color:var(--muted)}
+.czin{border:1.5px dashed color-mix(in srgb,var(--c) 45%,var(--line));background:color-mix(in srgb,var(--c) 5%,#fff);border-radius:13px;padding:.55rem;display:flex;flex-direction:column;gap:.45rem}
+.czh{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;font-size:.85rem}
+.czh .i{color:var(--c);width:17px;height:17px}
+.czh small{color:var(--muted);font-size:.74rem;font-weight:600}
+.csub{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:.45rem;display:flex;flex-direction:column;gap:.4rem}
+.csubh{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;font-size:.8rem;font-weight:800;color:var(--muted)}
+.csubh .ibtn{margin-left:auto;width:30px;height:30px;border-radius:9px}
+.csubh .ibtn .i{width:15px;height:15px}
+.csub .cstep{padding:.35rem .4rem}
+.csub .csi{width:28px;height:28px}
+
+/* + buttons */
+.cadd{display:flex;align-items:center;justify-content:center;gap:.4rem;width:100%;margin-top:.45rem;padding:.6rem;border-radius:13px;border:1.5px dashed #C9BDF8;background:var(--violet-s);color:#5B3FD9;font-weight:800;font-size:.86rem;transition:.15s}
+.cadd:hover{background:#E4DCFF;border-style:solid}
+.cadd .i{width:18px;height:18px}
+.cadd.sm{width:auto;align-self:flex-start;padding:.38rem .7rem;font-size:.78rem;border-radius:10px;margin-top:0}
+.cadd.sm .i{width:15px;height:15px}
+.cadd.on{background:#fff;border-style:solid;color:var(--muted)}
+.cadd.big{padding:.85rem;font-size:.95rem;margin-top:.7rem;background:var(--grad-soft);border-color:#E9C9F0;color:var(--ink)}
+.cadd.big .i{color:var(--pink)}
+
+/* action picker */
+.cpick{margin-top:.45rem;padding:.6rem;border-radius:14px;background:var(--bg);border:1.5px solid var(--line);display:flex;flex-direction:column;gap:.55rem;animation:cpop .16s ease-out}
+@keyframes cpop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.cpg small{display:block;font-size:.66rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:.3rem}
+.cpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.35rem}
+.cpt{--c:#999;display:flex;align-items:center;gap:.45rem;padding:.45rem .55rem;border-radius:11px;background:#fff;border:1.5px solid var(--line);font-size:.8rem;font-weight:800;text-align:left;transition:.15s}
+.cpt .i{width:26px;height:26px;padding:4px;border-radius:8px;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c)}
+.cpt:hover{border-color:var(--c);background:color-mix(in srgb,var(--c) 7%,#fff);transform:translateY(-1px)}
+
+.cmore{margin-top:.2rem}
+.cmore summary{font-size:.84rem}
+
+/* list of saved conditions */
+.ritem.citem{align-items:start}
+.ritem.citem>.toggle,.ritem.citem>.ibtn{margin-top:.25rem}
+.ritem.citem.editing{border-color:var(--violet);box-shadow:0 0 0 3px var(--violet-s)}
+.citem p{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem}
+.pwhen{font-weight:800;font-size:.86rem;padding:.12rem .5rem;border-radius:8px;background:var(--violet-s);color:#4B2FC9}
+.pwhen::after{content:" →";color:var(--faint);font-weight:700}
+.pchip{--c:#999;display:inline-flex;align-items:center;gap:.25rem;font-size:.76rem;font-weight:800;padding:.15rem .45rem;border-radius:8px;background:color-mix(in srgb,var(--c) 11%,#fff);color:color-mix(in srgb,var(--c) 75%,#000)}
+.pchip .i{width:13px;height:13px}
+.parr{color:var(--faint);font-size:.75rem;font-weight:800}
+.pend{font-size:.74rem;font-weight:700;color:var(--muted)}
+.pin{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem;margin:.35rem 0 .2rem;padding:.35rem .5rem;border-radius:10px;background:var(--bg);font-size:.74rem;font-weight:700;color:var(--muted)}
+.pin>.i{width:14px;height:14px;color:var(--violet)}
+.pin .pwhen{font-size:.74rem}
+.psep{color:var(--faint);margin:0 .1rem}
+
+/* help card */
+.howl{margin:.4rem 0 0 1rem;display:flex;flex-direction:column;gap:.25rem}
+
+@media (max-width:760px){
+  .czone{margin-left:.2rem}
+  .cst{margin-left:0}
+  .csf{width:100%;padding-left:2.4rem}
+  .cpgrid{grid-template-columns:1fr 1fr}
+  .cobj{max-width:100%}
+}
