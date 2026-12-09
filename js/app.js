@@ -19,7 +19,7 @@ const Page = {
     if (changed){ const el = $(ids[p]); [...el.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 8))); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); el.scrollTop = 0; window.scrollTo({top:0, behavior:'smooth'}); }
     if (p === 'collect') renderCollect();
     if (p === 'train') renderTrain();
-    if (p === 'rules'){ Rules.form = null; Prog.oForm = null; renderRules(); }
+    if (p === 'rules'){ Rules.form = null; Prog.oForm = null; openObs(false); renderRules(); }
     if (p === 'code') renderCode();
     if (p === 'calib'){ Calib.asked = null; renderCalib(); }
     if (p === 'mission'){ Mission.render(); renderKeys(); renderDrive(); renderGyro(); renderDist(); $('#modeBar').dataset.k = ''; Rules.renderBar(); }

@@ -124,7 +124,7 @@ function renderCode(){
     <div class="blk lock">${icon('i-lock')}Motor driver pins <span class="fix">ENA 13</span><span class="fix">IN1 12</span><span class="fix">IN2 14</span><span class="fix">ENB 27</span><span class="fix">IN3 26</span><span class="fix">IN4 25</span><small>Fixed for every team.</small></div>
     <div class="blk ${bad.has('name') ? 'bad' : ''}" style="--c:var(--violet)">${icon('i-bt')}Bluetooth name <span class="fix">Cogno</span><input id="cName" maxlength="19" value="${esc(d.name.replace(/^Cogno/, ''))}" aria-label="Bluetooth name after Cogno"></div>
     ${d.sensors.map(s => `<div class="blk ${bad.has('s' + s.id) ? 'bad' : ''}" style="--c:#0EA5B7">${icon('i-sonar')}Ultrasonic sensor <select data-sid="${s.id}" data-sf="id">${Object.entries(SENS).map(([k, v]) => `<option value="${k}" ${k === s.id ? 'selected' : ''} ${k !== s.id && Prog.sensor(k) ? 'disabled' : ''}>${v}</option>`).join('')}</select> TRIG <select data-sid="${s.id}" data-sf="trig">${pinOpts(TRIG_PINS, s.trig, taken)}</select> ECHO <select data-sid="${s.id}" data-sf="echo">${pinOpts(ECHO_PINS, s.echo, taken)}</select><button class="x" data-xs="${s.id}" title="Remove block" aria-label="Remove block">${icon('i-x')}</button></div>`).join('')}
-    ${nObs ? `<div class="blk" style="--c:#E07A1F">${icon('i-sonar')}Obstacle rules: ${nObs} <small>Made in <a href="#" class="lnk" data-go="rules">Step 4 · Conditions</a>. They are uploaded with this program.</small></div>` : ''}
+    ${nObs ? `<div class="blk" style="--c:#E07A1F">${icon('i-sonar')}Obstacle rules: ${nObs} <small>Made in <a href="#" class="lnk" data-go="obs">Step 4 · Conditions</a>. They are uploaded with this program.</small></div>` : ''}
     <div class="bhat" style="--c:var(--sky)">${icon('i-key')}When a key is pressed</div>
     ${d.keys.map((k, i) => `<div class="blk ${bad.has('k' + k.k) ? 'bad' : ''}" style="--c:${k.m.startsWith('sp') ? '#7C4DFF' : 'var(--sky-d)'}">When <select data-ki="${i}" data-kf="k">${PKEYS.map(x => `<option value="${x}" ${x === k.k ? 'selected' : ''} ${x !== k.k && usedKeys.has(x) ? 'disabled' : ''}>${PKEY_LBL(x)}</option>`).join('')}</select> is pressed → <select data-ki="${i}" data-kf="m">${moveOpts(k.m)}</select><button class="x" data-xk="${i}" title="Remove block" aria-label="Remove block">${icon('i-x')}</button></div>`).join('')}
     ${pr.length ? `<div class="warnlist" style="margin-top:.5rem">${pr.map(x => `<span class="tag bad">${esc(x.t)}</span>`).join('')}</div>` : ''}`;
@@ -184,7 +184,7 @@ function codeEvents(){
       d.sensors = d.sensors.filter(s => s.id !== id); Prog.save(); renderCode(); }
     else if (xk){ d.keys.splice(+xk.dataset.xk, 1); Prog.save(); renderCode(); renderKeys(); }
     else if (add) addBlock(add.dataset.add);
-    else if (go){ e.preventDefault(); Page.set(go.dataset.go); }
+    else if (go){ e.preventDefault(); if (go.dataset.go === 'obs'){ Page.set('rules'); openObs(true); } else Page.set(go.dataset.go); }
     else if (t.closest('#cConnect')) BLE.pair();
     else if (t.closest('#cUpload')) Prog.upload();
     else if (t.closest('#cUseRobot')){ if (await modal({title:"Use the robot's program?", text:'Your blocks will be replaced by the program saved on the robot.', ok:'Use it'})){ Prog.fromLines(Prog.robot); renderCode(); renderKeys(); } }
@@ -213,12 +213,12 @@ function codeEvents(){
 function renderObs(){
   const el = $('#oBody'); if (!el || Page.cur !== 'rules') return;
   const d = Prog.d, F = Prog.oForm || (Prog.oForm = {...ODEF}), sens = d.sensors;
-  $('#oOn').textContent = d.obs.filter(o => o.on && Prog.sensor(o.s)).length + ' on';
+  $('#oOn').textContent = $('#oOn2').textContent = d.obs.filter(o => o.on && Prog.sensor(o.s)).length + ' on';
   if (!sens.length){ el.innerHTML = `<p class="hint" style="margin-bottom:.7rem">Ultrasonic sensors measure how far away things are. In <b>Auto drive</b> the robot can use them to steer around obstacles by itself.</p><div class="gempty">No sensors yet. Add <b>Ultrasonic sensor</b> blocks in <b>Step 2 · Code</b> first.<div style="margin-top:.6rem"><button class="btn btn--sm" data-go="code">${icon('i-code')}Go to Code</button></div></div>`; return; }
   if (!Prog.sensor(F.s)) F.s = sens[0].id;
   const A = OACT[F.act];
   const fld = (k, lab, min, max, step, fmt) => `<label class="field">${lab} <output class="mono">${fmt(F[k])}</output><input type="range" data-of="${k}" min="${min}" max="${max}" step="${step}" value="${F[k]}"></label>`;
-  let opts = fld('cm', 'Closer than', 5, 100, 1, v => v + ' cm');
+  let opts = fld('cm', 'Less than', 5, 100, 1, v => v + ' cm');
   if (A.secs) opts += fld('secs', 'For how long', .1, 3, .1, fmtS);
   if (A.speed) opts += fld('speed', 'Speed', 15, 100, 5, v => v + '%');
   opts += `<div class="field">Works<div class="seg3" id="oAlways" style="margin-top:.3rem"><button data-al="0" class="${F.always ? '' : 'on'}">in Auto drive</button><button data-al="1" class="${F.always ? 'on' : ''}">always</button></div></div>`;
@@ -227,7 +227,7 @@ function renderObs(){
     <p class="hint" style="margin-bottom:.7rem">These rules run <b>on the robot</b>, so it reacts fast. They work in <b>Auto drive</b> (an auto zone), or always if you choose. The first rule in the list that matches wins.</p>
     <div class="rf-h"><span class="rf-n">1</span><b>When this sensor…</b></div>
     <div class="lchips">${sens.map(s => `<button class="lchip ${s.id === F.s ? 'on' : ''}" data-os="${s.id}" style="--c:#0EA5B7"><i></i>${SENS[s.id]} sensor</button>`).join('')}</div>
-    <div class="rf-h"><span class="rf-n">2</span><b>…sees something close, the robot does</b></div>
+    <div class="rf-h"><span class="rf-n">2</span><b>…reads less than the distance, the robot does</b></div>
     <div class="actgrid">${Object.entries(OACT).map(([k, a]) => `<button class="actc ${F.act === k ? 'on' : ''}" data-oa="${k}" style="--c:${a.c}"><span class="ai">${icon(a.ic)}</span><b>${a.t}</b><small>${a.d}</small></button>`).join('')}</div>
     <div class="rf-h"><span class="rf-n">3</span><b>Settings</b></div>
     <div class="fgrid rfopts">${opts}</div>

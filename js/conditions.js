@@ -564,7 +564,7 @@ function picker(path, inZone){
 }
 function renderRuleEdit(){
   const el = $('#rEdit'), F = Rules.form;
-  el.hidden = !F; $('#pRules').classList.toggle('editing', !!F); $('#rNew').classList.toggle('on', !!F && !F.id); if (!F){ el.innerHTML = ''; return; }
+  el.hidden = !F; $('#pRules').classList.toggle('editing', !!F); if (F) openObs(false); $('#rNew').classList.toggle('on', !!F && !F.id); if (!F){ el.innerHTML = ''; return; }
   const labels = Data.real();
   el.innerHTML = `
     <div class="ph"><h2>${icon(F.id ? 'i-edit' : 'i-plus')}${F.id ? 'Edit condition' : 'New condition'}</h2><div class="r"><button class="ibtn" id="rfClose" title="Close" aria-label="Close">${icon('i-x')}</button></div></div>
@@ -724,6 +724,8 @@ function rulesEvents(){
     if (el.tagName === 'SELECT'){ o[f] = el.value; renderRuleEdit(); return; }
     if (el.type === 'number'){ o[f] = fixNum(f, o, +el.value); el.value = o[f]; sum(); }
   });
+  $('#oOpen').addEventListener('click', () => { const on = !$('#pRules').classList.contains('obs'); if (on && Rules.form){ Rules.form = null; Rules.pick = null; renderRules(); } openObs(on); });
+  $('#oClose').addEventListener('click', () => openObs(false));
   $('#rNew').addEventListener('click', () => { Rules.form = {...clone(RULE_DEF), id:null}; Rules.pick = null; renderRules(); $('#pRules .rmain').scrollTop = 0; });
   $('#rList').addEventListener('click', async e => {
     const g = s => e.target.closest(s), tg = g('[data-tog]'), edb = g('[data-ed]'), del = g('[data-del]');
@@ -733,6 +735,12 @@ function rulesEvents(){
   });
 }
 function renderGyro(){}
+/* the obstacle rules (they run on the robot) open from their own button, above "New condition" */
+function openObs(on){
+  const P = $('#pRules'); if (!P) return;
+  P.classList.toggle('obs', on); $('#oOpen')?.classList.toggle('on', on);
+  if (on){ renderObs(); const m = $('#pRules .rmain'); if (m) m.scrollTop = 0; }
+}
 
 /* ---------- laptop sounds and big words on the camera picture ---------- */
 function playSound(k){

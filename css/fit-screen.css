@@ -98,3 +98,13 @@
   #mBox .field:has(#teamIn) .inp{flex:1;min-width:0}
   #mStart{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 18px -6px #fff,0 14px 30px -14px rgba(255,79,135,.8)}
 }
+
+/* obstacle rules: hidden until "Obstacle conditions" is pressed; then they take the left column */
+#pRules:not(.obs) #oPanel{display:none}
+#pRules.obs #rLivePanel{display:none}
+#pRules .rlfoot{display:flex;flex-direction:column;gap:.55rem}
+#pRules .rlfoot .cadd{margin-top:0}
+.cadd.obsbtn{border-color:#9ADBE3;background:#E9F8FA;color:#0B7F8C}
+.cadd.obsbtn:hover{background:#D7F2F6}
+.cadd.obsbtn .tag{margin-left:.3rem;font-size:.7rem}
+.cadd.obsbtn.on{background:#fff;border-style:solid;border-color:#0EA5B7;box-shadow:0 0 0 3px #DDF6F8}
