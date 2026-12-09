@@ -48,7 +48,7 @@ const ACT_GROUPS = [['stop', 'Stop'], ['move', 'Move'], ['speed', 'Speed'], ['fl
 const SOUNDS = {chime:'Chime', siren:'Siren', alarm:'Alarm', win:'Win tune'};
 const ZONE_DEF = {until:'time', secs:8, endLabel:'', maxSecs:20};
 const RULE_DEF = {src:'ai', label:'', s:'F', cm:20, far:false, at:30, every:false, min:.7, delay:0, once:false, on:true, acts:[]};
-/* a trigger is either an object the AI sees (src 'ai') or an ultrasonic sensor reading closer than cm (src 'us') */
+/* a trigger is either an object the AI sees (src 'ai') or an ultrasonic sensor reading less than cm (src 'us') */
 /* more triggers: 'start' (the mission starts) and 'timer' (after / every N seconds of the mission) */
 const isUS = o => o?.src === 'us';
 const isAI = o => !o?.src || o.src === 'ai';
@@ -82,11 +82,11 @@ function migrateRule(r){
 }
 
 /* ---------- words ---------- */
-/* a zone ends: when it sees a board ('label'), when a sensor is closer / farther than N cm ('sensor'), or after a time */
+/* a zone ends: when it sees a board ('label'), when a sensor is less / greater than N cm ('sensor'), or after a time */
 const endSensor = s => s.until === 'sensor' && s.endUS?.s ? s.endUS : null;
-function zoneEndText(s, b){ const e = endSensor(s); return e ? `until the ${b((SENS[e.s] || '…') + ' sensor')} is ${e.far ? 'farther' : 'closer'} than ${b(e.cm + ' cm')}` : s.until === 'label' && s.endLabel ? `until it sees ${b(s.endLabel)}` : `for ${fmtS(s.secs)}`; }
+function zoneEndText(s, b){ const e = endSensor(s); return e ? `until the ${b((SENS[e.s] || '…') + ' sensor')} is ${e.far ? 'greater' : 'less'} than ${b(e.cm + ' cm')}` : s.until === 'label' && s.endLabel ? `until it sees ${b(s.endLabel)}` : `for ${fmtS(s.secs)}`; }
 function goneText(trig, b){ return isUS(trig) ? (trig.far ? 'until something is close again' : 'until the way is clear') : `until ${trig?.label ? b(trig.label) : 'it'} is gone`; }
-function seeText(t, b){ return !t ? 'until …' : isUS(t) ? `until the ${b((SENS[t.s] || '…') + ' sensor')} is closer than ${b(t.cm + ' cm')}` : `until it sees ${b(t.label || '…')}`; }
+function seeText(t, b){ return !t ? 'until …' : isUS(t) ? `until the ${b((SENS[t.s] || '…') + ' sensor')} is ${t.far ? 'greater' : 'less'} than ${b(t.cm + ' cm')}` : `until it sees ${b(t.label || '…')}`; }
 function waitText(s, b, trig){ return !canWait(s) ? '' : s.w === 'gone' ? goneText(trig, b) : s.w === 'see' ? seeText(s.wt, b) : ''; }
 function stepText(s, b, trig){
   const A = ACT[s.k]; if (!A) return '';
@@ -106,7 +106,7 @@ function stepText(s, b, trig){
 function actsText(acts, b, trig){ return acts.length ? acts.map(s => stepText(s, b, trig)).join(', then ') : '<i>nothing yet</i>'; }
 function ruleText(r, html = true){
   const b = s => html ? `<b>${esc(s)}</b>` : s;
-  let t = `${isUS(r) ? `When the ${b((SENS[r.s] || '…') + ' sensor')} is ${r.far ? 'farther' : 'closer'} than ${b(r.cm + ' cm')}` : r.src === 'start' ? `When the ${b('mission starts')}` : r.src === 'timer' ? (r.every ? `${b('Every ' + r.at + ' s')} of the mission` : `When ${b(r.at + ' s')} of the mission have passed`) : `When the AI sees ${b(r.label || '…')}`}${r.delay > 0 ? `, wait ${fmtS(r.delay)}, then` : ' →'} ${actsText(r.acts || [], b, r)}${r.once ? ' (only once)' : ''}`;
+  let t = `${isUS(r) ? `When the ${b((SENS[r.s] || '…') + ' sensor')} is ${r.far ? 'greater' : 'less'} than ${b(r.cm + ' cm')}` : r.src === 'start' ? `When the ${b('mission starts')}` : r.src === 'timer' ? (r.every ? `${b('Every ' + r.at + ' s')} of the mission` : `When ${b(r.at + ' s')} of the mission have passed`) : `When the AI sees ${b(r.label || '…')}`}${r.delay > 0 ? `, wait ${fmtS(r.delay)}, then` : ' →'} ${actsText(r.acts || [], b, r)}${r.once ? ' (only once)' : ''}`;
   for (const s of r.acts || []) if (s.subs?.length) t += `. Inside this zone: ${s.subs.map(x => `${b(trigShort(x) || '…')} → ${actsText(x.acts, b, x)}`).join('; ')}`;
   return html ? t : t.replace(/<[^>]+>/g, '');
 }
@@ -207,7 +207,7 @@ const Rules = {
   /* the "until" checks that are running now */
   waits(){ return [this.seq?.cur?.w, this.slow?.w, this.boost?.w].filter(Boolean); },
   endBoost(){ if (!this.boost) return; S.speed = this.boost.prev; saveS(); this.log(this.boost.label, `Boost over · back to ${S.speed}%`); this.boost = null; },
-  newWait(s, r, now){ return canWait(s) && s.w && r && (s.w === 'gone' || s.wt) ? {mode:s.w, t:s.w === 'gone' ? trigOf(r) : s.wt, min:r.min ?? .7, seen:now, hit:false, max:s.wmax || 30} : null; },
+  newWait(s, r, now){ return canWait(s) && s.w && r && (s.w === 'gone' || s.wt) ? {mode:s.w, t:s.w === 'gone' ? trigOf(r) : s.wt, min:r.min ?? .7, seen:now, hit:false, max:safeOn(s.wsafe) ? s.wmax || 30 : Infinity} : null; },
   met(w, now){ return w.mode === 'gone' ? (now - w.seen > 1000 ? `${w.t.label || 'It'} is gone, carrying on` : '') : w.hit ? `${w.t.label || 'Seen'} · carrying on` : ''; },
   /* "the mission starts" and "after / every N s" (only in a real mission run) */
   timeTick(now){
@@ -311,7 +311,7 @@ const Rules = {
   startZone(s, r){
     if (this.zone?.st === s) return;
     const now = performance.now(), byLabel = (s.until === 'label' && s.endLabel) || !!endSensor(s);
-    this.zone = {k:s.k, dir:s.dir || 'b', st:s, r, label:r?.label || 'Zone', speed:s.speed, min:r?.min ?? .7, subs:s.subs || [], t0:now, until:now + (byLabel ? s.maxSecs : s.secs)*1000};
+    this.zone = {k:s.k, dir:s.dir || 'b', st:s, r, label:r?.label || 'Zone', speed:s.speed, min:r?.min ?? .7, subs:s.subs || [], t0:now, until:now + (byLabel ? (safeOn(s.safe) ? s.maxSecs : Infinity) : s.secs)*1000};
     for (const x of this.zone.subs){ this.armed[x.id] = true; this.done[x.id] = false; }
     this.log(this.zone.label, s.k === 'auto' ? `Auto zone: robot drives at ${s.speed}%, manual off` : s.k === 'park' ? `Parking mode: ${s.dir === 's' ? 'still' : `creeping ${PARK_DIR[s.dir] || 'backward'} at ${s.speed}%`}, manual off` : `Speed zone: max ${s.speed}%`);
     beep(740, .08); setTimeout(() => beep(990, .1), 120); this.apply();
@@ -412,7 +412,7 @@ const Rules = {
     const cnt = Object.entries(this.counts).map(([k, v]) => `${esc(k)} ${v}`).join(' · ');
     const pend = this.pending.length ? `${esc(this.pending[0].r.label)}: acting in ${fmtS(Math.max(0, (this.pending[0].at - now)/1000))}` : '';
     const steps = q && q.acts.length > 1 ? ` · step ${q.i + 1}/${q.acts.length}` : '';
-    const zEnd = () => endSensor(z.st) ? `Ends when the <b>${esc(SENS[z.st.endUS.s])} sensor is ${z.st.endUS.far ? 'farther' : 'closer'} than ${z.st.endUS.cm} cm</b> · safety stop in ${Math.ceil(Math.max(0, (z.until - now)/1000))} s` : z.st.until === 'label' && z.st.endLabel ? `Ends at <b>${esc(z.st.endLabel)}</b> · safety stop in ${Math.ceil(Math.max(0, (z.until - now)/1000))} s` : `Ends in ${Math.ceil(Math.max(0, (z.until - now)/1000))} s`;
+    const zEnd = () => endSensor(z.st) ? `Ends when the <b>${esc(SENS[z.st.endUS.s])} sensor is ${z.st.endUS.far ? 'greater' : 'less'} than ${z.st.endUS.cm} cm</b> ${isFinite(z.until) ? ` · safety stop in ${Math.ceil(Math.max(0, (z.until - now)/1000))} s` : ''}` : z.st.until === 'label' && z.st.endLabel ? `Ends at <b>${esc(z.st.endLabel)}</b> ${isFinite(z.until) ? ` · safety stop in ${Math.ceil(Math.max(0, (z.until - now)/1000))} s` : ''}` : `Ends in ${Math.ceil(Math.max(0, (z.until - now)/1000))} s`;
     const zIn = () => z.subs.length ? ` · inside: ${z.subs.map(x => esc(x.label)).join(', ')}` : '';
     const take = (dark) => `<button class="btn btn--sm ${dark ? 'btn--dark' : ''}" id="takeBtn">${icon('i-hand')}Take over <kbd>O</kbd></button>`;
     let cls = 'man', head = `${icon('i-key')}<b>MANUAL</b><span>you drive</span>`, sub = '', right = '';
@@ -454,6 +454,9 @@ setInterval(() => Rules.time(), 100);
    ===================================================================== */
 const getPath = p => p === '' ? Rules.form : p.split('.').reduce((o, k) => o?.[k], Rules.form);
 const parentOf = p => { const i = p.lastIndexOf('.'); return [getPath(p.slice(0, i)), +p.slice(i + 1)]; };
+/* safety stop: a tick box (on unless unticked) + the seconds */
+const safeOn = v => v !== false;
+function safeBox(path, onF, secF, on, secs, lim){ return `<label class="csafe ${on ? 'on' : ''}"><input type="checkbox" data-path="${path}" data-f="${onF}" ${on ? 'checked' : ''}><span>safety stop</span></label>${on ? `after${numIn(path, secF, secs, lim, 's')}` : '<small class="hint">off: no time limit</small>'}`; }
 const LIMITS = {cm:[3, 200, 1], speed:[15, 100, 5], beeps:[1, 5, 1], maxSecs:[5, 120, 5], zsecs:[2, 60, 1], wmax:[3, 120, 1], by:[5, 50, 5], times:[1, 10, 1], at:[1, 600, 1]};
 
 function renderRules(){
@@ -490,11 +493,11 @@ function stepRow(s, path, i, len, inZone, trig){
     zone = `<div class="czone">
       <div class="czrow"><span class="czl">${s.k === 'park' ? 'Parking ends at “Parked!”, or' : 'Zone ends'}</span>
         <div class="seg3"><button data-until="${path}" data-u="label" class="${s.until === 'label' ? 'on' : ''}">when it sees…</button><button data-until="${path}" data-u="sensor" class="${s.until === 'sensor' ? 'on' : ''}">${icon('i-sonar')}when a sensor…</button><button data-until="${path}" data-u="time" class="${s.until === 'time' ? 'on' : ''}">after a time</button></div>
-        ${s.until === 'label' ? `${objSel(path, 'endLabel', s.endLabel, 'Pick the end board', trigger)}<span class="czl">safety stop</span>${numIn(path, 'maxSecs', s.maxSecs, LIMITS.maxSecs, 's')}`
+        ${s.until === 'label' ? `${objSel(path, 'endLabel', s.endLabel, 'Pick the end board', trigger)}${safeBox(path, 'safe', 'maxSecs', safeOn(s.safe), s.maxSecs, LIMITS.maxSecs)}`
           : s.until === 'sensor' ? endSensorPick(s, path)
           : numIn(path, 'secs', s.secs, LIMITS.zsecs, 's')}
       </div>
-      <div class="czin"><div class="czh">${icon('i-rules')}<b>${s.k === 'park' ? 'Parking rules' : 'Inside this zone'}</b><small>${s.k === 'park' ? (subs.length ? 'these only work while parking. Finish with the <b>Parked!</b> action.' : 'e.g. <b>Back sensor closer than 12 cm</b> → <b>Parked!</b> · <b>Right sensor farther than 30 cm</b> → turn right 0.4 s') : subs.length ? 'these only work while the zone is on' : 'e.g. when it sees a turn sign, turn. When it sees a speed sign, change speed.'}</small></div>
+      <div class="czin"><div class="czh">${icon('i-rules')}<b>${s.k === 'park' ? 'Parking rules' : 'Inside this zone'}</b><small>${s.k === 'park' ? (subs.length ? 'these only work while parking. Finish with the <b>Parked!</b> action.' : 'e.g. <b>Back sensor less than 12 cm</b> → <b>Parked!</b> · <b>Right sensor greater than 30 cm</b> → turn right 0.4 s') : subs.length ? 'these only work while the zone is on' : 'e.g. when it sees a turn sign, turn. When it sees a speed sign, change speed.'}</small></div>
         ${subs.map((x, j) => subRow(x, `${path}.subs.${j}`)).join('')}
         ${subs.length < MAX_SUBS ? `<button class="cadd sm" data-addsub="${path}">${icon('i-plus')}${s.k === 'park' ? 'Add a parking rule' : 'Add a rule inside this zone'}</button>` : ''}
       </div>
@@ -503,7 +506,7 @@ function stepRow(s, path, i, len, inZone, trig){
   const wait = canWait(s) ? `<div class="cwait"><span class="czl">${A.secs ? 'How long' : 'How often'}</span>
       <div class="seg3"><button data-wmode="${path}" data-w="" class="${W ? '' : 'on'}">${A.secs ? 'for a time' : 'just once'}</button>${trig && isTime(trig) ? '' : `<button data-wmode="${path}" data-w="gone" class="${s.w === 'gone' ? 'on' : ''}">${esc(goneText(trig, x => x))}</button>`}<button data-wmode="${path}" data-w="see" class="${s.w === 'see' ? 'on' : ''}">until it sees…</button></div>
       ${s.w === 'see' ? subSel(s.wt || newTarget(), `${path}.wt`, 'Pick what it waits for') : ''}
-      ${W ? `<span class="czl">safety stop</span>${numIn(path, 'wmax', s.wmax || 30, LIMITS.wmax, 's')}` : ''}</div>` : '';
+      ${W ? safeBox(path, 'wsafe', 'wmax', safeOn(s.wsafe), s.wmax || 30, LIMITS.wmax) : ''}</div>` : '';
   return `<li class="cstep" style="--c:${A.c}">
     <div class="csh"><span class="csn">${i + 1}</span><span class="csi">${icon(s.k === 'stop' && W ? 'i-stop' : A.ic)}</span><b>${s.k === 'stop' && W ? 'Stop' : A.t}</b><span class="csf">${f}</span>
       <span class="cst"><button class="ibtn" data-mv="${path}" data-d="-1" title="Move up" aria-label="Move up" ${i ? '' : 'disabled'}>${icon('i-arrowup')}</button><button class="ibtn" data-mv="${path}" data-d="1" title="Move down" aria-label="Move down" ${i < len - 1 ? '' : 'disabled'}>${icon('i-arrowdown')}</button><button class="ibtn danger" data-sdel="${path}" title="Remove" aria-label="Remove">${icon('i-x')}</button></span></div>
@@ -513,13 +516,13 @@ function stepRow(s, path, i, len, inZone, trig){
 const sensIds = cur => { const ids = Prog.d.sensors.map(x => x.id); if (cur && SENS[cur] && !ids.includes(cur)) ids.push(cur); return ids; };
 const sensLbl = id => `${SENS[id]} sensor${Prog.sensor(id) ? '' : ' (not in Code)'}`;
 const noSens = () => `<div class="gempty">No ultrasonic sensors yet. Add an <b>Ultrasonic sensor</b> block in <b>Step 2 · Code</b> and upload it to the robot.<div style="margin-top:.6rem"><button class="btn btn--sm" data-gocode="1">${icon('i-code')}Go to Code</button></div></div>`;
-/* zone end: which sensor, closer / farther, how many cm */
+/* zone end: which sensor, less / greater, how many cm */
 function endSensorPick(s, path){
   if (!Prog.d.sensors.length && !s.endUS) return `<small class="hint">Add an <b>Ultrasonic sensor</b> block in <b>Step 2 · Code</b> first. <a href="#" class="lnk" data-gocode="1">Go to Code</a></small>`;
   const e = s.endUS || (s.endUS = {src:'us', s:Prog.d.sensors[0].id, cm:10, far:false}), p = `${path}.endUS`;
   return `<select class="inp cobj" data-path="${p}" data-f="s">${sensIds(e.s).map(id => `<option value="${id}" ${id === e.s ? 'selected' : ''}>${sensLbl(id)}</option>`).join('')}</select>
-    <div class="seg3"><button data-far="0" data-path="${p}" class="${e.far ? '' : 'on'}">closer than</button><button data-far="1" data-path="${p}" class="${e.far ? 'on' : ''}">farther than</button></div>${numIn(p, 'cm', e.cm, LIMITS.cm, 'cm')}
-    <span class="czl">safety stop</span>${numIn(path, 'maxSecs', s.maxSecs, LIMITS.maxSecs, 's')}`;
+    <div class="seg3"><button data-far="0" data-path="${p}" class="${e.far ? '' : 'on'}">less than</button><button data-far="1" data-path="${p}" class="${e.far ? 'on' : ''}">greater than</button></div>${numIn(p, 'cm', e.cm, LIMITS.cm, 'cm')}
+    ${safeBox(path, 'safe', 'maxSecs', safeOn(s.safe), s.maxSecs, LIMITS.maxSecs)}`;
 }
 /* pick a sensor (top-level WHEN) */
 function usPick(o, path){
@@ -530,7 +533,7 @@ function usPick(o, path){
   const miss = !Prog.sensor(o.s);
   return `<div class="lchips">${sensIds(o.s).map(id => `<button class="lchip ${id === o.s ? 'on' : ''} ${Prog.sensor(id) ? '' : 'dim'}" data-us="${id}" data-path="${path}" style="--c:#0EA5B7"><i></i>${sensLbl(id)}</button>`).join('')}</div>
     ${miss ? `<p class="hint cwarn">${icon('i-warn')}The ${SENS[o.s]} sensor was removed from your program. Add it back in <b>Step 2 · Code</b>, or pick another sensor. <button class="btn btn--sm" data-gocode="1">${icon('i-code')}Go to Code</button></p>` : ''}
-    <div class="cusrow">is<div class="seg3"><button data-far="0" data-path="${path}" class="${o.far ? '' : 'on'}">closer than</button><button data-far="1" data-path="${path}" class="${o.far ? 'on' : ''}">farther than</button></div>${numIn(path, 'cm', o.cm, LIMITS.cm, 'cm')}<small class="hint">${live ? `now: <b>${d ? d + ' cm' : 'nothing near'}</b>` : 'connect the robot to see live distances'}</small></div>`;
+    <div class="cusrow">is<div class="seg3"><button data-far="0" data-path="${path}" class="${o.far ? '' : 'on'}">less than</button><button data-far="1" data-path="${path}" class="${o.far ? 'on' : ''}">greater than</button></div>${numIn(path, 'cm', o.cm, LIMITS.cm, 'cm')}<small class="hint">${live ? `now: <b>${d ? d + ' cm' : 'nothing near'}</b>` : 'connect the robot to see live distances'}</small></div>`;
 }
 /* WHEN picker inside a zone: objects and sensors in one list */
 function subSel(x, path, ph = 'Pick an object or sensor'){
@@ -539,7 +542,7 @@ function subSel(x, path, ph = 'Pick an object or sensor'){
   return `<select class="inp cobj" data-path="${path}" data-f="trig"><option value="">${ph}</option>
     ${names.length ? `<optgroup label="The AI sees">${names.map(n => `<option ${!isUS(x) && norm(n) === norm(val) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>` : ''}
     ${sensIds(isUS(x) ? x.s : null).length ? `<optgroup label="Ultrasonic sensor">${sensIds(isUS(x) ? x.s : null).map(id => `<option value="__us:${id}" ${val === '__us:' + id ? 'selected' : ''}>${sensLbl(id)}</option>`).join('')}</optgroup>` : ''}${extra}</select>`
-    + (isUS(x) ? `<div class="seg3"><button data-far="0" data-path="${path}" class="${x.far ? '' : 'on'}">closer than</button><button data-far="1" data-path="${path}" class="${x.far ? 'on' : ''}">farther than</button></div>${numIn(path, 'cm', x.cm || 20, LIMITS.cm, 'cm')}` : '');
+    + (isUS(x) ? `<div class="seg3"><button data-far="0" data-path="${path}" class="${x.far ? '' : 'on'}">less than</button><button data-far="1" data-path="${path}" class="${x.far ? 'on' : ''}">greater than</button></div>${numIn(path, 'cm', x.cm || 20, LIMITS.cm, 'cm')}` : '');
 }
 function subRow(x, path){
   return `<div class="csub">
@@ -611,7 +614,7 @@ function renderRuleList(){
 function renderRuleLive(){
   const el = $('#rLive'); if (!el || Page.cur !== 'rules') return;
   const usH = usLive(), set = h => { if (el.dataset.h !== h){ el.dataset.h = h; el.innerHTML = h; } };
-  if (!Brain.model) return set(`<p class="hint">Train the AI in <b>Step 4</b>, then come back: point the camera at a sign and see which condition fires.</p>` + usH);
+  if (!Brain.model) return set(`<p class="hint">Train the AI in <b>Step 5</b>, then come back: point the camera at a sign and see which condition fires.</p>` + usH);
   if (Source.kind === 'none') return set(`<p class="hint">Turn on a camera to test your conditions live.</p>` + usH);
   const c = Engine.cur, conf = Engine.res?.conf || 0, n = c ? norm(c.name) : '', on = Rules.on();
   const row = (ok, col, ic, txt) => `<div class="rlh ${ok ? 'go' : ''}" style="--c:${col}">${icon(ic)}<span>${txt}</span></div>`;
@@ -705,7 +708,7 @@ function rulesEvents(){
   });
   /* typing: update the data and the sentence without re-drawing (keeps the cursor) */
   ed.addEventListener('input', e => {
-    const el = e.target, f = el.dataset.f; if (!Rules.form || !f || el.tagName === 'SELECT') return;
+    const el = e.target, f = el.dataset.f; if (!Rules.form || !f || el.tagName === 'SELECT' || el.type === 'checkbox') return;
     const o = getPath(el.dataset.path);
     if (f === 'min'){ Rules.form.min = +el.value/100; el.previousElementSibling.textContent = el.value + '%'; setRange(el); }
     else if (f === 'delay'){ Rules.form.delay = +el.value; el.previousElementSibling.textContent = +el.value ? fmtS(+el.value) : 'no wait'; setRange(el); }
@@ -716,6 +719,7 @@ function rulesEvents(){
   ed.addEventListener('change', e => {
     const el = e.target, f = el.dataset.f; if (!Rules.form || !f) return;
     const o = getPath(el.dataset.path);
+    if (el.type === 'checkbox'){ o[f] = el.checked; renderRuleEdit(); return; }
     if (el.tagName === 'SELECT' && f === 'trig'){ const v = el.value; if (v.startsWith('__us:')) Object.assign(o, {src:'us', s:v.slice(5), cm:o.cm || 20}); else Object.assign(o, {src:'ai', label:v}); renderRuleEdit(); return; }
     if (el.tagName === 'SELECT'){ o[f] = el.value; renderRuleEdit(); return; }
     if (el.type === 'number'){ o[f] = fixNum(f, o, +el.value); el.value = o[f]; sum(); }

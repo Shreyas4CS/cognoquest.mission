@@ -1247,3 +1247,44 @@ button,.btn,.ibtn,.obj,.stp,.hchip,.key,a{-webkit-tap-highlight-color:transparen
 .cropbox i[data-h="w"],.cropbox i[data-h="e"]{top:50%;width:12px;height:30px;border-radius:7px;cursor:ew-resize}
 .cropbox i[data-h="w"]{left:0}.cropbox i[data-h="e"]{left:100%}
 @media (pointer:coarse){.cropbox i{width:26px;height:26px}}
+
+/* six steps on a laptop: names only, so the header still fits */
+@media (min-width:1181px) and (max-width:1640px){
+  .stp small{display:none}
+  .stp{padding:.38rem .7rem .38rem .4rem;gap:.45rem}
+  .stp b{white-space:nowrap}
+  .sline{width:14px}
+}
+@media (min-width:1181px) and (max-width:1440px){
+  .ahead>div{gap:.6rem}
+  #camChipTxt{display:none}                 /* the phone icon and the dot still show it; the name is in the tooltip */
+  .hchip{padding:.5rem .6rem}
+}
+@media (min-width:1181px) and (max-width:1320px){
+  #bleChipTxt{display:none}
+  .ahead .logo{height:30px}
+  .stp{padding:.36rem .55rem .36rem .36rem}
+}
+/* tablets / small laptops: step numbers, with the name of the current step only */
+@media (min-width:761px) and (max-width:1180px){
+  .stp:not(.on) b{display:none}
+  .stp:not(.on){padding:.36rem}
+  .sline{width:12px}
+}
+@media (min-width:761px) and (max-width:1180px){
+  #camChipTxt,#bleChipTxt{display:none}
+  .ahead>div{gap:.5rem}
+  .hchip{padding:.45rem .55rem}
+}
+@media (min-width:761px) and (max-width:900px){
+  .stp.on b{display:none}
+  .stp.on{padding:.36rem}
+  .ahead .logo{height:28px}
+}
+@media (min-width:761px) and (max-width:900px){ .sline{display:none} .stepper{gap:.25rem} }
+/* phones: six steps in the second row, the name only on the current step */
+@media (max-width:760px){
+  .stp:not(.on) b{display:none}
+  .stp:not(.on){flex:none;padding:.36rem .32rem}
+  .stp.on{flex:1}
+}

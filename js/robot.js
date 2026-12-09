@@ -60,7 +60,7 @@ function renderBle(){
   $('#bleChip').classList.toggle('on', c); $('#bleChipDot').dataset.s = c ? 'ok' : BLE.connecting ? 'busy' : '';
   $('#bleChipTxt').textContent = c ? (BLE.name || BLE.dev?.name || 'Robot') : BLE.connecting ? 'Connecting…' : 'Robot';
   if (Page.cur === 'mission' && Mission.state === 'idle') Mission.render();
-  if (Page.cur === 'code') renderCode(); if (Page.cur === 'rules') renderObs(); renderDist(); renderStepper();
+  if (Page.cur === 'code') renderCode(); if (Page.cur === 'calib') renderCalib(); if (Page.cur === 'rules') renderObs(); renderDist(); renderStepper();
 }
 async function bleToggle(){
   if (BLE.connected){ if (await modal({title:'Disconnect the robot?', text:'The robot stops. You can reconnect any time.', ok:'Disconnect', danger:true})){ Drive.stopAll(); BLE.disconnect(); } }

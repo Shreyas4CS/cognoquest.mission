@@ -34,7 +34,7 @@ const PROG_DEF = () => ({name:'CognoAIV-Car-01', sensors:[], keys:[], obs:[]}); 
 function obsText(o, html = true){
   const b = s => html ? `<b>${esc(s)}</b>` : s, A = OACT[o.act];
   const what = {STOP:b('stop'), SLOW:`${b('slow down')} to ${o.speed}%`, LEFT:`${b('steer left')} for ${fmtS(o.secs)} at ${o.speed}%`, RIGHT:`${b('steer right')} for ${fmtS(o.secs)} at ${o.speed}%`, BACK:`${b('back up')} for ${fmtS(o.secs)} at ${o.speed}%`}[o.act];
-  return `When the ${b(SENS[o.s] + ' sensor')} is closer than ${b(o.cm + ' cm')} → ${what}${o.always ? ' · always' : ' · in Auto drive'}`;
+  return `When the ${b(SENS[o.s] + ' sensor')} is less than ${b(o.cm + ' cm')} → ${what}${o.always ? ' · always' : ' · in Auto drive'}`;
 }
 
 const Prog = {
@@ -124,7 +124,7 @@ function renderCode(){
     <div class="blk lock">${icon('i-lock')}Motor driver pins <span class="fix">ENA 13</span><span class="fix">IN1 12</span><span class="fix">IN2 14</span><span class="fix">ENB 27</span><span class="fix">IN3 26</span><span class="fix">IN4 25</span><small>Fixed for every team.</small></div>
     <div class="blk ${bad.has('name') ? 'bad' : ''}" style="--c:var(--violet)">${icon('i-bt')}Bluetooth name <span class="fix">Cogno</span><input id="cName" maxlength="19" value="${esc(d.name.replace(/^Cogno/, ''))}" aria-label="Bluetooth name after Cogno"></div>
     ${d.sensors.map(s => `<div class="blk ${bad.has('s' + s.id) ? 'bad' : ''}" style="--c:#0EA5B7">${icon('i-sonar')}Ultrasonic sensor <select data-sid="${s.id}" data-sf="id">${Object.entries(SENS).map(([k, v]) => `<option value="${k}" ${k === s.id ? 'selected' : ''} ${k !== s.id && Prog.sensor(k) ? 'disabled' : ''}>${v}</option>`).join('')}</select> TRIG <select data-sid="${s.id}" data-sf="trig">${pinOpts(TRIG_PINS, s.trig, taken)}</select> ECHO <select data-sid="${s.id}" data-sf="echo">${pinOpts(ECHO_PINS, s.echo, taken)}</select><button class="x" data-xs="${s.id}" title="Remove block" aria-label="Remove block">${icon('i-x')}</button></div>`).join('')}
-    ${nObs ? `<div class="blk" style="--c:#E07A1F">${icon('i-sonar')}Obstacle rules: ${nObs} <small>Made in <a href="#" class="lnk" data-go="rules">Step 3 · Conditions</a>. They are uploaded with this program.</small></div>` : ''}
+    ${nObs ? `<div class="blk" style="--c:#E07A1F">${icon('i-sonar')}Obstacle rules: ${nObs} <small>Made in <a href="#" class="lnk" data-go="rules">Step 4 · Conditions</a>. They are uploaded with this program.</small></div>` : ''}
     <div class="bhat" style="--c:var(--sky)">${icon('i-key')}When a key is pressed</div>
     ${d.keys.map((k, i) => `<div class="blk ${bad.has('k' + k.k) ? 'bad' : ''}" style="--c:${k.m.startsWith('sp') ? '#7C4DFF' : 'var(--sky-d)'}">When <select data-ki="${i}" data-kf="k">${PKEYS.map(x => `<option value="${x}" ${x === k.k ? 'selected' : ''} ${x !== k.k && usedKeys.has(x) ? 'disabled' : ''}>${PKEY_LBL(x)}</option>`).join('')}</select> is pressed → <select data-ki="${i}" data-kf="m">${moveOpts(k.m)}</select><button class="x" data-xk="${i}" title="Remove block" aria-label="Remove block">${icon('i-x')}</button></div>`).join('')}
     ${pr.length ? `<div class="warnlist" style="margin-top:.5rem">${pr.map(x => `<span class="tag bad">${esc(x.t)}</span>`).join('')}</div>` : ''}`;
@@ -133,7 +133,7 @@ function renderCode(){
     <div class="blk ${freeKeys.length ? '' : 'off'}" draggable="true" data-add="key" style="--c:var(--sky-d)">${icon('i-key')}When key is pressed → move</div>
     <div class="blk ${freeKeys.length ? '' : 'off'}" draggable="true" data-add="speed" style="--c:#7C4DFF">${icon('i-gauge')}When key is pressed → set speed</div>`;
   renderCodeRobot(); renderDist();
-  $('#toTrain3').innerHTML = `<span class="ni">${icon('i-rules')}</span><span><b>Next: set the conditions</b><small>${Prog.synced() ? 'Program is on the robot' : 'You can upload your program any time'}</small></span><span class="go">Conditions${icon('i-next')}</span>`;
+  $('#toTrain3').innerHTML = `<span class="ni">${icon('i-motor')}</span><span><b>Next: calibrate &amp; check</b><small>${Prog.synced() ? 'Program is on the robot · now test the motors and sensors' : 'Upload your program, then test the motors and sensors'}</small></span><span class="go">Calibrate${icon('i-next')}</span>`;
 }
 function renderCodeRobot(){
   const el = $('#cRobot'); if (!el) return;
@@ -206,7 +206,7 @@ function codeEvents(){
   prog.addEventListener('dragover', e => { if (!dragKind) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; prog.classList.add('drop'); });
   prog.addEventListener('dragleave', () => prog.classList.remove('drop'));
   prog.addEventListener('drop', e => { e.preventDefault(); prog.classList.remove('drop'); const k = e.dataTransfer.getData('text/plain') || dragKind; dragKind = null; if (k === 'sensor' || k === 'key' || k === 'speed') addBlock(k); });
-  $('#toTrain3').onclick = () => Page.set('rules');
+  $('#toTrain3').onclick = () => Page.set('calib');
 }
 
 /* ---------- obstacle rules (in Step 2 · Conditions) ---------- */

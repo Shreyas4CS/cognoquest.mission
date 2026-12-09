@@ -8,11 +8,12 @@ const Page = {
   set(p, force){
     if (Shoot.on) Shoot.stop();
     if (p !== 'mission' && Drive.moving()) Drive.stopAll();
+    if (p !== 'calib') Calib.stop(true);
     const changed = p !== this.cur || force; this.cur = p; LS.set('page', p);
-    const ids = {collect:'#pCollect', rules:'#pRules', code:'#pCode', train:'#pTrain', mission:'#pMission'};
+    const ids = {collect:'#pCollect', rules:'#pRules', code:'#pCode', calib:'#pCalib', train:'#pTrain', mission:'#pMission'};
     if (p !== 'mission') Rules.clear(true);
     for (const [k, id] of Object.entries(ids)) $(id).hidden = k !== p;
-    $('#vApp .agrid').classList.toggle('nocam', ['code', 'rules', 'train'].includes(p));
+    $('#vApp .agrid').classList.toggle('nocam', ['code', 'calib', 'rules', 'train'].includes(p));
     $('#cluster').hidden = p !== 'mission';
     $('#zone').closest('label').hidden = p === 'collect';            // Collect uses the box you drag on the picture
     if (changed){ const el = $(ids[p]); [...el.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 8))); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); el.scrollTop = 0; window.scrollTo({top:0, behavior:'smooth'}); }
@@ -20,6 +21,7 @@ const Page = {
     if (p === 'train') renderTrain();
     if (p === 'rules'){ Rules.form = null; Prog.oForm = null; renderRules(); }
     if (p === 'code') renderCode();
+    if (p === 'calib'){ Calib.asked = null; renderCalib(); }
     if (p === 'mission'){ Mission.render(); renderKeys(); renderDrive(); renderGyro(); renderDist(); $('#modeBar').dataset.k = ''; Rules.renderBar(); }
     Engine.reset(); renderStepper(); renderMode(); renderHud(); predT = 0; renderPreds();
   }
@@ -27,10 +29,12 @@ const Page = {
 function renderStepper(){
   const objs = Data.ready().filter(c => !c.bg).length, c1 = objs >= 2, c2 = !!Brain.model && !Brain.stale();
   const c15 = Rules.list.length > 0;
-  const set = (p, done) => { const b = $(`.stp[data-p="${p}"]`); b.classList.toggle('on', Page.cur === p); b.classList.toggle('done', done && Page.cur !== p); b.querySelector('.sn').innerHTML = done && Page.cur !== p ? icon('i-check') : {collect:1, code:2, rules:3, train:4, mission:5}[p]; };
+  const set = (p, done) => { const b = $(`.stp[data-p="${p}"]`); b.classList.toggle('on', Page.cur === p); b.classList.toggle('done', done && Page.cur !== p); b.querySelector('.sn').innerHTML = done && Page.cur !== p ? icon('i-check') : {collect:1, code:2, calib:3, rules:4, train:5, mission:6}[p]; };
   const c17 = Prog.synced();
-  set('collect', c1); set('rules', c15); set('code', c17); set('train', c2); set('mission', Mission.state === 'done');
-  $('#l1').classList.toggle('done', c1); $('#l15').classList.toggle('done', c15); $('#l17').classList.toggle('done', c17); $('#l2').classList.toggle('done', c2);
+  const c25 = Calib.done(), cc = Calib.checks();
+  set('collect', c1); set('calib', c25); set('rules', c15); set('code', c17); set('train', c2); set('mission', Mission.state === 'done');
+  $('#l1').classList.toggle('done', c1); $('#l15').classList.toggle('done', c15); $('#l17').classList.toggle('done', c17); $('#l25').classList.toggle('done', c25);
+  $('#s25sub').textContent = c25 ? 'All working' : cc.ok ? `${cc.ok}/${cc.ids.length} checked` : 'Motors & sensors'; $('#l2').classList.toggle('done', c2);
   $('#s17sub').textContent = c17 ? 'On robot' : `${Prog.d.sensors.length} sensor${Prog.d.sensors.length === 1 ? '' : 's'} · ${Prog.d.keys.length} keys`;
   $('#s15sub').textContent = c15 ? `${Rules.on().length} on` : 'None yet';
   $('#s1sub').textContent = `${Data.real().length} objects · ${Data.total()} photos`;
@@ -289,7 +293,7 @@ $('#selCard').addEventListener('change', async e => {
 $('#upFile').onchange = e => Upload.files([...e.target.files]);
 $('#toTrain').onclick = () => Page.set('code');
 $('#toTrain2').onclick = () => Page.set('train');
-rulesEvents(); obsEvents(); codeEvents(); renderKeys();
+rulesEvents(); obsEvents(); codeEvents(); calibEvents(); renderKeys();
 // train
 $('#trainBtn').onclick = () => Brain.train();
 $('#sendBtn').onclick = () => Brain.send();

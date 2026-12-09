@@ -29,7 +29,7 @@ const Mission = {
   scanning(){ return this.state === 'search' || this.state === 'run'; },
   start(){
     if (Source.kind === 'none'){ toast('Turn on a camera first', 'warn'); return; }
-    if (!Brain.model){ toast('Train the model first (Step 2)', 'warn'); return; }
+    if (!Brain.model){ toast('Train the model first (Step 5)', 'warn'); return; }
     S.team = ($('#teamIn')?.value || S.team).trim(); saveS();
     if (!S.team){ toast('Type your team name first', 'warn'); $('#teamIn')?.focus(); return; }
     this.state = 'search'; this.sT0 = performance.now(); this.m = null;
@@ -313,7 +313,7 @@ function renderDet(){
   } else {
     col = c ? c.color : col; pct = c && r?.c === c ? Math.round(r.conf*100) : 0;
     name = !Brain.model ? 'Not trained yet' : !AI.ready ? 'AI loading…' : c ? c.name : r?.c ? `Checking ${r.c.name}…` : 'Nothing seen';
-    why = !Brain.model ? 'Train the model in Step 2' : c && r?.text && r.c?.id === c.id ? `Read the word “${r.text}” · any colour` : c ? (Mission.state === 'run' ? (Mission.m.cap === 'auto' ? 'Auto capture is on' : 'Press C to capture') : 'Inside the AI box') : (r?.why || 'Point the camera at a trained object');
+    why = !Brain.model ? 'Train the model in Step 5' : c && r?.text && r.c?.id === c.id ? `Read the word “${r.text}” · any colour` : c ? (Mission.state === 'run' ? (Mission.m.cap === 'auto' ? 'Auto capture is on' : 'Press C to capture') : 'Inside the AI box') : (r?.why || 'Point the camera at a trained object');
     $('#detPct').textContent = pct + '%'; $('#detPct').nextElementSibling.textContent = 'sure';
   }
   $('#detSw').style.background = col; $('#detName').textContent = name; $('#detWhy').textContent = why;

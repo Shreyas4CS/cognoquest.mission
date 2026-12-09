@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/conditions.css">
 <link rel="stylesheet" href="css/fit-screen.css">
 <link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/calibrate.css">
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"></div>
@@ -276,11 +277,13 @@
       <span class="sline" id="l1"><i></i></span>
       <button class="stp" data-p="code"><span class="sn">2</span><span><b>Code</b><small id="s17sub">Not uploaded</small></span></button>
       <span class="sline" id="l17"><i></i></span>
-      <button class="stp" data-p="rules"><span class="sn">3</span><span><b><span class="hide-sm">Conditions</span><span class="show-sm">Rules</span></b><small id="s15sub">None yet</small></span></button>
+      <button class="stp" data-p="calib"><span class="sn">3</span><span><b><span class="hide-sm">Calibrate</span><span class="show-sm">Check</span></b><small id="s25sub">Motors &amp; sensors</small></span></button>
+      <span class="sline" id="l25"><i></i></span>
+      <button class="stp" data-p="rules"><span class="sn">4</span><span><b><span class="hide-sm">Conditions</span><span class="show-sm">Rules</span></b><small id="s15sub">None yet</small></span></button>
       <span class="sline" id="l15"><i></i></span>
-      <button class="stp" data-p="train"><span class="sn">4</span><span><b>Train</b><small id="s2sub">Not trained</small></span></button>
+      <button class="stp" data-p="train"><span class="sn">5</span><span><b>Train</b><small id="s2sub">Not trained</small></span></button>
       <span class="sline" id="l2"><i></i></span>
-      <button class="stp" data-p="mission"><span class="sn">5</span><span><b>Mission</b><small id="s3sub">Drive &amp; capture</small></span></button>
+      <button class="stp" data-p="mission"><span class="sn">6</span><span><b>Mission</b><small id="s3sub">Drive &amp; capture</small></span></button>
     </nav>
     <div class="hright">
       <span class="hchip htimer" id="hTimer" hidden>05:00</span>
@@ -355,7 +358,7 @@
 
     <!-- ===== 3 CONDITIONS ===== -->
     <aside class="side" id="pRules" hidden>
-      <div class="phead"><div><span class="k">Step 3</span><h1>Conditions</h1><p>When the AI sees something, the robot does what you tell it. Build each condition like a sentence: <b>WHEN</b> it sees… <b>DO</b>…</p></div><span class="tag violet" id="rTag">0 conditions</span></div>
+      <div class="phead"><div><span class="k">Step 4</span><h1>Conditions</h1><p>When the AI sees something, the robot does what you tell it. Build each condition like a sentence: <b>WHEN</b> it sees… <b>DO</b>…</p></div><span class="tag violet" id="rTag">0 conditions</span></div>
       <div class="pcol rmain">
       <div class="panel cedit" id="rEdit" hidden></div>
       <div class="panel" id="rLivePanel"><div class="ph"><h2><svg class="i"><use href="#i-eye"/></svg>Live check</h2></div><div class="pb" id="rLive"></div></div>
@@ -377,9 +380,23 @@
       <button class="nextcta" id="toTrain3"></button>
     </aside>
 
+    <!-- ===== 3 CALIBRATE ===== -->
+    <aside class="side" id="pCalib" hidden>
+      <div class="phead"><div><span class="k">Step 3</span><h1>Calibrate &amp; check</h1><p>Test every motor and sensor before you drive: each test shows if it works, and how to fix it if not.</p></div><span class="tag violet" id="calTag">0 checks</span></div>
+      <div class="panel" id="calRobot"></div>
+      <div class="pcol">
+        <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-motor"/></svg>Motors</h2><div class="r"><small class="hint">Wheels off the table, or plenty of space</small></div></div><div class="pb" id="calMotors"></div></div>
+      </div>
+      <div class="pcol">
+        <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-compass"/></svg>Drive straight &amp; turn</h2></div><div class="pb" id="calTune"></div></div>
+        <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Ultrasonic sensors</h2></div><div class="pb" id="calSens"></div></div>
+      </div>
+      <button class="nextcta" id="toRules4"><span class="ni"><svg class="i"><use href="#i-rules"/></svg></span><span><b>Next: set the conditions</b><small>Your robot is checked and tuned</small></span><span class="go">Conditions<svg class="i"><use href="#i-next"/></svg></span></button>
+    </aside>
+
     <!-- ===== 4 TRAIN ===== -->
     <aside class="side" id="pTrain" hidden>
-      <div class="phead"><div><span class="k">Step 4</span><h1>Train the AI</h1><p>The AI learns from your photos and tests itself on photos it never saw.</p></div><span class="tag" id="trTag">Not trained</span></div>
+      <div class="phead"><div><span class="k">Step 5</span><h1>Train the AI</h1><p>The AI learns from your photos and tests itself on photos it never saw.</p></div><span class="tag" id="trTag">Not trained</span></div>
       <div class="pcol">
       <div class="panel"><div class="pb" style="padding-top:1.1rem">
         <div class="dsrow"><div class="stat"><b id="dsObj">0</b><small>objects ready</small></div><div class="stat"><b id="dsImg">0</b><small>photos</small></div><div class="stat"><b id="dsAcc">—</b><small>accuracy</small></div></div>
@@ -404,7 +421,7 @@
 
     <!-- ===== 3 MISSION ===== -->
     <aside class="side" id="pMission" hidden>
-      <div class="phead"><div><span class="k">Step 5</span><h1>Mission</h1><p>Drive with the keyboard, find the START QR and follow the rules.</p></div><span class="tag brand" id="mTag">Ready</span></div>
+      <div class="phead"><div><span class="k">Step 6</span><h1>Mission</h1><p>Drive with the keyboard, find the START QR and follow the rules.</p></div><span class="tag brand" id="mTag">Ready</span></div>
       <div class="panel modebar idle" id="modeBar"></div>
       <div class="panel mstate" id="mBox"></div>
       <div class="panel" id="drivePanel">
@@ -515,6 +532,7 @@
 <script defer src="js/robot.js"></script>
 <script defer src="js/conditions.js"></script>
 <script defer src="js/code-blocks.js"></script>
+<script defer src="js/calibrate.js"></script>
 <script defer src="js/vision.js"></script>
 <script defer src="js/collect-train.js"></script>
 <script defer src="js/mission.js"></script>
