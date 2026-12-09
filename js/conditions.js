@@ -18,24 +18,43 @@ const ACT = {
   left: {g:'move', t:'Turn left', sh:'Left', ic:'i-turnl', c:'#10C08A', d:'Spins left for some seconds.', secs:[.1, 3, .1], speed:1, move:'l', def:{secs:.7, speed:60}},
   right:{g:'move', t:'Turn right', sh:'Right', ic:'i-turnr', c:'#10C08A', d:'Spins right for some seconds.', secs:[.1, 3, .1], speed:1, move:'r', def:{secs:.7, speed:60}},
   uturn:{g:'move', t:'U-turn', sh:'U-turn', ic:'i-uturn', c:'#10C08A', d:'Spins round for some seconds.', secs:[.1, 4, .1], speed:1, move:'r', def:{secs:1.4, speed:60}},
+  curvel:{g:'move', t:'Curve left', sh:'Curve L', ic:'i-turnl', c:'#0B8F6B', d:'Drives forward while bending left, like a car on a bend.', secs:[.1, 5, .1], speed:1, move:'cl', def:{secs:1, speed:60}},
+  curver:{g:'move', t:'Curve right', sh:'Curve R', ic:'i-turnr', c:'#0B8F6B', d:'Drives forward while bending right.', secs:[.1, 5, .1], speed:1, move:'cr', def:{secs:1, speed:60}},
+  lane: {g:'move', t:'Change lane', sh:'Lane', ic:'i-switch', c:'#0B8F6B', d:'Half turn, a short drive, half turn back: moves over one lane (uses your Q / E turn time).', secs:[.2, 3, .1], speed:1, side:1, combo:1, def:{secs:.8, speed:50, side:'l'}},
+  around:{g:'move', t:'Go around it', sh:'Go around', ic:'i-rot', c:'#0B8F6B', d:'Drives round an obstacle and back to the same line (uses your Q / E turn time).', secs:[.2, 3, .1], speed:1, side:1, combo:1, def:{secs:.8, speed:50, side:'r'}},
+  dance:{g:'move', t:'Victory dance', sh:'Dance', ic:'i-sparkle', c:'#FF4F87', d:'Wiggles left and right and honks. For the finish line!', combo:1, def:{speed:60}},
   speed:{g:'speed', t:'Change speed', sh:'Speed', ic:'i-gauge', c:'#D69A00', d:'In a zone: the new zone speed. Outside a zone: your driving speed.', speed:1, def:{speed:40}},
+  faster:{g:'speed', t:'Speed up by', sh:'Faster', ic:'i-up', c:'#D69A00', d:'Adds to the speed (the zone speed inside a zone).', by:1, def:{by:10}},
+  slower:{g:'speed', t:'Slow down by', sh:'Slower', ic:'i-down', c:'#D69A00', d:'Takes some speed away (the zone speed inside a zone).', by:1, def:{by:10}},
+  boost:{g:'speed', t:'Boost for a while', sh:'Boost', ic:'i-gauge', c:'#E8590C', d:'A faster driving speed for some seconds, then back to normal. Great on a straight.', secs:[1, 15, 1], speed:1, def:{secs:3, speed:90}},
   slow: {g:'speed', t:'Slow down for a while', sh:'Slow', ic:'i-slow', c:'#D69A00', d:'Caps the speed for some seconds, e.g. at a speed breaker.', secs:[1, 15, 1], speed:1, def:{secs:4, speed:40}},
   auto: {g:'zone', t:'Auto drive zone', sh:'Auto drive', ic:'i-robot', c:'#7C5CFF', d:'Keyboard off: the robot drives itself until the zone ends. Add rules inside it.', speed:1, zone:1, def:{speed:30}},
   zone: {g:'zone', t:'Speed limit zone', sh:'Speed zone', ic:'i-pin', c:'#1E9BFF', d:'You keep driving, but the speed is capped until the zone ends. Add rules inside it.', speed:1, zone:1, def:{speed:30}},
   end:  {g:'zone', t:'End the zone', sh:'End zone', ic:'i-flag', c:'#08946A', d:'For a "zone end" board. Ends any auto or speed zone.'},
+  wait: {g:'flow', t:'Wait', sh:'Wait', ic:'i-clock', c:'#636D8C', d:'Waits before the next action. The robot is NOT stopped: you keep driving.', secs:[.5, 30, .5], def:{secs:2}},
+  repeat:{g:'flow', t:'Repeat the actions above', sh:'Repeat', ic:'i-rot', c:'#636D8C', d:'Runs the actions above it again (since the last Repeat). E.g. a zig-zag.', times:1, def:{times:2}},
+  ignore:{g:'flow', t:'Ignore it for a while', sh:'Ignore', ic:'i-eye', c:'#636D8C', d:'This condition will not fire again for some seconds, so one sign is not counted twice.', secs:[1, 60, 1], def:{secs:8}},
   honk: {g:'signal', t:'Honk', sh:'Honk', ic:'i-bell', c:'#E07A1F', d:'Sounds the horn and keeps going.', def:{beeps:2}},
   say:  {g:'signal', t:'Say it', sh:'Say', ic:'i-speak', c:'#E07A1F', d:'The laptop speaks your sentence out loud.', def:{text:''}},
-  photo:{g:'signal', t:'Take a photo', sh:'Photo', ic:'i-shot', c:'#FF4F87', d:'Captures a mission photo, like pressing C.'},
-  count:{g:'signal', t:'Count it', sh:'Count', ic:'i-plus', c:'#636D8C', d:'Counts how many times it is seen.'}
+  sound:{g:'signal', t:'Play a sound', sh:'Sound', ic:'i-bell', c:'#E07A1F', d:'The laptop plays a chime, a siren, an alarm or a win tune.', def:{snd:'chime'}},
+  show: {g:'signal', t:'Show on screen', sh:'Show', ic:'i-sign', c:'#E07A1F', d:'Shows big words on the camera picture for 3 seconds, for the judges and the crowd.', def:{text:''}},
+  photo:{g:'mission', t:'Take a photo', sh:'Photo', ic:'i-shot', c:'#FF4F87', d:'Captures a mission photo, like pressing C.'},
+  checkpoint:{g:'mission', t:'Mark a checkpoint', sh:'Checkpoint', ic:'i-flag', c:'#7C5CFF', d:'Saves a split time (Checkpoint 1, 2, …) in the mission report.'},
+  count:{g:'mission', t:'Count it', sh:'Count', ic:'i-plus', c:'#636D8C', d:'Counts how many times it is seen.'}
 };
-const ACT_GROUPS = [['stop', 'Stop'], ['move', 'Move'], ['speed', 'Speed'], ['zone', 'Zones'], ['signal', 'Sound & more']];
+const ACT_GROUPS = [['stop', 'Stop'], ['move', 'Move'], ['speed', 'Speed'], ['flow', 'Wait & repeat'], ['zone', 'Zones'], ['signal', 'Sound & screen'], ['mission', 'Mission']];
+const SOUNDS = {chime:'Chime', siren:'Siren', alarm:'Alarm', win:'Win tune'};
 const ZONE_DEF = {until:'time', secs:8, endLabel:'', maxSecs:20};
-const RULE_DEF = {src:'ai', label:'', s:'F', cm:20, min:.7, delay:0, once:false, on:true, acts:[]};
+const RULE_DEF = {src:'ai', label:'', s:'F', cm:20, far:false, at:30, every:false, min:.7, delay:0, once:false, on:true, acts:[]};
 /* a trigger is either an object the AI sees (src 'ai') or an ultrasonic sensor reading closer than cm (src 'us') */
+/* more triggers: 'start' (the mission starts) and 'timer' (after / every N seconds of the mission) */
 const isUS = o => o?.src === 'us';
-const usName = o => `${SENS[o.s] || o.s} sensor < ${o.cm} cm`;
-const trigShort = o => isUS(o) ? usName(o) : o.label;
-function syncLabel(o){ if (isUS(o)) o.label = usName(o); return o; }
+const isAI = o => !o?.src || o.src === 'ai';
+const isTime = o => o?.src === 'start' || o?.src === 'timer';
+const usName = o => `${SENS[o.s] || o.s} sensor ${o.far ? '>' : '<'} ${o.cm} cm`;
+const timeName = o => o.src === 'start' ? 'Mission start' : `${o.every ? 'Every' : 'After'} ${o.at} s`;
+const trigShort = o => isUS(o) ? usName(o) : isTime(o) ? timeName(o) : o.label;
+function syncLabel(o){ if (isUS(o)) o.label = usName(o); else if (isTime(o)) o.label = timeName(o); return o; }
 const MAX_ACTS = 10, MAX_SUBS = 8;
 const fmtS = v => (Math.round(v*10)/10).toString().replace(/\.0$/, '') + ' s';
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -43,7 +62,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 function newStep(k){ if (k === 'stopw') return {k:'stop', secs:3, w:'gone', wmax:30}; const A = ACT[k]; return {k, ...clone(A.def || {}), ...(A.zone ? {...ZONE_DEF, subs:[]} : {})}; }
 /* "until": a timed or one-off action can instead keep going until the trigger is gone, or until the AI sees something else
    s.w = '' (for a time / once) | 'gone' | 'see' · s.wt = what it waits for {src, label, s, cm} · s.wmax = safety stop (s) */
-const WAIT_K = ['stop', 'fwd', 'back', 'left', 'right', 'uturn', 'slow', 'honk', 'say'];
+const WAIT_K = ['stop', 'fwd', 'back', 'left', 'right', 'uturn', 'curvel', 'curver', 'slow', 'boost', 'wait', 'honk', 'say'];
 const canWait = s => WAIT_K.includes(s.k);
 const newTarget = () => ({src:'ai', label:'', s:'F', cm:20});
 const normStep = s => s.k === 'stopw' ? {k:'stop', secs:3, w:'gone', wmax:30} : s;
@@ -72,12 +91,17 @@ function stepText(s, b, trig){
     left:`${b('turn left')} at ${s.speed}% ${D}`, right:`${b('turn right')} at ${s.speed}% ${D}`, uturn:`${b('U-turn')} at ${s.speed}% ${D}`,
     speed:`${b('change speed')} to ${s.speed}%`, slow:`${b('slow to ' + s.speed + '%')} ${D}`,
     auto:`${b('drive itself')} at ${s.speed}% ${zoneEndText(s, b)}`, zone:`${b('limit speed')} to ${s.speed}% ${zoneEndText(s, b)}`, end:b('end the zone'),
-    honk:`${b('honk')} ${s.beeps}×${R}`, say:`${b('say')} “${esc(s.text || '…')}”${R}`, photo:b('take a photo'), count:b('count it')}[s.k];
+    honk:`${b('honk')} ${s.beeps}×${R}`, say:`${b('say')} “${esc(s.text || '…')}”${R}`, photo:b('take a photo'), count:b('count it'),
+    curvel:`${b('curve left')} at ${s.speed}% ${D}`, curver:`${b('curve right')} at ${s.speed}% ${D}`,
+    lane:`${b('change lane to the ' + (s.side === 'r' ? 'right' : 'left'))}`, around:`${b('go around it on the ' + (s.side === 'l' ? 'left' : 'right'))}`, dance:b('do a victory dance'),
+    faster:`${b('speed up')} by ${s.by}%`, slower:`${b('slow down')} by ${s.by}%`, boost:`${b('boost to ' + s.speed + '%')} ${D}`,
+    wait:`${b('wait')} ${D} (you keep driving)`, repeat:`${b('repeat the actions above')} ${s.times} more time${s.times > 1 ? 's' : ''}`, ignore:`${b('ignore it')} for ${fmtS(s.secs)}`,
+    sound:`${b('play the ' + (SOUNDS[s.snd] || 'chime').toLowerCase())}`, show:`${b('show')} “${esc(s.text || '…')}” on screen`, checkpoint:b('mark a checkpoint')}[s.k];
 }
 function actsText(acts, b, trig){ return acts.length ? acts.map(s => stepText(s, b, trig)).join(', then ') : '<i>nothing yet</i>'; }
 function ruleText(r, html = true){
   const b = s => html ? `<b>${esc(s)}</b>` : s;
-  let t = `${isUS(r) ? `When the ${b((SENS[r.s] || '…') + ' sensor')} is closer than ${b(r.cm + ' cm')}` : `When the AI sees ${b(r.label || '…')}`}${r.delay > 0 ? `, wait ${fmtS(r.delay)}, then` : ' →'} ${actsText(r.acts || [], b, r)}${r.once ? ' (only once)' : ''}`;
+  let t = `${isUS(r) ? `When the ${b((SENS[r.s] || '…') + ' sensor')} is ${r.far ? 'farther' : 'closer'} than ${b(r.cm + ' cm')}` : r.src === 'start' ? `When the ${b('mission starts')}` : r.src === 'timer' ? (r.every ? `${b('Every ' + r.at + ' s')} of the mission` : `When ${b(r.at + ' s')} of the mission have passed`) : `When the AI sees ${b(r.label || '…')}`}${r.delay > 0 ? `, wait ${fmtS(r.delay)}, then` : ' →'} ${actsText(r.acts || [], b, r)}${r.once ? ' (only once)' : ''}`;
   for (const s of r.acts || []) if (s.subs?.length) t += `. Inside this zone: ${s.subs.map(x => `${b(trigShort(x) || '…')} → ${actsText(x.acts, b, x)}`).join('; ')}`;
   return html ? t : t.replace(/<[^>]+>/g, '');
 }
@@ -89,12 +113,17 @@ function stepShort(s){
   if (s.k === 'speed') return `Speed ${s.speed}%`;
   if (s.k === 'slow') return `Slow ${s.speed}%${W || ' · ' + fmtS(s.secs)}`;
   if (s.k === 'honk') return `Honk ×${s.beeps}${W}`;
+  if (s.k === 'faster' || s.k === 'slower') return `${A.sh} ${s.k === 'faster' ? '+' : '−'}${s.by}%`;
+  if (s.k === 'boost') return `Boost ${s.speed}%${W || ' · ' + fmtS(s.secs)}`;
+  if (s.k === 'repeat') return `Repeat ×${s.times}`;
+  if (s.k === 'lane' || s.k === 'around') return `${A.sh} ${s.side === 'l' ? 'L' : 'R'}`;
+  if (s.k === 'sound') return SOUNDS[s.snd] || 'Sound';
   return A.sh + t;
 }
 /* sensors a condition uses */
 function ruleSensors(r){ const out = isUS(r) ? [r.s] : []; for (const s of r.acts || []) for (const x of s.subs || []) if (isUS(x)) out.push(x.s); for (const s of allSteps(r)) if (canWait(s) && s.w === 'see' && isUS(s.wt)) out.push(s.wt.s); return out; }
 /* every label a condition reacts to (the trigger, zone-end boards, rules inside zones) */
-function ruleLabels(r){ const out = isUS(r) ? [] : [r.label]; for (const s of r.acts || []){ if (ACT[s.k]?.zone && s.until === 'label' && s.endLabel) out.push(s.endLabel); for (const x of s.subs || []) if (!isUS(x)) out.push(x.label); } for (const s of allSteps(r)) if (canWait(s) && s.w === 'see' && s.wt && !isUS(s.wt)) out.push(s.wt.label); return out.filter(Boolean).map(norm); }
+function ruleLabels(r){ const out = isAI(r) ? [r.label] : []; for (const s of r.acts || []){ if (ACT[s.k]?.zone && s.until === 'label' && s.endLabel) out.push(s.endLabel); for (const x of s.subs || []) if (!isUS(x)) out.push(x.label); } for (const s of allSteps(r)) if (canWait(s) && s.w === 'see' && s.wt && !isUS(s.wt)) out.push(s.wt.label); return out.filter(Boolean).map(norm); }
 
 /* =====================================================================
    ENGINE · runs while the mission (or practice) is on
@@ -105,21 +134,21 @@ function ruleLabels(r){ const out = isUS(r) ? [] : [r.label]; for (const s of r.
    ===================================================================== */
 const Rules = {
   list:(LS.get('rules', []) || []).map(migrateRule),
-  form:null, pick:null, zone:null, seq:null, slow:null, armed:{}, gone:{}, done:{}, pending:[], counts:{}, hb:0, stats:null, lastBlock:0,
+  form:null, pick:null, zone:null, seq:null, slow:null, boost:null, armed:{}, gone:{}, done:{}, cool:{}, due:{}, started:false, cpN:0, pending:[], counts:{}, hb:0, stats:null, lastBlock:0,
   save(){ LS.set('rules', this.list); },
   on(){ return this.list.filter(r => r.on); },
   active(){ return View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && (S.practice || this.testing))); },
   inRun(){ return Mission.state === 'run' && !!this.stats; },
   lock(){
     const c = this.seq?.cur;
-    if (c && c.kind !== 'rep') return {kind:c.kind === 'move' ? 'move' : 'stop'};
+    if (c && c.kind !== 'rep' && c.kind !== 'wait') return {kind:c.kind === 'move' ? 'move' : 'stop'};
     if (this.zone?.k === 'auto') return {kind:'auto', speed:this.zone.speed};
     return null;
   },
   cap(){ let c = 100; if (this.zone?.k === 'zone') c = Math.min(c, this.zone.speed); if (this.slow) c = Math.min(c, this.slow.speed); return c; },
   startRun(m){
-    this.clear(); this.armed = {}; this.gone = {}; this.done = {}; this.counts = {};
-    this.stats = {log:[], overrides:0, handled:{}, counts:this.counts};
+    this.clear(); this.armed = {}; this.gone = {}; this.done = {}; this.counts = {}; this.cool = {}; this.due = {}; this.started = false; this.cpN = 0;
+    this.stats = {log:[], overrides:0, handled:{}, counts:this.counts, cps:[]};
     const signs = (m.route || []).filter(x => x.sign).map(x => x.name), known = new Set(this.on().flatMap(ruleLabels));
     const none = signs.filter(s => !known.has(norm(s)));
     if (none.length) setTimeout(() => toast(`No condition for: ${none.join(', ')}. The robot will not react to ${none.length > 1 ? 'them' : 'it'}.`, 'bad'), 1200);
@@ -130,7 +159,7 @@ const Rules = {
     if (!this.on().length && !subs.length) return;
     const now = performance.now(), cur = Engine.cur, conf = Engine.res?.conf || 0, n = cur ? norm(cur.name) : '';
     for (const r of [...this.list, ...subs]){
-      if (isUS(r)) continue;
+      if (!isAI(r)) continue;
       const seen = !!cur && n === norm(r.label);
       if (seen) this.gone[r.id] = 0; else if (!this.gone[r.id]) this.gone[r.id] = now;
       if (!seen && this.armed[r.id] === false && now - this.gone[r.id] > 1500) this.armed[r.id] = true;   // re-arm once it is out of view
@@ -140,14 +169,14 @@ const Rules = {
     const z = this.zone;
     if (z && z.st.until === 'label' && z.st.endLabel && n === norm(z.st.endLabel) && conf >= z.min*.9){ this.handled(cur.name); this.endZone(`${cur.name} seen`); }
     if (this.seq) return;                                              // finish the running actions first
-    const ready = r => !isUS(r) && n === norm(r.label) && this.armed[r.id] !== false && !(r.once && this.done[r.id]);
+    const ready = r => isAI(r) && n === norm(r.label) && this.armed[r.id] !== false && !(r.once && this.done[r.id]) && !(this.cool[r.id] > now);
     const inZone = (this.zone?.subs || []).filter(x => ready(x) && x.acts.length && conf >= this.zone.min);
     if (inZone.length){ this.fire(inZone[0], true); return; }          // a rule inside the zone wins over the normal one
-    if (this.zone?.subs.some(x => !isUS(x) && n === norm(x.label))) return;
+    if (this.zone?.subs.some(x => isAI(x) && n === norm(x.label))) return;
     for (const r of this.on()) if (ready(r) && conf >= r.min){ this.fire(r); if (this.seq) return; }
   },
   /* ultrasonic readings from the robot (10x a second, only while active) */
-  near(t, now = performance.now()){ const d = Prog.dist[t.s]; return BLE.connected && now - Prog.distAt < 1500 && d > 0 && d < t.cm; },
+  near(t, now = performance.now()){ const d = Prog.dist[t.s]; return BLE.connected && now - Prog.distAt < 1500 && (t.far ? !(d > 0 && d <= t.cm) : d > 0 && d < t.cm); },
   sensorTick(now){
     const subs = this.zone?.subs || [], us = [...this.on(), ...subs].filter(isUS), ws = this.waits().filter(w => isUS(w.t));
     if (!us.length && !ws.length) return;
@@ -158,15 +187,27 @@ const Rules = {
       if (!seen && this.armed[r.id] === false && now - this.gone[r.id] > 1500) this.armed[r.id] = true;   // re-arm once the way is clear
     }
     if (this.seq) return;
-    const ready = r => this.near(r, now) && this.armed[r.id] !== false && !(r.once && this.done[r.id]);
+    const ready = r => this.near(r, now) && this.armed[r.id] !== false && !(r.once && this.done[r.id]) && !(this.cool[r.id] > now);
     const z = subs.find(x => isUS(x) && x.acts.length && ready(x));
     if (z){ this.fire(z, true); return; }
     for (const r of this.on()) if (isUS(r) && ready(r)){ this.fire(r); if (this.seq) return; }
   },
   /* the "until" checks that are running now */
-  waits(){ return [this.seq?.cur?.w, this.slow?.w].filter(Boolean); },
+  waits(){ return [this.seq?.cur?.w, this.slow?.w, this.boost?.w].filter(Boolean); },
+  endBoost(){ if (!this.boost) return; S.speed = this.boost.prev; saveS(); this.log(this.boost.label, `Boost over · back to ${S.speed}%`); this.boost = null; },
   newWait(s, r, now){ return canWait(s) && s.w && r && (s.w === 'gone' || s.wt) ? {mode:s.w, t:s.w === 'gone' ? trigOf(r) : s.wt, min:r.min ?? .7, seen:now, hit:false, max:s.wmax || 30} : null; },
   met(w, now){ return w.mode === 'gone' ? (now - w.seen > 1000 ? `${w.t.label || 'It'} is gone, carrying on` : '') : w.hit ? `${w.t.label || 'Seen'} · carrying on` : ''; },
+  /* "the mission starts" and "after / every N s" (only in a real mission run) */
+  timeTick(now){
+    if (Mission.state !== 'run') return;
+    const el = (now - Mission.t0)/1000;
+    for (const r of this.on()){
+      if (r.src === 'start' && !this.started) this.queue(r, now);
+      if (r.src === 'timer'){ const due = this.due[r.id] ?? r.at; if (el >= due){ this.due[r.id] = r.every ? due + Math.max(1, r.at) : Infinity; this.queue(r, now); } }
+    }
+    this.started = true;
+  },
+  queue(r, now){ this.done[r.id] = true; this.pending.push({r, at:now + (r.delay || 0)*1000}); },
   fire(r, sub){
     this.armed[r.id] = false; this.done[r.id] = true; this.handled(r.label);
     if (r.delay > 0){ this.pending.push({r, at:performance.now() + r.delay*1000}); this.log(r.label, `Seen · acting in ${fmtS(r.delay)}`); this.renderBar(); return; }
@@ -185,13 +226,22 @@ const Rules = {
     const q = this.seq; if (!q) return;
     const now = performance.now();
     while (++q.i < q.acts.length){
-      const s = q.acts[q.i], A = ACT[s.k]; if (!A) continue;
+      const s = q.acts[q.i], A = ACT[s.k];
+      if (s.k === '_mv'){ q.cur = {kind:'move', l:s.l, r:s.r, w:null, until:now + s.secs*1000, name:s.name}; BLE.latest = null; this.apply(); return; }
+      if (!A) continue;
+      if (A.combo){ q.acts = [...q.acts.slice(0, q.i), ...this.expand(s), ...q.acts.slice(q.i + 1)]; this.log(q.label, A.t); q.i--; continue; }
+      if (s.k === 'repeat'){
+        q.rep = q.rep || {}; const n = q.rep[q.i] || 0;
+        if (n < s.times){ q.rep[q.i] = n + 1; let j = q.i - 1; while (j >= 0 && q.acts[j].k !== 'repeat') j--; this.log(q.label, `Repeat ${n + 1}/${s.times}`); q.i = j; }
+        continue;
+      }
       const w = this.newWait(s, q.r, now), dur = w ? w.max : s.secs;
       if (w && w.mode === 'see' && !isUS(w.t)) this.handled(w.t.label);
       if (s.k === 'stop' || s.k === 'stopw'){ q.cur = {kind:'stop', w, until:now + dur*1000}; this.log(q.label, `Stop ${w ? waitText(s, t => t, q.r) : 'for ' + fmtS(s.secs)}`); beep(330, .2); this.apply(); return; }
+      if (s.k === 'wait'){ q.cur = {kind:'wait', w, until:now + dur*1000}; this.log(q.label, `Wait ${w ? waitText(s, t => t, q.r) : fmtS(s.secs)}`); this.renderBar(); return; }
       if (w && (s.k === 'honk' || s.k === 'say')){ this.quick(s, q.r); q.cur = {kind:'rep', s, w, label:q.label, every:s.k === 'honk' ? 1500 : 4000, last:now, until:now + dur*1000}; this.apply(); return; }
       if (A.move){
-        const t = S.trim/100, sp = s.speed || 50, wh = {f:[sp*(1 + t), sp*(1 - t)], b:[-sp*(1 + t), -sp*(1 - t)], l:[-sp, sp], r:[sp, -sp]}[A.move];
+        const t = S.trim/100, sp = s.speed || 50, wh = {f:[sp*(1 + t), sp*(1 - t)], b:[-sp*(1 + t), -sp*(1 - t)], l:[-sp, sp], r:[sp, -sp], cl:[sp*.35, sp], cr:[sp, sp*.35]}[A.move];
         q.cur = {kind:'move', l:Math.round(wh[0]), r:Math.round(wh[1]), w, until:now + dur*1000, name:A.t};
         this.log(q.label, `${A.t} ${q.cur.w ? waitText(s, t => t, q.r) : fmtS(s.secs)} at ${sp}%`); BLE.latest = null; this.apply(); return;
       }
@@ -199,8 +249,33 @@ const Rules = {
     }
     this.seq = null; this.apply();                                     // done: back to manual (or to the auto zone)
   },
+  /* lane change, going around and the dance are made of small timed moves */
+  expand(s){
+    const sp = s.speed || 50, ts = Math.max(40, S.turn), t = S.trim/100, T = S.qeSecs || .7, a = s.side === 'r' ? 'r' : 'l', b = a === 'l' ? 'r' : 'l';
+    const F = secs => ({k:'_mv', l:Math.round(sp*(1 + t)), r:Math.round(sp*(1 - t)), secs, name:'Forward'});
+    const Tn = (d, secs) => ({k:'_mv', l:d === 'l' ? -ts : ts, r:d === 'l' ? ts : -ts, secs, name:d === 'l' ? 'Turn left' : 'Turn right'});
+    if (s.k === 'lane') return [Tn(a, T/2), F(s.secs), Tn(b, T/2)];
+    if (s.k === 'around') return [Tn(a, T), F(s.secs), Tn(b, T), F(+(s.secs*1.6).toFixed(2)), Tn(b, T), F(s.secs), Tn(a, T)];
+    return [...[0, 1, 2].flatMap(() => [Tn('l', .22), Tn('r', .22)]), {k:'honk', beeps:2}];
+  },
   quick(s, r){
     const k = s.k, A = ACT[k], label = r?.label || '';
+    if (k === 'faster' || k === 'slower'){
+      const d = (k === 'faster' ? 1 : -1)*s.by;
+      if (this.zone){ this.zone.speed = clamp(this.zone.speed + d, 15, 100); this.log(label, `Zone speed ${this.zone.speed}%`); }
+      else if (this.boost){ this.boost.prev = clamp(this.boost.prev + d, 15, 100); this.log(label, `Driving speed after the boost ${this.boost.prev}%`); }   // during a boost: change the normal speed
+      else { S.speed = clamp(S.speed + d, 15, 100); saveS(); this.log(label, `Driving speed ${S.speed}%`); }
+      beep(k === 'faster' ? 700 : 480, .08); this.apply(); return;
+    }
+    if (k === 'boost'){ const now = performance.now(), w = this.newWait(s, r, now); if (!this.boost) this.boost = {prev:S.speed}; Object.assign(this.boost, {speed:s.speed, label, w, until:now + (w ? w.max : s.secs)*1000}); S.speed = s.speed; this.log(label, `Boost to ${s.speed}%`); beep(880, .06); setTimeout(() => beep(1175, .08), 80); this.apply(); return; }
+    if (k === 'ignore'){ if (r) this.cool[r.id] = performance.now() + s.secs*1000; this.log(label, `Ignored for ${fmtS(s.secs)}`); return; }
+    if (k === 'sound'){ playSound(s.snd); this.log(label, `Played ${SOUNDS[s.snd] || 'a sound'}`); return; }
+    if (k === 'show'){ stageBanner(s.text || label, A.c); this.log(label, `Showed “${s.text || label}”`); return; }
+    if (k === 'checkpoint'){
+      const n = ++this.cpN, el = Mission.state === 'run' ? (performance.now() - Mission.t0)/1000 : null;
+      this.stats?.cps.push({n, t:el, label}); this.log(label, `Checkpoint ${n}${el !== null ? ` · ${el.toFixed(1)} s` : ''}`);
+      stageBanner(`Checkpoint ${n}${el !== null ? ' · ' + el.toFixed(1) + ' s' : ''}`, A.c); beep(988, .08); setTimeout(() => beep(1319, .12), 90); return;
+    }
     if (k === 'end'){ if (this.zone) this.endZone(`${label} seen`); return; }
     if (A.zone){ this.startZone(s, r); return; }
     if (k === 'speed'){
@@ -236,9 +311,10 @@ const Rules = {
     if (View.cur === 'app' && Page.cur === 'rules') renderRuleLive();
     if (!this.active()){
       const manual = this.seq?.manual && View.cur === 'app' && Page.cur === 'mission';   // Q / E work any time
-      if (!manual){ if (this.zone || this.seq || this.slow || this.pending.length){ this.pending = []; this.clear(true); } return; }
+      if (!manual){ if (this.zone || this.seq || this.slow || this.boost || this.pending.length){ this.pending = []; this.clear(true); } return; }
     }
-    for (const p of this.pending.filter(p => now >= p.at)){ this.pending = this.pending.filter(x => x !== p); this.exec(p.r); }
+    this.timeTick(now);
+    let p; while (!this.seq && (p = this.pending.find(x => now >= x.at))){ this.pending = this.pending.filter(x => x !== p); this.exec(p.r); }
     this.sensorTick(now);
     const c = this.seq?.cur;
     if (c){
@@ -250,6 +326,7 @@ const Rules = {
       else if (now >= c.until) this.endCur('');
     }
     if (this.slow && (now > this.slow.until || (this.slow.w && this.met(this.slow.w, now)))){ this.slow = null; this.apply(); }
+    if (this.boost && (now > this.boost.until || (this.boost.w && this.met(this.boost.w, now)))){ this.endBoost(); this.apply(); }
     if (this.zone && now > this.zone.until) this.endZone(this.zone.st.until === 'label' && this.zone.st.endLabel ? 'safety time reached' : 'time up');
     this.renderBar();
   },
@@ -289,9 +366,9 @@ const Rules = {
     Drive.sentStop = false; Drive.update(); this.renderBar(); renderHud();
   },
   takeover(){
-    if (!this.zone && !this.seq && !this.slow && !this.pending.length) return;
+    if (!this.zone && !this.seq && !this.slow && !this.boost && !this.pending.length) return;
     if (this.seq?.r) this.armed[this.seq.r.id] = false; if (this.zone?.r) this.armed[this.zone.r.id] = false;
-    this.seq = null; this.zone = null; this.slow = null; this.pending = []; BLE.latest = null; BLE.send('S');
+    this.endBoost(); this.seq = null; this.zone = null; this.slow = null; this.pending = []; BLE.latest = null; BLE.send('S');
     if (this.inRun()){ this.stats.overrides++; this.log('—', 'You took over'); toast(`You took over (${PTS.override})`, 'warn'); } else toast('You took over', 'warn');
     this.apply();
   },
@@ -302,7 +379,7 @@ const Rules = {
     toast(`Manual is off (${why}). Press O to take over (${PTS.override}).`, 'warn');
     $('#modeBar')?.classList.remove('shake'); void $('#modeBar')?.offsetWidth; $('#modeBar')?.classList.add('shake');
   },
-  clear(send){ const was = !!this.lock(); this.seq = null; this.zone = null; this.slow = null; this.pending = []; this.testing = false; clearInterval(this.hb); this.hb = 0; if (send && was && BLE.connected){ BLE.latest = null; BLE.send('S'); } this.sendAuto(); this.renderBar(); },
+  clear(send){ const was = !!this.lock(); this.endBoost(); this.seq = null; this.zone = null; this.slow = null; this.pending = []; this.testing = false; clearInterval(this.hb); this.hb = 0; if (send && was && BLE.connected){ BLE.latest = null; BLE.send('S'); } this.sendAuto(); this.renderBar(); },
   handled(label){ if (this.inRun()) this.stats.handled[norm(label)] = true; },
   log(label, text){ if (this.inRun()) this.stats.log.push({t:+((performance.now() - Mission.t0)/1000).toFixed(1), label, text}); },
   note(r, text, kind){ this.log(r.label, text); toast(`${r.label} → ${text}`, kind === 'bad' ? 'bad' : kind === 'warn' ? 'warn' : 'ok'); },
@@ -334,10 +411,11 @@ const Rules = {
       cls = 'auto'; head = `${icon('i-robot')}<b>AUTO · ${esc(z.label)}</b><span>robot drives at ${z.speed}% · hands off</span>`;
       sub = zEnd() + zIn(); right = take(true);
     } else {
-      const caps = []; if (z?.k === 'zone') caps.push(`${esc(z.label)} · max ${z.speed}%`); if (this.slow) caps.push(`${esc(this.slow.label)} · ${this.slow.speed}% ${this.slow.w ? (this.slow.w.mode === 'gone' ? 'until it is gone' : `until ${esc(this.slow.w.t.label || '…')}`) : `for ${Math.ceil(Math.max(0, (this.slow.until - now)/1000))} s`}`);
-      if (caps.length){ cls = 'cap'; head = `${icon('i-gauge')}<b>MANUAL · LIMITED</b><span>${caps.join(' · ')}</span>`; if (z) sub = zEnd() + zIn(); }
+      const caps = []; if (z?.k === 'zone') caps.push(`${esc(z.label)} · max ${z.speed}%`); if (this.boost) caps.push(`${esc(this.boost.label)} · boost ${this.boost.speed}%`); if (this.slow) caps.push(`${esc(this.slow.label)} · ${this.slow.speed}% ${this.slow.w ? (this.slow.w.mode === 'gone' ? 'until it is gone' : `until ${esc(this.slow.w.t.label || '…')}`) : `for ${Math.ceil(Math.max(0, (this.slow.until - now)/1000))} s`}`);
+      if (caps.length){ cls = 'cap'; head = `${icon('i-gauge')}<b>MANUAL · ${this.boost && !this.slow && z?.k !== 'zone' ? 'BOOST' : 'LIMITED'}</b><span>${caps.join(' · ')}</span>`; if (z) sub = zEnd() + zIn(); }
       else sub = n ? `${n} condition${n > 1 ? 's' : ''} watching · <kbd>Q</kbd>/<kbd>E</kbd> timed turns` : 'No conditions · <kbd>Q</kbd>/<kbd>E</kbd> timed turns';
     }
+    if (q?.cur?.kind === 'wait' || q?.cur?.kind === 'rep') sub = (sub ? sub + ' · ' : '') + `${esc(q.label)}: ${q.cur.kind === 'wait' ? (q.cur.w ? 'waiting' : `waiting ${Math.ceil(Math.max(0, (q.cur.until - now)/1000))} s`) : 'repeating'}`;
     if (pend) sub = (sub ? sub + ' · ' : '') + pend;
     if (cnt) sub = (sub ? sub + ' · ' : '') + `Counted: ${cnt}`;
     const html = `<div class="mb-l">${head}</div>${right ? `<div class="mb-r">${right}</div>` : ''}${sub ? `<div class="mb-s">${sub}</div>` : ''}`;
@@ -356,7 +434,7 @@ setInterval(() => Rules.time(), 100);
    ===================================================================== */
 const getPath = p => p === '' ? Rules.form : p.split('.').reduce((o, k) => o?.[k], Rules.form);
 const parentOf = p => { const i = p.lastIndexOf('.'); return [getPath(p.slice(0, i)), +p.slice(i + 1)]; };
-const LIMITS = {cm:[3, 200, 1], speed:[15, 100, 5], beeps:[1, 5, 1], maxSecs:[5, 120, 5], zsecs:[2, 60, 1], wmax:[3, 120, 1]};
+const LIMITS = {cm:[3, 200, 1], speed:[15, 100, 5], beeps:[1, 5, 1], maxSecs:[5, 120, 5], zsecs:[2, 60, 1], wmax:[3, 120, 1], by:[5, 50, 5], times:[1, 10, 1], at:[1, 600, 1]};
 
 function renderRules(){
   const n = Rules.list.length;
@@ -373,9 +451,15 @@ function objSel(path, f, val, ph, skip){
 }
 function stepRow(s, path, i, len, inZone, trig){
   const A = ACT[s.k], trigger = trig && !isUS(trig) ? trig.label : '', W = canWait(s) && s.w; let f = '';
-  if (A.secs && !W) f += `${A.move ? 'for' : ''}${numIn(path, 'secs', s.secs, A.secs, 's')}`;
+  if (A.secs && !W && !A.combo) f += `${A.move ? 'for' : ''}${numIn(path, 'secs', s.secs, A.secs, 's')}`;
   if (A.speed && !A.zone) f += `${A.secs ? 'at' : 'to'}${numIn(path, 'speed', s.speed, LIMITS.speed, '%')}`;
+  if (A.combo && A.secs) f += `forward part${numIn(path, 'secs', s.secs, A.secs, 's')}`;
   if (s.k === 'honk') f += numIn(path, 'beeps', s.beeps, LIMITS.beeps, '×');
+  if (A.side) f += `<div class="seg3"><button data-side="${path}" data-v="l" class="${s.side === 'l' ? 'on' : ''}">left</button><button data-side="${path}" data-v="r" class="${s.side === 'r' ? 'on' : ''}">right</button></div>${s.k === 'lane' ? 'drive' : 'side'}`;
+  if (A.by) f += numIn(path, 'by', s.by, LIMITS.by, '%');
+  if (A.times) f += numIn(path, 'times', s.times, LIMITS.times, 'more times');
+  if (s.k === 'sound') f += `<select class="inp cobj" data-path="${path}" data-f="snd">${Object.entries(SOUNDS).map(([k, v]) => `<option value="${k}" ${k === s.snd ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="ibtn" data-hear="${s.snd}" title="Listen" aria-label="Listen">${icon('i-play')}</button>`;
+  if (s.k === 'show') f += `<input class="inp csay" data-path="${path}" data-f="text" maxlength="40" placeholder="e.g. ${esc(trigger || 'School zone')}!" value="${esc(s.text)}">`;
   if (s.k === 'say') f += `<input class="inp csay" data-path="${path}" data-f="text" maxlength="80" placeholder="What to say, e.g. ${esc(trigger || 'School')} ahead" value="${esc(s.text)}">`;
   if (s.k === 'speed' && !inZone) f += `<small class="hint">your driving speed</small>`;
   if (A.zone) f += `at${numIn(path, 'speed', s.speed, LIMITS.speed, '%')}`;
@@ -394,7 +478,7 @@ function stepRow(s, path, i, len, inZone, trig){
     </div>`;
   }
   const wait = canWait(s) ? `<div class="cwait"><span class="czl">${A.secs ? 'How long' : 'How often'}</span>
-      <div class="seg3"><button data-wmode="${path}" data-w="" class="${W ? '' : 'on'}">${A.secs ? 'for a time' : 'just once'}</button><button data-wmode="${path}" data-w="gone" class="${s.w === 'gone' ? 'on' : ''}">${esc(goneText(trig, x => x))}</button><button data-wmode="${path}" data-w="see" class="${s.w === 'see' ? 'on' : ''}">until it sees…</button></div>
+      <div class="seg3"><button data-wmode="${path}" data-w="" class="${W ? '' : 'on'}">${A.secs ? 'for a time' : 'just once'}</button>${trig && isTime(trig) ? '' : `<button data-wmode="${path}" data-w="gone" class="${s.w === 'gone' ? 'on' : ''}">${esc(goneText(trig, x => x))}</button>`}<button data-wmode="${path}" data-w="see" class="${s.w === 'see' ? 'on' : ''}">until it sees…</button></div>
       ${s.w === 'see' ? subSel(s.wt || newTarget(), `${path}.wt`, 'Pick what it waits for') : ''}
       ${W ? `<span class="czl">safety stop</span>${numIn(path, 'wmax', s.wmax || 30, LIMITS.wmax, 's')}` : ''}</div>` : '';
   return `<li class="cstep" style="--c:${A.c}">
@@ -409,7 +493,7 @@ function usPick(o, path){
   if (!Prog.sensor(o.s)) o.s = sens[0].id;
   const d = Prog.dist[o.s], live = BLE.connected && performance.now() - Prog.distAt < 1500;
   return `<div class="lchips">${sens.map(x => `<button class="lchip ${x.id === o.s ? 'on' : ''}" data-us="${x.id}" data-path="${path}" style="--c:#0EA5B7"><i></i>${SENS[x.id]} sensor</button>`).join('')}</div>
-    <div class="cusrow">is closer than${numIn(path, 'cm', o.cm, LIMITS.cm, 'cm')}<small class="hint">${live ? `now: <b>${d ? d + ' cm' : 'nothing near'}</b>` : 'connect the robot to see live distances'}</small></div>`;
+    <div class="cusrow">is<div class="seg3"><button data-far="0" data-path="${path}" class="${o.far ? '' : 'on'}">closer than</button><button data-far="1" data-path="${path}" class="${o.far ? 'on' : ''}">farther than</button></div>${numIn(path, 'cm', o.cm, LIMITS.cm, 'cm')}<small class="hint">${live ? `now: <b>${d ? d + ' cm' : 'nothing near'}</b>` : 'connect the robot to see live distances'}</small></div>`;
 }
 /* WHEN picker inside a zone: objects and sensors in one list */
 function subSel(x, path, ph = 'Pick an object or sensor'){
@@ -446,8 +530,10 @@ function renderRuleEdit(){
     <div class="ph"><h2>${icon(F.id ? 'i-edit' : 'i-plus')}${F.id ? 'Edit condition' : 'New condition'}</h2><div class="r"><button class="ibtn" id="rfClose" title="Close" aria-label="Close">${icon('i-x')}</button></div></div>
     <div class="pb">
       <div class="cblk"><div class="clab"><span class="kw when">WHEN</span>
-          <div class="seg3 csrc"><button data-src="ai" class="${isUS(F) ? '' : 'on'}">${icon('i-eye')}the AI sees…</button><button data-src="us" class="${isUS(F) ? 'on' : ''}">${icon('i-sonar')}ultrasonic sensor</button></div></div>
-        ${isUS(F) ? usPick(F, '') : labels.length ? `<div class="lchips">${labels.map(c => `<button class="lchip ${norm(c.name) === norm(F.label) ? 'on' : ''}" data-lab="${esc(c.name)}" style="--c:${c.color}"><i></i>${esc(c.name)}</button>`).join('')}</div>`
+          <div class="seg3 csrc"><button data-src="ai" class="${isAI(F) ? 'on' : ''}">${icon('i-eye')}the AI sees…</button><button data-src="us" class="${isUS(F) ? 'on' : ''}">${icon('i-sonar')}ultrasonic sensor</button><button data-src="start" class="${F.src === 'start' ? 'on' : ''}">${icon('i-flag')}mission starts</button><button data-src="timer" class="${F.src === 'timer' ? 'on' : ''}">${icon('i-clock')}time passes</button></div></div>
+        ${isUS(F) ? usPick(F, '') : F.src === 'start' ? `<p class="hint">Runs once, the moment the mission clock starts. E.g. say “Go team!”, then boost for 3 s.</p>`
+          : F.src === 'timer' ? `<div class="cusrow"><div class="seg3"><button data-every="0" class="${F.every ? '' : 'on'}">once, after</button><button data-every="1" class="${F.every ? 'on' : ''}">every</button></div>${numIn('', 'at', F.at, LIMITS.at, 's')}<small class="hint">of the mission clock. E.g. every 30 s, honk. After 90 s, speed up.</small></div>`
+          : labels.length ? `<div class="lchips">${labels.map(c => `<button class="lchip ${norm(c.name) === norm(F.label) ? 'on' : ''}" data-lab="${esc(c.name)}" style="--c:${c.color}"><i></i>${esc(c.name)}</button>`).join('')}</div>`
           : `<div class="gempty">No objects yet. Add some in <b>Step 1 · Collect</b> first, e.g. <b>Red signal</b>, <b>School zone</b>, <b>School zone end</b>.</div>`}
       </div>
       <div class="cblk"><div class="clab"><span class="kw do">DO</span>these actions, in order</div>
@@ -456,17 +542,17 @@ function renderRuleEdit(){
       </div>
       <details class="more cmore"><summary>${icon('i-chev')}More options</summary>
         <div class="fgrid" style="margin-top:.6rem">
-          <label class="field" ${isUS(F) ? 'hidden' : ''}>How sure the AI must be <output class="mono">${Math.round(F.min*100)}%</output><input type="range" data-path="" data-f="min" min="50" max="95" step="5" value="${Math.round(F.min*100)}"></label>
+          <label class="field" ${isAI(F) ? '' : 'hidden'}>How sure the AI must be <output class="mono">${Math.round(F.min*100)}%</output><input type="range" data-path="" data-f="min" min="50" max="95" step="5" value="${Math.round(F.min*100)}"></label>
           <label class="field">Wait before acting <output class="mono">${F.delay ? fmtS(F.delay) : 'no wait'}</output><input type="range" data-path="" data-f="delay" min="0" max="3" step=".1" value="${F.delay}"></label>
-          <div class="field">Repeat<div class="seg3" style="margin-top:.3rem"><button data-once="0" class="${F.once ? '' : 'on'}">every time</button><button data-once="1" class="${F.once ? 'on' : ''}">only once</button></div></div>
+          <div class="field" ${isTime(F) ? 'hidden' : ''}>Repeat<div class="seg3" style="margin-top:.3rem"><button data-once="0" class="${F.once ? '' : 'on'}">every time</button><button data-once="1" class="${F.once ? 'on' : ''}">only once</button></div></div>
         </div>
       </details>
-      <div class="rfsum" style="--c:${F.acts[0] ? ACT[F.acts[0].k].c : 'var(--violet)'}">${icon(isUS(F) ? 'i-sonar' : 'i-eye')}<p>${ruleText(F)}</p></div>
+      <div class="rfsum" style="--c:${F.acts[0] ? ACT[F.acts[0].k].c : 'var(--violet)'}">${icon(isUS(F) ? 'i-sonar' : F.src === 'start' ? 'i-flag' : F.src === 'timer' ? 'i-clock' : 'i-eye')}<p>${ruleText(F)}</p></div>
       <div class="row wrap" style="margin-top:.8rem"><button class="btn btn--grad" id="rfSave">${icon('i-check')}${F.id ? 'Save changes' : 'Save condition'}</button><button class="btn btn--ghost" id="rfCancel">Cancel</button></div>
     </div>`;
   $$('#rEdit input[type=range]').forEach(setRange);
 }
-function pwhen(o){ return isUS(o) ? `<span class="pwhen us">${icon('i-sonar')}${esc(usName(o))}</span>` : `<span class="pwhen">${esc(o.label || '…')}</span>`; }
+function pwhen(o){ return isUS(o) ? `<span class="pwhen us">${icon('i-sonar')}${esc(usName(o))}</span>` : isTime(o) ? `<span class="pwhen tm">${icon(o.src === 'start' ? 'i-flag' : 'i-clock')}${esc(timeName(o))}</span>` : `<span class="pwhen">${esc(o.label || '…')}</span>`; }
 const stepIc = s => s.k === 'stop' && s.w ? 'i-stop' : ACT[s.k].ic;
 function chips(acts){ return acts.map(s => `<span class="pchip" style="--c:${ACT[s.k].c}">${icon(stepIc(s))}${esc(stepShort(s))}</span>`).join('<span class="parr">→</span>'); }
 function renderRuleList(){
@@ -481,7 +567,7 @@ function renderRuleList(){
     const warn2 = lost.length ? `<span style="color:var(--red)">add the ${lost.map(x => SENS[x]).join(' + ')} sensor in Code</span>` : '';
     const endB = r.acts.find(s => ACT[s.k].zone && s.until === 'label' && s.endLabel);
     return `<div class="ritem citem ${r.on ? '' : 'off'} ${editing === r.id ? 'editing' : ''}" style="--c:${a.c}"><span class="ri">${icon(a.ic)}</span>
-      <div class="grow"><p>${pwhen(r)}${r.acts.length ? chips(r.acts) : ''}${endB ? `<span class="pend">until ${esc(endB.endLabel)}</span>` : ''}</p>${zones}<small>${isUS(r) ? 'Ultrasonic' : `AI ${Math.round(r.min*100)}% sure`}${r.delay ? ` · waits ${fmtS(r.delay)}` : ''}${r.once ? ' · only once' : ''}${warn || warn2 ? ' · ' + (warn || warn2) : ''}</small></div>
+      <div class="grow"><p>${pwhen(r)}${r.acts.length ? chips(r.acts) : ''}${endB ? `<span class="pend">until ${esc(endB.endLabel)}</span>` : ''}</p>${zones}<small>${isUS(r) ? 'Ultrasonic' : isTime(r) ? 'Mission clock' : `AI ${Math.round(r.min*100)}% sure`}${r.delay ? ` · waits ${fmtS(r.delay)}` : ''}${r.once ? ' · only once' : ''}${warn || warn2 ? ' · ' + (warn || warn2) : ''}</small></div>
       <span class="toggle ${r.on ? 'on' : ''}" data-tog="${r.id}" role="switch" title="On / off"></span><button class="ibtn" data-ed="${r.id}" title="Edit" aria-label="Edit">${icon('i-edit')}</button><button class="ibtn danger" data-del="${r.id}" title="Delete" aria-label="Delete">${icon('i-trash')}</button></div>`;
   }).join('') : `<div class="gempty">No conditions yet.<br>Tap <b>New condition</b> to make your first one.</div>`;
 }
@@ -494,7 +580,7 @@ function renderRuleLive(){
   const row = (ok, col, ic, txt) => `<div class="rlh ${ok ? 'go' : ''}" style="--c:${col}">${icon(ic)}<span>${txt}</span></div>`;
   const out = [];
   if (c){
-    for (const r of on.filter(r => !isUS(r) && norm(r.label) === n)) out.push(row(conf >= r.min, ACT[r.acts[0]?.k]?.c || '#999', ACT[r.acts[0]?.k]?.ic || 'i-rules', `${conf >= r.min ? 'Would' : `Needs ${Math.round(r.min*100)}% to`}: ${actsText(r.acts, s => s, r)}`));
+    for (const r of on.filter(r => isAI(r) && norm(r.label) === n)) out.push(row(conf >= r.min, ACT[r.acts[0]?.k]?.c || '#999', ACT[r.acts[0]?.k]?.ic || 'i-rules', `${conf >= r.min ? 'Would' : `Needs ${Math.round(r.min*100)}% to`}: ${actsText(r.acts, s => s, r)}`));
     for (const r of on) for (const s of r.acts){
       if (ACT[s.k].zone && s.until === 'label' && norm(s.endLabel) === n) out.push(row(true, '#08946A', 'i-flag', `Would end the ${esc(r.label)} zone`));
       for (const x of s.subs || []) if (!isUS(x) && norm(x.label) === n) out.push(row(conf >= r.min, '#7C5CFF', 'i-rules', `Inside “${esc(r.label)}”: ${actsText(x.acts, t => t, x)}`));
@@ -521,7 +607,7 @@ function usLive(){
 /* check a condition before saving; returns a message or '' */
 function ruleProblem(F){
   if (isUS(F)){ if (!Prog.d.sensors.length) return 'Add an Ultrasonic sensor block in Step 2 · Code first'; if (!F.s) return 'Pick a sensor'; }
-  else if (!F.label) return 'Pick what the AI sees first';
+  else if (isAI(F) && !F.label) return 'Pick what the AI sees first';
   if (!F.acts.length) return 'Add at least one action with the + button';
   for (const s of allSteps(F)) if (canWait(s) && s.w === 'see' && !(s.wt && (isUS(s.wt) ? s.wt.s : s.wt.label))) return `${ACT[s.k].t}: pick what it waits for (until it sees…)`;
   for (const s of F.acts){
@@ -537,7 +623,7 @@ function ruleProblem(F){
 function fixNum(f, s, v){
   if (f === 'cm') return isFinite(v) ? Math.round(clamp(v, LIMITS.cm[0], LIMITS.cm[1])) : s.cm;
   const A = ACT[s.k];
-  const lim = f === 'wmax' ? LIMITS.wmax : f === 'speed' ? LIMITS.speed : f === 'beeps' ? LIMITS.beeps : f === 'maxSecs' ? LIMITS.maxSecs : f === 'secs' ? (A.zone ? LIMITS.zsecs : A.secs) : null;
+  const lim = LIMITS[f] && !['secs', 'speed', 'cm'].includes(f) ? LIMITS[f] : f === 'wmax' ? LIMITS.wmax : f === 'speed' ? LIMITS.speed : f === 'beeps' ? LIMITS.beeps : f === 'maxSecs' ? LIMITS.maxSecs : f === 'secs' ? (A.zone ? LIMITS.zsecs : A.secs) : null;
   if (!lim || !isFinite(v)) return s[f];
   return +(Math.round(clamp(v, lim[0], lim[1])/lim[2])*lim[2]).toFixed(2);
 }
@@ -548,7 +634,11 @@ function rulesEvents(){
     const F = Rules.form, t = e.target, g = s => t.closest(s);
     if (!F) return;
     if (g('[data-lab]')){ F.label = g('[data-lab]').dataset.lab; renderRuleEdit(); }
-    else if (g('[data-src]')){ F.src = g('[data-src]').dataset.src; if (isUS(F)) F.label = ''; renderRuleEdit(); }
+    else if (g('[data-src]')){ F.src = g('[data-src]').dataset.src; if (!isAI(F)) F.label = ''; renderRuleEdit(); }
+    else if (g('[data-far]')){ const b = g('[data-far]'); getPath(b.dataset.path).far = b.dataset.far === '1'; renderRuleEdit(); }
+    else if (g('[data-every]')){ F.every = g('[data-every]').dataset.every === '1'; renderRuleEdit(); }
+    else if (g('[data-side]')){ const b = g('[data-side]'); getPath(b.dataset.side).side = b.dataset.v; renderRuleEdit(); }
+    else if (g('[data-hear]')){ playSound(g('[data-hear]').dataset.hear); }
     else if (g('[data-us]')){ const b = g('[data-us]'); getPath(b.dataset.path).s = b.dataset.us; renderRuleEdit(); }
     else if (g('[data-gocode]')){ Page.set('code'); }
     else if (g('[data-add]')){ const p = g('[data-add]').dataset.add; Rules.pick = Rules.pick === p ? null : p; renderRuleEdit(); }
@@ -601,3 +691,15 @@ function rulesEvents(){
   });
 }
 function renderGyro(){}
+
+/* ---------- laptop sounds and big words on the camera picture ---------- */
+function playSound(k){
+  const seq = {chime:[[784, .12], [988, .12], [1175, .22]], siren:[[700, .25], [950, .25], [700, .25], [950, .25]], alarm:[[880, .09], [0, .06], [880, .09], [0, .06], [880, .09], [0, .06], [880, .09]], win:[[523, .12], [659, .12], [784, .12], [1047, .32]]}[k] || [[880, .15]];
+  let t = 0; for (const [f, d] of seq){ if (f) setTimeout(() => beep(f, d), t*1000); t += d; }
+}
+function stageBanner(text, color){
+  const st = $('#stage'); if (!st || !text) return;
+  st.querySelector('.stbanner')?.remove();
+  const b = document.createElement('div'); b.className = 'stbanner'; b.style.setProperty('--c', color || 'var(--violet)'); b.textContent = text;
+  st.appendChild(b); setTimeout(() => b.remove(), 3000);
+}
