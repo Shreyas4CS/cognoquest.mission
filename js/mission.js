@@ -243,7 +243,7 @@ const Mission = {
 function renderHud(){
   const h = $('#hud'), st = Mission.state, on = Page.cur === 'mission' && (['search', 'reveal', 'run'].includes(st) || Rules.active());
   h.hidden = !on; if (!on) return;
-  const L = Rules.lock(), mp = !Rules.active() ? '' : L?.kind === 'auto' ? `<span class="pill auto">${icon('i-robot')}AUTO ${Rules.zone.speed}%</span>` : L?.kind === 'stop' ? `<span class="pill rec">${icon('i-stop')}STOP</span>` : L?.kind === 'move' ? `<span class="pill">${icon('i-rot')}MOVING</span>` : Rules.cap() < 100 ? `<span class="pill">${icon('i-gauge')}MAX ${Rules.cap()}%</span>` : '';
+  const L = Rules.lock(), mp = !Rules.active() ? '' : L?.kind === 'auto' ? (L.park ? `<span class="pill auto">${icon('i-target')}PARKING</span>` : `<span class="pill auto">${icon('i-robot')}AUTO ${Rules.zone.speed}%</span>`) : L?.kind === 'stop' ? `<span class="pill rec">${icon('i-stop')}STOP</span>` : L?.kind === 'move' ? `<span class="pill">${icon('i-rot')}MOVING</span>` : Rules.cap() < 100 ? `<span class="pill">${icon('i-gauge')}MAX ${Rules.cap()}%</span>` : '';
   if (st === 'run') h.innerHTML = `<span class="pill ${Mission.remaining <= 30 ? 'rec' : ''}">${icon('i-clock')}<span class="mono">${fmtT(Mission.remaining)}</span></span><span class="pill">${icon('i-cam')}${Mission.captures.length} captured</span>${mp}`;
   else if (st === 'idle') h.innerHTML = `<span class="pill">${icon('i-rules')}PRACTICE</span>${mp}`;
   else if (st === 'reveal') h.innerHTML = `<span class="pill rec"><span class="dot"></span>MEMORISE THE MISSION</span>`;

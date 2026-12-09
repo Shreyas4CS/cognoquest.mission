@@ -30,6 +30,8 @@ const ACT = {
   slow: {g:'speed', t:'Slow down for a while', sh:'Slow', ic:'i-slow', c:'#D69A00', d:'Caps the speed for some seconds, e.g. at a speed breaker.', secs:[1, 15, 1], speed:1, def:{secs:4, speed:40}},
   auto: {g:'zone', t:'Auto drive zone', sh:'Auto drive', ic:'i-robot', c:'#7C5CFF', d:'Keyboard off: the robot drives itself until the zone ends. Add rules inside it.', speed:1, zone:1, def:{speed:30}},
   zone: {g:'zone', t:'Speed limit zone', sh:'Speed zone', ic:'i-pin', c:'#1E9BFF', d:'You keep driving, but the speed is capped until the zone ends. Add rules inside it.', speed:1, zone:1, def:{speed:30}},
+  park: {g:'zone', t:'Parking mode', sh:'Parking', ic:'i-target', c:'#0EA5B7', d:'Keyboard off: the robot creeps slowly while YOUR rules inside (use the ultrasonic sensors) make the parking moves. Finish with "Parked!".', speed:1, zone:1, def:{speed:25, dir:'b'}},
+  parked:{g:'zone', t:'Parked!', sh:'Parked!', ic:'i-check', c:'#08946A', d:'Stops the robot, ends parking mode and shows your parking time.'},
   end:  {g:'zone', t:'End the zone', sh:'End zone', ic:'i-flag', c:'#08946A', d:'For a "zone end" board. Ends any auto or speed zone.'},
   wait: {g:'flow', t:'Wait', sh:'Wait', ic:'i-clock', c:'#636D8C', d:'Waits before the next action. The robot is NOT stopped: you keep driving.', secs:[.5, 30, .5], def:{secs:2}},
   repeat:{g:'flow', t:'Repeat the actions above', sh:'Repeat', ic:'i-rot', c:'#636D8C', d:'Runs the actions above it again (since the last Repeat). E.g. a zig-zag.', times:1, def:{times:2}},
@@ -59,7 +61,8 @@ const MAX_ACTS = 10, MAX_SUBS = 8;
 const fmtS = v => (Math.round(v*10)/10).toString().replace(/\.0$/, '') + ' s';
 const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const clone = o => JSON.parse(JSON.stringify(o));
-function newStep(k){ if (k === 'stopw') return {k:'stop', secs:3, w:'gone', wmax:30}; const A = ACT[k]; return {k, ...clone(A.def || {}), ...(A.zone ? {...ZONE_DEF, subs:[]} : {})}; }
+function newStep(k){ if (k === 'stopw') return {k:'stop', secs:3, w:'gone', wmax:30}; const A = ACT[k]; return {k, ...clone(A.def || {}), ...(A.zone ? {...ZONE_DEF, ...(k === 'park' ? {secs:40} : {}), subs:[]} : {})}; }
+const PARK_DIR = {b:'backward', f:'forward', s:'still'};
 /* "until": a timed or one-off action can instead keep going until the trigger is gone, or until the AI sees something else
    s.w = '' (for a time / once) | 'gone' | 'see' · s.wt = what it waits for {src, label, s, cm} · s.wmax = safety stop (s) */
 const WAIT_K = ['stop', 'fwd', 'back', 'left', 'right', 'uturn', 'curvel', 'curver', 'slow', 'boost', 'wait', 'honk', 'say'];
@@ -67,7 +70,7 @@ const canWait = s => WAIT_K.includes(s.k);
 const newTarget = () => ({src:'ai', label:'', s:'F', cm:20});
 const normStep = s => s.k === 'stopw' ? {k:'stop', secs:3, w:'gone', wmax:30} : s;
 const allSteps = r => (r.acts || []).flatMap(s => [s, ...(s.subs || []).flatMap(x => x.acts || [])]);
-const trigOf = r => isUS(r) ? {src:'us', s:r.s, cm:r.cm, label:usName(r)} : {src:'ai', label:r.label};
+const trigOf = r => isUS(r) ? {src:'us', s:r.s, cm:r.cm, far:!!r.far, label:usName(r)} : {src:'ai', label:r.label};
 
 /* old saved conditions (one action each) become the new shape (a list of actions) */
 function migrateRule(r){
@@ -80,7 +83,7 @@ function migrateRule(r){
 
 /* ---------- words ---------- */
 function zoneEndText(s, b){ return s.until === 'label' && s.endLabel ? `until it sees ${b(s.endLabel)}` : `for ${fmtS(s.secs)}`; }
-function goneText(trig, b){ return isUS(trig) ? 'until the way is clear' : `until ${trig?.label ? b(trig.label) : 'it'} is gone`; }
+function goneText(trig, b){ return isUS(trig) ? (trig.far ? 'until something is close again' : 'until the way is clear') : `until ${trig?.label ? b(trig.label) : 'it'} is gone`; }
 function seeText(t, b){ return !t ? 'until …' : isUS(t) ? `until the ${b((SENS[t.s] || '…') + ' sensor')} is closer than ${b(t.cm + ' cm')}` : `until it sees ${b(t.label || '…')}`; }
 function waitText(s, b, trig){ return !canWait(s) ? '' : s.w === 'gone' ? goneText(trig, b) : s.w === 'see' ? seeText(s.wt, b) : ''; }
 function stepText(s, b, trig){
@@ -90,7 +93,7 @@ function stepText(s, b, trig){
     fwd:`${b('go forward')} at ${s.speed}% ${D}`, back:`${b('reverse')} at ${s.speed}% ${D}`,
     left:`${b('turn left')} at ${s.speed}% ${D}`, right:`${b('turn right')} at ${s.speed}% ${D}`, uturn:`${b('U-turn')} at ${s.speed}% ${D}`,
     speed:`${b('change speed')} to ${s.speed}%`, slow:`${b('slow to ' + s.speed + '%')} ${D}`,
-    auto:`${b('drive itself')} at ${s.speed}% ${zoneEndText(s, b)}`, zone:`${b('limit speed')} to ${s.speed}% ${zoneEndText(s, b)}`, end:b('end the zone'),
+    auto:`${b('drive itself')} at ${s.speed}% ${zoneEndText(s, b)}`, park:`${b('park')}: ${s.dir === 's' ? 'stay still' : `creep ${PARK_DIR[s.dir] || 'backward'} at ${s.speed}%`} ${zoneEndText(s, b)}`, parked:b('parked!'), zone:`${b('limit speed')} to ${s.speed}% ${zoneEndText(s, b)}`, end:b('end the zone'),
     honk:`${b('honk')} ${s.beeps}×${R}`, say:`${b('say')} “${esc(s.text || '…')}”${R}`, photo:b('take a photo'), count:b('count it'),
     curvel:`${b('curve left')} at ${s.speed}% ${D}`, curver:`${b('curve right')} at ${s.speed}% ${D}`,
     lane:`${b('change lane to the ' + (s.side === 'r' ? 'right' : 'left'))}`, around:`${b('go around it on the ' + (s.side === 'l' ? 'left' : 'right'))}`, dance:b('do a victory dance'),
@@ -143,6 +146,7 @@ const Rules = {
     const c = this.seq?.cur;
     if (c && c.kind !== 'rep' && c.kind !== 'wait') return {kind:c.kind === 'move' ? 'move' : 'stop'};
     if (this.zone?.k === 'auto') return {kind:'auto', speed:this.zone.speed};
+    if (this.zone?.k === 'park') return {kind:'auto', park:true, speed:this.zone.dir === 's' ? 0 : this.zone.dir === 'f' ? this.zone.speed : -this.zone.speed};
     return null;
   },
   cap(){ let c = 100; if (this.zone?.k === 'zone') c = Math.min(c, this.zone.speed); if (this.slow) c = Math.min(c, this.slow.speed); return c; },
@@ -277,6 +281,13 @@ const Rules = {
       stageBanner(`Checkpoint ${n}${el !== null ? ' · ' + el.toFixed(1) + ' s' : ''}`, A.c); beep(988, .08); setTimeout(() => beep(1319, .12), 90); return;
     }
     if (k === 'end'){ if (this.zone) this.endZone(`${label} seen`); return; }
+    if (k === 'parked'){
+      const z = this.zone, secs = z ? ((performance.now() - z.t0)/1000).toFixed(1) : null;
+      if (z) this.endZone(z.k === 'park' ? `parked in ${secs} s` : 'parked');
+      BLE.latest = null; if (BLE.connected) BLE.send('S');
+      this.log(label, `Parked!${secs ? ` in ${secs} s` : ''}`); if (this.stats) this.stats.parked = (this.stats.parked || []).concat({t:secs ? +secs : null, label});
+      stageBanner(`Parked!${secs ? ' · ' + secs + ' s' : ''}`, ACT.parked.c); playSound('win'); return;
+    }
     if (A.zone){ this.startZone(s, r); return; }
     if (k === 'speed'){
       if (this.zone){ this.zone.speed = s.speed; this.log(label, `Zone speed ${s.speed}%`); }
@@ -292,9 +303,9 @@ const Rules = {
   startZone(s, r){
     if (this.zone?.st === s) return;
     const now = performance.now(), byLabel = s.until === 'label' && s.endLabel;
-    this.zone = {k:s.k, st:s, r, label:r?.label || 'Zone', speed:s.speed, min:r?.min ?? .7, subs:s.subs || [], t0:now, until:now + (byLabel ? s.maxSecs : s.secs)*1000};
+    this.zone = {k:s.k, dir:s.dir || 'b', st:s, r, label:r?.label || 'Zone', speed:s.speed, min:r?.min ?? .7, subs:s.subs || [], t0:now, until:now + (byLabel ? s.maxSecs : s.secs)*1000};
     for (const x of this.zone.subs){ this.armed[x.id] = true; this.done[x.id] = false; }
-    this.log(this.zone.label, s.k === 'auto' ? `Auto zone: robot drives at ${s.speed}%, manual off` : `Speed zone: max ${s.speed}%`);
+    this.log(this.zone.label, s.k === 'auto' ? `Auto zone: robot drives at ${s.speed}%, manual off` : s.k === 'park' ? `Parking mode: ${s.dir === 's' ? 'still' : `creeping ${PARK_DIR[s.dir] || 'backward'} at ${s.speed}%`}, manual off` : `Speed zone: max ${s.speed}%`);
     beep(740, .08); setTimeout(() => beep(990, .1), 120); this.apply();
   },
   /* manual Q / E timed turns (Drive.turn) */
@@ -343,7 +354,8 @@ const Rules = {
     this.apply();
   },
   /* send what the current state needs to the robot */
-  sendAuto(){ const on = this.lock()?.kind === 'auto'; if (on !== !!this.autoSent){ this.autoSent = on; if (BLE.connected && BLE.canProg) BLE.send(`A,${on ? 1 : 0}`); } },
+  sendAuto(){ const L = this.lock(), on = L?.kind === 'auto' && !L.park;   // parking: the robot's own obstacle stop stays off, your rules decide
+    if (on !== !!this.autoSent){ this.autoSent = on; if (BLE.connected && BLE.canProg) BLE.send(`A,${on ? 1 : 0}`); } },
   /* drive by itself for some seconds to test the obstacle rules */
   testAuto(secs){
     if (!BLE.connected){ toast('Connect the robot first', 'warn'); return; }
@@ -360,7 +372,7 @@ const Rules = {
       if (!c.l && !c.r){ BLE.latest = null; BLE.send('S'); }
       else { const send = () => BLE.setLatest(`D,${c.l},${c.r}`); send(); this.hb = setInterval(send, 200); }
     } else if (L?.kind === 'auto'){
-      const send = () => { const z = this.zone; if (this.lock()?.kind !== 'auto') return; const t = S.trim/100; BLE.setLatest(`D,${Math.round(z.speed*(1 + t))},${Math.round(z.speed*(1 - t))}`); };
+      const send = () => { const L2 = this.lock(); if (L2?.kind !== 'auto') return; const t = S.trim/100, v = L2.speed; if (!v){ BLE.setLatest('S'); return; } BLE.setLatest(`D,${Math.round(v*(1 + t))},${Math.round(v*(1 - t))}`); };
       send(); this.hb = setInterval(send, 200);
     }
     Drive.sentStop = false; Drive.update(); this.renderBar(); renderHud();
@@ -408,7 +420,7 @@ const Rules = {
       cls = 'turn'; head = `${icon('i-rot')}<b>MOVING · ${esc(q.label)}</b><span>${esc(c.name)} · ${c.w ? (c.w.mode === 'gone' ? 'until it is gone' : `until ${esc(c.w.t.label || '…')}`) : fmtS(Math.max(0, (c.until - now)/1000)) + ' left'}${steps}</span>`;
       right = take();
     } else if (L?.kind === 'auto'){
-      cls = 'auto'; head = `${icon('i-robot')}<b>AUTO · ${esc(z.label)}</b><span>robot drives at ${z.speed}% · hands off</span>`;
+      cls = 'auto'; head = L.park ? `${icon('i-target')}<b>PARKING · ${esc(z.label)}</b><span>${z.dir === 's' ? 'standing still' : `creeping ${PARK_DIR[z.dir]} at ${z.speed}%`} · your sensor rules are in charge</span>` : `${icon('i-robot')}<b>AUTO · ${esc(z.label)}</b><span>robot drives at ${z.speed}% · hands off</span>`;
       sub = zEnd() + zIn(); right = take(true);
     } else {
       const caps = []; if (z?.k === 'zone') caps.push(`${esc(z.label)} · max ${z.speed}%`); if (this.boost) caps.push(`${esc(this.boost.label)} · boost ${this.boost.speed}%`); if (this.slow) caps.push(`${esc(this.slow.label)} · ${this.slow.speed}% ${this.slow.w ? (this.slow.w.mode === 'gone' ? 'until it is gone' : `until ${esc(this.slow.w.t.label || '…')}`) : `for ${Math.ceil(Math.max(0, (this.slow.until - now)/1000))} s`}`);
@@ -462,18 +474,19 @@ function stepRow(s, path, i, len, inZone, trig){
   if (s.k === 'show') f += `<input class="inp csay" data-path="${path}" data-f="text" maxlength="40" placeholder="e.g. ${esc(trigger || 'School zone')}!" value="${esc(s.text)}">`;
   if (s.k === 'say') f += `<input class="inp csay" data-path="${path}" data-f="text" maxlength="80" placeholder="What to say, e.g. ${esc(trigger || 'School')} ahead" value="${esc(s.text)}">`;
   if (s.k === 'speed' && !inZone) f += `<small class="hint">your driving speed</small>`;
-  if (A.zone) f += `at${numIn(path, 'speed', s.speed, LIMITS.speed, '%')}`;
+  if (s.k === 'park') f += `<div class="seg3">${Object.entries({b:'creep back', f:'creep forward', s:'stay still'}).map(([k, v]) => `<button data-dir="${path}" data-v="${k}" class="${(s.dir || 'b') === k ? 'on' : ''}">${v}</button>`).join('')}</div>`;
+  if (A.zone && !(s.k === 'park' && s.dir === 's')) f += `at${numIn(path, 'speed', s.speed, LIMITS.speed, '%')}`;
   let zone = '';
   if (A.zone){
     const subs = s.subs || [];
     zone = `<div class="czone">
-      <div class="czrow"><span class="czl">Zone ends</span>
+      <div class="czrow"><span class="czl">${s.k === 'park' ? 'Parking ends at “Parked!”, or' : 'Zone ends'}</span>
         <div class="seg3"><button data-until="${path}" data-u="label" class="${s.until === 'label' ? 'on' : ''}">when it sees…</button><button data-until="${path}" data-u="time" class="${s.until === 'time' ? 'on' : ''}">after a time</button></div>
         ${s.until === 'label' ? `${objSel(path, 'endLabel', s.endLabel, 'Pick the end board', trigger)}<span class="czl">safety stop</span>${numIn(path, 'maxSecs', s.maxSecs, LIMITS.maxSecs, 's')}` : numIn(path, 'secs', s.secs, LIMITS.zsecs, 's')}
       </div>
-      <div class="czin"><div class="czh">${icon('i-rules')}<b>Inside this zone</b><small>${subs.length ? 'these only work while the zone is on' : 'e.g. when it sees a turn sign, turn. When it sees a speed sign, change speed.'}</small></div>
+      <div class="czin"><div class="czh">${icon('i-rules')}<b>${s.k === 'park' ? 'Parking rules' : 'Inside this zone'}</b><small>${s.k === 'park' ? (subs.length ? 'these only work while parking. Finish with the <b>Parked!</b> action.' : 'e.g. <b>Back sensor closer than 12 cm</b> → <b>Parked!</b> · <b>Right sensor farther than 30 cm</b> → turn right 0.4 s') : subs.length ? 'these only work while the zone is on' : 'e.g. when it sees a turn sign, turn. When it sees a speed sign, change speed.'}</small></div>
         ${subs.map((x, j) => subRow(x, `${path}.subs.${j}`)).join('')}
-        ${subs.length < MAX_SUBS ? `<button class="cadd sm" data-addsub="${path}">${icon('i-plus')}Add a rule inside this zone</button>` : ''}
+        ${subs.length < MAX_SUBS ? `<button class="cadd sm" data-addsub="${path}">${icon('i-plus')}${s.k === 'park' ? 'Add a parking rule' : 'Add a rule inside this zone'}</button>` : ''}
       </div>
     </div>`;
   }
@@ -502,7 +515,7 @@ function subSel(x, path, ph = 'Pick an object or sensor'){
   return `<select class="inp cobj" data-path="${path}" data-f="trig"><option value="">${ph}</option>
     ${names.length ? `<optgroup label="The AI sees">${names.map(n => `<option ${!isUS(x) && norm(n) === norm(val) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>` : ''}
     ${sens.length ? `<optgroup label="Ultrasonic sensor is close">${sens.map(s => `<option value="__us:${s.id}" ${val === '__us:' + s.id ? 'selected' : ''}>${SENS[s.id]} sensor</option>`).join('')}</optgroup>` : ''}${extra}</select>`
-    + (isUS(x) ? `closer than${numIn(path, 'cm', x.cm || 20, LIMITS.cm, 'cm')}` : '');
+    + (isUS(x) ? `<div class="seg3"><button data-far="0" data-path="${path}" class="${x.far ? '' : 'on'}">closer than</button><button data-far="1" data-path="${path}" class="${x.far ? 'on' : ''}">farther than</button></div>${numIn(path, 'cm', x.cm || 20, LIMITS.cm, 'cm')}` : '');
 }
 function subRow(x, path){
   return `<div class="csub">
@@ -637,6 +650,7 @@ function rulesEvents(){
     else if (g('[data-src]')){ F.src = g('[data-src]').dataset.src; if (!isAI(F)) F.label = ''; renderRuleEdit(); }
     else if (g('[data-far]')){ const b = g('[data-far]'); getPath(b.dataset.path).far = b.dataset.far === '1'; renderRuleEdit(); }
     else if (g('[data-every]')){ F.every = g('[data-every]').dataset.every === '1'; renderRuleEdit(); }
+    else if (g('[data-dir]')){ const b = g('[data-dir]'); getPath(b.dataset.dir).dir = b.dataset.v; renderRuleEdit(); }
     else if (g('[data-side]')){ const b = g('[data-side]'); getPath(b.dataset.side).side = b.dataset.v; renderRuleEdit(); }
     else if (g('[data-hear]')){ playSound(g('[data-hear]').dataset.hear); }
     else if (g('[data-us]')){ const b = g('[data-us]'); getPath(b.dataset.path).s = b.dataset.us; renderRuleEdit(); }
@@ -651,7 +665,7 @@ function rulesEvents(){
     else if (g('[data-mv]')){ const b = g('[data-mv]'), [list, i] = parentOf(b.dataset.mv), j = i + +b.dataset.d; if (j >= 0 && j < list.length){ [list[i], list[j]] = [list[j], list[i]]; Rules.pick = null; renderRuleEdit(); } }
     else if (g('[data-wmode]')){ const b = g('[data-wmode]'), st = getPath(b.dataset.wmode); st.w = b.dataset.w; if (st.w === 'see' && !st.wt) st.wt = newTarget(); if (st.w && !st.wmax) st.wmax = 30; renderRuleEdit(); }
     else if (g('[data-until]')){ const b = g('[data-until]'); getPath(b.dataset.until).until = b.dataset.u; renderRuleEdit(); }
-    else if (g('[data-addsub]')){ const p = g('[data-addsub]').dataset.addsub, s = getPath(p); (s.subs = s.subs || []).push({id:newId('z'), src:'ai', label:'', s:'F', cm:20, acts:[]}); Rules.pick = null; renderRuleEdit(); }
+    else if (g('[data-addsub]')){ const p = g('[data-addsub]').dataset.addsub, s = getPath(p); const sens = Prog.d.sensors; (s.subs = s.subs || []).push({id:newId('z'), src:s.k === 'park' && sens.length ? 'us' : 'ai', label:'', s:sens[0]?.id || 'B', cm:s.k === 'park' ? 12 : 20, far:false, acts:[]}); Rules.pick = null; renderRuleEdit(); }
     else if (g('[data-subdel]')){ const [list, i] = parentOf(g('[data-subdel]').dataset.subdel); list.splice(i, 1); Rules.pick = null; renderRuleEdit(); }
     else if (g('[data-once]')){ F.once = g('[data-once]').dataset.once === '1'; renderRuleEdit(); }
     else if (g('#rfClose') || g('#rfCancel')){ Rules.form = null; Rules.pick = null; renderRules(); }

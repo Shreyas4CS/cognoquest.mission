@@ -156,7 +156,7 @@ function renderCluster(l, r, mag){
   const lim = Math.min(S.speed, cap); $('#gSpdLim').style.transform = `rotate(${gAng(GAUGES.gSpd, lim)}deg)`;
   const gear = L?.kind === 'auto' ? 'A' : !mag ? 'N' : fwd > 4 ? 'D' : fwd < -4 ? 'R' : 'S';
   const ge = $('#cGear'); ge.textContent = gear; ge.dataset.g = gear;
-  $('#cMode').innerHTML = L?.kind === 'auto' ? 'AUTO DRIVE' : `SET ${S.speed}%${Drive.shift ? ' · SLOW' : ''}${cap < 100 ? ` · <b>LIMIT ${cap}%</b>` : ''}`;
+  $('#cMode').innerHTML = L?.kind === 'auto' ? (L.park ? 'PARKING' : 'AUTO DRIVE') : `SET ${S.speed}%${Drive.shift ? ' · SLOW' : ''}${cap < 100 ? ` · <b>LIMIT ${cap}%</b>` : ''}`;
   box.classList.toggle('hot', rpm >= GAUGES.gRpm.red);
 }
 function renderDrive(){
