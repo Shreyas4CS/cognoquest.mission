@@ -509,22 +509,27 @@ function stepRow(s, path, i, len, inZone, trig){
       <span class="cst"><button class="ibtn" data-mv="${path}" data-d="-1" title="Move up" aria-label="Move up" ${i ? '' : 'disabled'}>${icon('i-arrowup')}</button><button class="ibtn" data-mv="${path}" data-d="1" title="Move down" aria-label="Move down" ${i < len - 1 ? '' : 'disabled'}>${icon('i-arrowdown')}</button><button class="ibtn danger" data-sdel="${path}" title="Remove" aria-label="Remove">${icon('i-x')}</button></span></div>
     ${wait}${zone}</li>`;
 }
-/* every sensor position is offered; ones not added in Code yet are marked */
-const sensLbl = id => `${SENS[id]} sensor${Prog.sensor(id) ? '' : ' · add in Code'}`;
+/* only the sensors added in Step 2 · Code (plus the one already picked, if it was removed from Code since) */
+const sensIds = cur => { const ids = Prog.d.sensors.map(x => x.id); if (cur && SENS[cur] && !ids.includes(cur)) ids.push(cur); return ids; };
+const sensLbl = id => `${SENS[id]} sensor${Prog.sensor(id) ? '' : ' (not in Code)'}`;
+const noSens = () => `<div class="gempty">No ultrasonic sensors yet. Add an <b>Ultrasonic sensor</b> block in <b>Step 2 · Code</b> and upload it to the robot.<div style="margin-top:.6rem"><button class="btn btn--sm" data-gocode="1">${icon('i-code')}Go to Code</button></div></div>`;
 /* zone end: which sensor, closer / farther, how many cm */
 function endSensorPick(s, path){
-  const e = s.endUS || (s.endUS = {src:'us', s:Prog.d.sensors[0]?.id || 'B', cm:10, far:false}), p = `${path}.endUS`;
-  return `<select class="inp cobj" data-path="${p}" data-f="s">${Object.keys(SENS).map(id => `<option value="${id}" ${id === e.s ? 'selected' : ''}>${sensLbl(id)}</option>`).join('')}</select>
+  if (!Prog.d.sensors.length && !s.endUS) return `<small class="hint">Add an <b>Ultrasonic sensor</b> block in <b>Step 2 · Code</b> first. <a href="#" class="lnk" data-gocode="1">Go to Code</a></small>`;
+  const e = s.endUS || (s.endUS = {src:'us', s:Prog.d.sensors[0].id, cm:10, far:false}), p = `${path}.endUS`;
+  return `<select class="inp cobj" data-path="${p}" data-f="s">${sensIds(e.s).map(id => `<option value="${id}" ${id === e.s ? 'selected' : ''}>${sensLbl(id)}</option>`).join('')}</select>
     <div class="seg3"><button data-far="0" data-path="${p}" class="${e.far ? '' : 'on'}">closer than</button><button data-far="1" data-path="${p}" class="${e.far ? 'on' : ''}">farther than</button></div>${numIn(p, 'cm', e.cm, LIMITS.cm, 'cm')}
     <span class="czl">safety stop</span>${numIn(path, 'maxSecs', s.maxSecs, LIMITS.maxSecs, 's')}`;
 }
 /* pick a sensor (top-level WHEN) */
 function usPick(o, path){
-  if (!SENS[o.s]) o.s = Prog.d.sensors[0]?.id || 'F';
+  if (!Prog.d.sensors.length) return noSens();
+  if (!SENS[o.s]) o.s = Prog.d.sensors[0].id;
+  if (!Prog.sensor(o.s) && !o.id) o.s = Prog.d.sensors[0].id;          // a new condition starts on a coded sensor
   const d = Prog.dist[o.s], live = BLE.connected && performance.now() - Prog.distAt < 1500;
   const miss = !Prog.sensor(o.s);
-  return `<div class="lchips">${Object.keys(SENS).map(id => `<button class="lchip ${id === o.s ? 'on' : ''} ${Prog.sensor(id) ? '' : 'dim'}" data-us="${id}" data-path="${path}" style="--c:#0EA5B7" title="${Prog.sensor(id) ? '' : 'Not in your Code yet'}"><i></i>${SENS[id]} sensor</button>`).join('')}</div>
-    ${miss ? `<p class="hint cwarn">${icon('i-warn')}The ${SENS[o.s]} sensor is not in your program yet. Add it in <b>Step 2 · Code</b>. <button class="btn btn--sm" data-gocode="1">${icon('i-code')}Go to Code</button></p>` : ''}
+  return `<div class="lchips">${sensIds(o.s).map(id => `<button class="lchip ${id === o.s ? 'on' : ''} ${Prog.sensor(id) ? '' : 'dim'}" data-us="${id}" data-path="${path}" style="--c:#0EA5B7"><i></i>${sensLbl(id)}</button>`).join('')}</div>
+    ${miss ? `<p class="hint cwarn">${icon('i-warn')}The ${SENS[o.s]} sensor was removed from your program. Add it back in <b>Step 2 · Code</b>, or pick another sensor. <button class="btn btn--sm" data-gocode="1">${icon('i-code')}Go to Code</button></p>` : ''}
     <div class="cusrow">is<div class="seg3"><button data-far="0" data-path="${path}" class="${o.far ? '' : 'on'}">closer than</button><button data-far="1" data-path="${path}" class="${o.far ? 'on' : ''}">farther than</button></div>${numIn(path, 'cm', o.cm, LIMITS.cm, 'cm')}<small class="hint">${live ? `now: <b>${d ? d + ' cm' : 'nothing near'}</b>` : 'connect the robot to see live distances'}</small></div>`;
 }
 /* WHEN picker inside a zone: objects and sensors in one list */
@@ -533,7 +538,7 @@ function subSel(x, path, ph = 'Pick an object or sensor'){
   const extra = !isUS(x) && x.label && !names.some(n => norm(n) === norm(x.label)) ? `<option selected>${esc(x.label)}</option>` : '';
   return `<select class="inp cobj" data-path="${path}" data-f="trig"><option value="">${ph}</option>
     ${names.length ? `<optgroup label="The AI sees">${names.map(n => `<option ${!isUS(x) && norm(n) === norm(val) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>` : ''}
-    <optgroup label="Ultrasonic sensor">${Object.keys(SENS).map(id => `<option value="__us:${id}" ${val === '__us:' + id ? 'selected' : ''}>${sensLbl(id)}</option>`).join('')}</optgroup>${extra}</select>`
+    ${sensIds(isUS(x) ? x.s : null).length ? `<optgroup label="Ultrasonic sensor">${sensIds(isUS(x) ? x.s : null).map(id => `<option value="__us:${id}" ${val === '__us:' + id ? 'selected' : ''}>${sensLbl(id)}</option>`).join('')}</optgroup>` : ''}${extra}</select>`
     + (isUS(x) ? `<div class="seg3"><button data-far="0" data-path="${path}" class="${x.far ? '' : 'on'}">closer than</button><button data-far="1" data-path="${path}" class="${x.far ? 'on' : ''}">farther than</button></div>${numIn(path, 'cm', x.cm || 20, LIMITS.cm, 'cm')}` : '');
 }
 function subRow(x, path){
@@ -638,7 +643,7 @@ function usLive(){
 
 /* check a condition before saving; returns a message or '' */
 function ruleProblem(F){
-  if (isUS(F)){ if (!F.s) return 'Pick a sensor'; }
+  if (isUS(F)){ if (!Prog.d.sensors.length) return 'Add an Ultrasonic sensor block in Step 2 · Code first'; if (!F.s) return 'Pick a sensor'; }
   else if (isAI(F) && !F.label) return 'Pick what the AI sees first';
   if (!F.acts.length) return 'Add at least one action with the + button';
   for (const s of allSteps(F)) if (canWait(s) && s.w === 'see' && !(s.wt && (isUS(s.wt) ? s.wt.s : s.wt.label))) return `${ACT[s.k].t}: pick what it waits for (until it sees…)`;
