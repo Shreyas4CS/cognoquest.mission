@@ -125,3 +125,7 @@
 .stbanner{position:absolute;left:50%;top:22%;z-index:6;transform:translateX(-50%);max-width:86%;padding:.6rem 1.4rem;border-radius:18px;background:var(--c);color:#fff;font-family:var(--f-d);font-size:clamp(1.3rem,3.2vw,2.4rem);font-weight:800;text-align:center;line-height:1.15;box-shadow:0 18px 40px -12px rgba(0,0,0,.55);pointer-events:none;animation:stban 3s ease both}
 @keyframes stban{0%{opacity:0;transform:translateX(-50%) scale(.6)}10%{opacity:1;transform:translateX(-50%) scale(1.06)}16%{transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-12px)}}
 .czrow .seg3 button .i{width:13px;height:13px;vertical-align:-2px;margin-right:.2rem}
+.lchip.dim{opacity:.6;border-style:dashed}
+.lchip.dim.on{opacity:1}
+.cwarn{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;margin-top:.5rem;color:var(--sun-d)}
+.cwarn .i{width:16px;height:16px}
