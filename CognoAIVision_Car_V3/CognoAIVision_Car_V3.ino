@@ -68,9 +68,9 @@
 #define ENA 13
 #define IN1 12
 #define IN2 14
-#define ENB 27
-#define IN3 26
-#define IN4 25
+#define ENB 25
+#define IN3 27
+#define IN4 26
 
 #define LED_PIN 2            // built-in LED on most ESP32 boards
 
