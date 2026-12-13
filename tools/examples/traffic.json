@@ -1,0 +1,23 @@
+{
+  "labels": ["red_light", "green_light", "cone", "school_zone"],
+  "secs": 12,
+  "rate": 10,
+  "opts": { "minConf": 0.6, "msPerDeg": 8 },
+  "program": {
+    "setup": ["var cones = 0", "var mode = \"normal\""],
+    "rules": [
+      { "name": "Red light stop", "src": ["when:", "    see(\"red_light\") and confidence(\"red_light\") > 0.85", "do:", "    stop(2)"] },
+      { "name": "Count cones", "src": ["when:", "    seen_new(\"cone\")", "do:", "    cones += 1", "    print(\"cone \" + cones)"] },
+      { "name": "Third cone turn", "src": ["when:", "    see(\"cone\") and cones == 3", "do:", "    turn_left(90)"] },
+      { "name": "School zone", "src": ["if see(\"school_zone\"):", "    speed(30)", "    mode = \"slow\""] }
+    ],
+    "def": "forward()"
+  },
+  "timeline": [
+    { "from": 1, "to": 1.6, "see": "red_light", "conf": 0.92 },
+    { "from": 4, "to": 4.4, "see": "cone" },
+    { "from": 5.5, "to": 5.9, "see": "cone" },
+    { "from": 7, "to": 7.3, "see": "cone" },
+    { "from": 9, "to": 10, "see": "school_zone" }
+  ]
+}

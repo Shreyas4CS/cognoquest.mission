@@ -6,6 +6,7 @@
 const Page = {
   cur:LS.get('page', 'collect'),
   set(p, force){
+    if (this.cur === 'rules' && p !== 'rules' && !force && !CodeMode.leaveOk && CodeMode.on() && CodeMode.dirty()){ CodeMode.askLeave(p); return; }
     if (Shoot.on) Shoot.stop();
     if (p !== 'mission' && Drive.moving()) Drive.stopAll();
     if (p !== 'calib') Calib.stop(true);
@@ -28,7 +29,7 @@ const Page = {
 };
 function renderStepper(){
   const objs = Data.ready().filter(c => !c.bg).length, c1 = objs >= 2, c2 = !!Brain.model && !Brain.stale();
-  const c15 = Rules.list.length > 0;
+  const c15 = CodeMode.on() ? CodeStore.items().length > 0 : Rules.list.length > 0;
   const set = (p, done) => { const b = $(`.stp[data-p="${p}"]`); b.classList.toggle('on', Page.cur === p); b.classList.toggle('done', done && Page.cur !== p); b.querySelector('.sn').innerHTML = done && Page.cur !== p ? icon('i-check') : {collect:1, code:2, calib:3, rules:4, train:5, mission:6}[p]; };
   const c17 = Prog.synced();
   const c25 = Calib.done(), cc = Calib.checks();
@@ -36,7 +37,7 @@ function renderStepper(){
   $('#l1').classList.toggle('done', c1); $('#l15').classList.toggle('done', c15); $('#l17').classList.toggle('done', c17); $('#l25').classList.toggle('done', c25);
   $('#s25sub').textContent = c25 ? 'All working' : cc.ok ? `${cc.ok}/${cc.ids.length} checked` : 'Motors & sensors'; $('#l2').classList.toggle('done', c2);
   $('#s17sub').textContent = c17 ? 'On robot' : `${Prog.d.sensors.length} sensor${Prog.d.sensors.length === 1 ? '' : 's'} · ${Prog.d.keys.length} keys`;
-  $('#s15sub').textContent = c15 ? `${Rules.on().length} on` : 'None yet';
+  $('#s15sub').textContent = CodeMode.on() ? `Code · ${CodeStore.items().filter(x => x.r.on !== false).length} on` : c15 ? `${Rules.on().length} on` : 'None yet';
   $('#s1sub').textContent = `${Data.real().length} objects · ${Data.total()} photos`;
   $('#s2sub').textContent = !Brain.model ? 'Not trained' : Brain.stale() ? 'Retrain needed' : `${Math.round(Brain.model.acc*100)}% accurate`;
   $('#s3sub').textContent = {idle:'Drive & capture', search:'Searching…', reveal:'Memorise!', run:'Running', done:'Finished'}[Mission.state];
@@ -103,7 +104,7 @@ const Admin = {
     if (t === 'missions') this.renderList();
     if (t === 'objects'){ const l = LS.get('adm.objects', []); $('#offTxt').value = l.join('\n'); $('#offCount').textContent = `${l.length} objects`; }
     if (t === 'results') this.renderResults();
-    if (t === 'settings'){ $('#sUrl').value = LS.get('adm.url', ''); renderPts('#ptsAdmin'); }
+    if (t === 'settings'){ $('#sUrl').value = LS.get('adm.url', ''); renderPts('#ptsAdmin'); renderCsAdmin(); }
     window.scrollTo(0, 0);
   },
   renderList(){
@@ -147,7 +148,7 @@ const Admin = {
     const save = Mission.m; Mission.m = m; const cards = Mission.cardsHTML(), rules = Mission.rulesHTML(); Mission.m = save;
     $('#ePreview').innerHTML = `<div class="runhead"><div><small class="hint">MISSION ${esc(e.id)}</small><h3 style="font-size:1.3rem">${esc(e.title || 'Your mission')}</h3></div><div class="countring" style="width:64px;height:64px"><svg viewBox="0 0 86 86"><circle class="tr" cx="43" cy="43" r="36"/><circle class="vl" cx="43" cy="43" r="36" pathLength="100" style="stroke-dashoffset:30"/></svg><b style="font-size:1.2rem">${e.show}</b></div></div><div class="mcards" style="margin-top:.8rem">${cards}</div>${rules}`;
     const caps = e.steps.filter(s => s.type === 'cap').map(s => s.obj);
-    const cardsQ = [{k:'start', t:'START', s:`Mission ${e.id}`, d:buildStart(e, e.url)}, {k:'end', t:'END', s:`Mission ${e.id}`, d:`CQ2|END|id=${clean(e.id)}`}, ...caps.map(c => ({k:'', t:c, s:'Checkpoint', d:`CQ2|CP|name=${clean(c)}`}))];
+    const cardsQ = [{k:'start', t:'START', s:`Mission ${e.id}`, d:buildStart(e, e.url)}, {k:'end', t:'END', s:`Mission ${e.id}`, d:`CQ2|END|id=${clean(e.id)}`}, ...caps.map(c => ({k:'', t:c, s:'Checkpoint', d:`CQ2|CP|name=${clean(c)}`})), ...(csCfg().enabled ? [{k:'az', t:'AUTO ZONE', s:'Code drives · keys locked', d:'CQ2|AZ|on=1|name=Autonomous zone'}, {k:'az', t:'ZONE EXIT', s:'Keyboard back on', d:'CQ2|AZ|on=0'}] : [])];
     this.cards = cardsQ;
     $('#eQr').innerHTML = window.qrcode ? cardsQ.map((c, i) => `<div class="qcard ${c.k}" style="animation-delay:${i*40}ms">${qrSvg(c.d)}<small>${esc(c.s)}</small><b>${esc(c.t)}</b></div>`).join('') : '<p class="hint">QR library did not load.</p>';
   },
@@ -173,8 +174,8 @@ const Admin = {
   async renderResults(){
     const runs = (await DB.all('runs').catch(() => [])).sort((a, b) => b.score - a.score || a.duration - b.duration);
     this.runs = runs;
-    $('#rTable').innerHTML = runs.length ? `<thead><tr><th>#</th><th>Team</th><th>Mission</th><th>Score</th><th>Objects</th><th>Search</th><th>Mission time</th><th>When</th></tr></thead><tbody>${runs.map((r, i) => { const ev = (() => { const s = Mission.m, c = Mission.captures, J = Mission.judge, E = Mission.endQR, R = Mission.remaining, P = Mission.peeks, RS = Mission.rstats; Object.assign(Mission, {m:r.mission, captures:r.captures, judge:r.judge, endQR:r.endQR, remaining:r.remaining, peeks:r.peeks, rstats:r.rules}); const v = Mission.evaluate(); Object.assign(Mission, {m:s, captures:c, judge:J, endQR:E, remaining:R, peeks:P, rstats:RS}); return v; })();
-      return `<tr><td><span class="rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</span></td><td><b>${esc(r.team)}</b></td><td>${esc(r.missionId)} ${r.title ? `<small class="hint">${esc(r.title)}</small>` : ''}</td><td class="sc">${r.score}</td><td>${ev.found}/${ev.exp}</td><td class="mono">${fmtT(r.searchSec || 0)}</td><td class="mono">${fmtT(r.duration)}</td><td><small class="hint">${new Date(r.at).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}</small></td></tr>`; }).join('')}</tbody>`
+    $('#rTable').innerHTML = runs.length ? `<thead><tr><th>#</th><th>Team</th><th>Mission</th><th>Score</th><th>Mode</th><th>Objects</th><th>Search</th><th>Mission time</th><th>When</th></tr></thead><tbody>${runs.map((r, i) => { const ev = (() => { const s = Mission.m, c = Mission.captures, J = Mission.judge, E = Mission.endQR, R = Mission.remaining, P = Mission.peeks, RS = Mission.rstats; const MO = Mission.runMode, MU = Mission.codeMult; Object.assign(Mission, {m:r.mission, captures:r.captures, judge:r.judge, endQR:r.endQR, remaining:r.remaining, peeks:r.peeks, rstats:r.rules, runMode:r.mode, codeMult:r.codeMult}); const v = Mission.evaluate(); Object.assign(Mission, {m:s, captures:c, judge:J, endQR:E, remaining:R, peeks:P, rstats:RS, runMode:MO, codeMult:MU}); return v; })();
+      return `<tr><td><span class="rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</span></td><td><b>${esc(r.team)}</b></td><td>${esc(r.missionId)} ${r.title ? `<small class="hint">${esc(r.title)}</small>` : ''}</td><td class="sc">${r.score}</td><td>${r.mode === 'code' ? `<span class="csb code">Code ×${r.codeMult || 1}</span>` : '<span class="csb rule">Rules</span>'}</td><td>${ev.found}/${ev.exp}</td><td class="mono">${fmtT(r.searchSec || 0)}</td><td class="mono">${fmtT(r.duration)}</td><td><small class="hint">${new Date(r.at).toLocaleString([], {dateStyle:'medium', timeStyle:'short'})}</small></td></tr>`; }).join('')}</tbody>`
       : '<tbody><tr><td style="text-align:center;padding:2rem" class="hint">No missions have been run on this device yet.</td></tr></tbody>';
   }
 };
@@ -227,7 +228,7 @@ $('#eraseBtn').onclick = async () => {
   if (['search', 'reveal', 'run'].includes(Mission.state)){ toast('Finish or end the mission first', 'warn'); return; }
   if (!(await modal({title:'Erase all data on this device?', danger:true, ok:'Erase everything', text:`This deletes <b>${Data.real().length} objects</b>, <b>${Data.total()} photos</b>, the trained model, your conditions, mission results and team settings from this browser. Organiser missions are kept. This cannot be undone.`}))) return;
   Drive.stopAll(); for (const s of ['classes', 'images', 'runs', 'kv']) await DB.clear(s);
-  for (const k of ['settings', 'page', 'sel', 'src', 'rules', 'prog']) LS.del(k);
+  for (const k of ['settings', 'page', 'sel', 'src', 'rules', 'prog', 'cs']) LS.del(k);
   toast('All data erased. Reloading…', 'ok'); setTimeout(() => location.reload(), 900);
 };
 // stage
@@ -293,7 +294,7 @@ $('#selCard').addEventListener('change', async e => {
 $('#upFile').onchange = e => Upload.files([...e.target.files]);
 $('#toTrain').onclick = () => Page.set('code');
 $('#toTrain2').onclick = () => Page.set('train');
-rulesEvents(); obsEvents(); codeEvents(); calibEvents(); renderKeys();
+rulesEvents(); obsEvents(); codeEvents(); calibEvents(); CodeMode.init(); renderKeys();
 // train
 $('#trainBtn').onclick = () => Brain.train();
 $('#sendBtn').onclick = () => Brain.send();

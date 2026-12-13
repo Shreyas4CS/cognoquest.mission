@@ -96,11 +96,13 @@ const Drive = {
     const m = Prog.move(key); if (!m) return false;
     if (m.startsWith('sp')){ if (down){ S.speed = +m.slice(2); saveS(); this.update(); } return true; }
     if (!down){ if (this.keys.delete(key)) this.update(); return true; }
+    if (m === 'stop' && CodeMode.running()){ CodeMode.kill('Stop key'); this.stopAll(); return true; }
+    if (CodeMode.blocksKeys()){ CodeMode.blocked(); return true; }                 // autonomous zone: only the code drives
     if (m === 'tl' || m === 'tr'){ this.turn(m === 'tl' ? -1 : 1, shift ? .5 : 1); return true; }
     if (m === 'stop'){ this.stopAll(); return true; }
     if (Rules.lock()) Rules.blocked(); this.keys.add(key); if (shift !== undefined) this.shift = shift; this.update(); return true;
   },
-  turn(dir, k = 1){ if (Rules.lock()){ Rules.blocked(); return; } this.keys.clear(); clearInterval(this.hb); this.hb = 0; const sp = Math.max(40, S.turn); Rules.startMove([{l:dir*sp, r:-dir*sp, ms:S.qeSecs*1000*k}], null, dir < 0 ? 'Q turn left' : 'E turn right'); }
+  turn(dir, k = 1){ if (CodeMode.blocksKeys()){ CodeMode.blocked(); return; } if (Rules.lock()){ Rules.blocked(); return; } this.keys.clear(); clearInterval(this.hb); this.hb = 0; const sp = Math.max(40, S.turn); Rules.startMove([{l:dir*sp, r:-dir*sp, ms:S.qeSecs*1000*k}], null, dir < 0 ? 'Q turn left' : 'E turn right'); }
 };
 /* =====================================================================
    DASHBOARD · car style speedometer + tachometer under the camera (Mission)

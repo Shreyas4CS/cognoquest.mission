@@ -15,6 +15,7 @@ function parseQR(text){
     o.rules = (o.rules || '').split('~').map(s => s.trim()).filter(Boolean);
     o.tasks = (o.tasks || '').split(';').map(s => s.trim()).filter(Boolean).map(s => { const m = /^push\s*:\s*(.+?)\s*>\s*(.+)$/i.exec(s); return m ? {type:'push', from:m[1], to:m[2]} : {type:'cap', obj:s}; });
     o.route = (o.route || '').split(';').map(s => s.trim()).filter(Boolean).map(s => ({name:s.replace(/^!/, '').trim(), sign:s.startsWith('!')}));
+    o.cs = csParseQR(o.cs);
     if (!o.tasks.length) return null;
   }
   return o;
@@ -22,7 +23,7 @@ function parseQR(text){
 function buildStart(m, withUrl){
   const tasks = m.steps.map(s => s.type === 'push' ? `push:${clean(s.from)}>${clean(s.to)}` : clean(s.obj)).join(';');
   const url = withUrl ? (LS.get('adm.url', '') || '').trim() : '';
-  return `CQ2|START|id=${clean(m.id)}|t=${clean(m.title)}|show=${m.show}|limit=${m.limit}|peek=${m.peek ? 1 : 0}|cap=${m.cap}|tasks=${tasks}` + (m.route?.length ? `|route=${m.route.map(x => (x.sign ? '!' : '') + clean(x.name)).join(';')}` : '') + (m.rules.length ? `|rules=${m.rules.map(clean).join('~')}` : '') + (url ? `|url=${url.replace(/\|/g, '')}` : '');
+  return `CQ2|START|id=${clean(m.id)}|t=${clean(m.title)}|show=${m.show}|limit=${m.limit}|peek=${m.peek ? 1 : 0}|cap=${m.cap}|tasks=${tasks}` + (m.route?.length ? `|route=${m.route.map(x => (x.sign ? '!' : '') + clean(x.name)).join(';')}` : '') + (m.rules.length ? `|rules=${m.rules.map(clean).join('~')}` : '') + (url ? `|url=${url.replace(/\|/g, '')}` : '') + `|cs=${csQR()}`;
 }
 const Mission = {
   state:'idle', m:null, t0:0, sT0:0, searchSec:0, revealEnd:0, remaining:0, captures:[], peeks:0, peekUntil:0, endQR:false, reason:'', judge:{push:{}}, run:null, tickT:0, lastAuto:0, awaitCP:null,
@@ -42,10 +43,14 @@ const Mission = {
     if (missing.length) toast(`Your AI was not trained on: ${missing.join(', ')}`, 'bad');
     Object.assign(this, {m, captures:[], peeks:0, endQR:false, reason:'', judge:{push:{}}, run:null, awaitCP:null});
     Rules.startRun(m); this.rstats = Rules.stats;
+    CodeMode.event = m.cs || null; CodeMode.zone(false, true);                  // this event's Code mode settings
+    if (CodeStore.d.mode === 'code' && !csCfg().enabled) toast('Code mode is off for this event: your Rule Builder conditions are used', 'warn');
+    this.runMode = CodeMode.on() ? 'code' : 'rules'; this.codeMult = this.runMode === 'code' ? csCfg().mult : 1;
+    if (this.runMode === 'code' && !CodeMode.armed) toast('Code mode: your code is not armed. Press Run code in the bar.', 'warn');
     this.state = 'reveal'; this.revealEnd = performance.now() + m.show*1000; Drive.stopAll();
     this.render(); renderMode(); beep(880, .12);
   },
-  startRun(){ this.state = 'run'; this.t0 = performance.now(); this.remaining = this.m.limit; this.render(); renderMode(); beep(660, .1); setTimeout(() => beep(990, .15), 140); toast(`Mission hidden. Go!${this.m.cap === 'auto' ? '' : ' Press C at each target.'}`, 'ok'); },
+  startRun(){ this.state = 'run'; this.t0 = performance.now(); CodeMode.reboot(); this.remaining = this.m.limit; this.render(); renderMode(); beep(660, .1); setTimeout(() => beep(990, .15), 140); toast(`Mission hidden. Go!${this.m.cap === 'auto' ? '' : ' Press C at each target.'}`, 'ok'); },
   tick(){
     const now = performance.now(), ht = $('#hTimer');
     if (this.state === 'search'){
@@ -70,6 +75,7 @@ const Mission = {
     if (!q){ if (this.state === 'search') toast('That QR is not a mission card', 'warn'); return; }
     if (q.kind === 'START' && this.state === 'search'){ toast(`START found: mission ${q.id}`, 'ok'); this.begin(q); }
     else if (q.kind === 'CP' && this.state === 'run') this.onCheckpoint(q.name || '');
+    else if (q.kind === 'AZ' && (this.state === 'run' || this.state === 'search')) CodeMode.onQR(q);
     else if (q.kind === 'END' && this.state === 'run'){ if (q.id && norm(q.id) !== norm(this.m.id)){ toast(`That END card is for mission ${q.id}`, 'warn'); return; } toast('END scanned · checking your captures', 'ok'); this.finish(true, 'END QR scanned'); }
   },
   /* C always takes the photo (near or far). The AI's best guess is the label; then the team must scan the checkpoint QR */
@@ -103,9 +109,9 @@ const Mission = {
   finish(endQR, reason){
     clearInterval(this.tickT); this.tickT = 0;
     this.endQR = endQR; this.reason = reason; this.remaining = Math.max(0, this.m.limit - (performance.now() - this.t0)/1000);
-    this.state = 'done'; $('#hTimer').hidden = true; Rules.clear(true); Drive.stopAll();
+    this.state = 'done'; $('#hTimer').hidden = true; Rules.clear(true); CodeMode.zone(false, true); CodeMode.halt(); Drive.stopAll();
     const ev = this.evaluate();
-    this.run = {id:'run-' + Date.now(), at:Date.now(), team:S.team || 'Team', missionId:this.m.id, title:this.m.title, mission:this.m, searchSec:+this.searchSec.toFixed(1), duration:+(this.m.limit - this.remaining).toFixed(1), remaining:+this.remaining.toFixed(1), endQR, reason, peeks:this.peeks, captures:this.captures, judge:this.judge, rules:this.rstats, score:ev.total};
+    this.run = {id:'run-' + Date.now(), at:Date.now(), team:S.team || 'Team', missionId:this.m.id, title:this.m.title, mission:this.m, searchSec:+this.searchSec.toFixed(1), duration:+(this.m.limit - this.remaining).toFixed(1), remaining:+this.remaining.toFixed(1), endQR, reason, peeks:this.peeks, captures:this.captures, judge:this.judge, rules:this.rstats, mode:this.runMode || 'rules', codeMult:this.codeMult || 1, codeRules:this.runMode === 'code' ? CodeStore.items().filter(x => x.r.on !== false).length : 0, score:ev.total};
     DB.put('runs', this.run).catch(e => console.warn(e));
     this.render(); renderMode(); renderHud(); if (ev.total > 0) confetti(); beep(endQR ? 1046 : 330, .25);
   },
@@ -135,6 +141,8 @@ const Mission = {
     const rs = this.rstats || {handled:{}, overrides:0, bumps:0, lifts:0}, signs = (m.route || []).filter(x => x.sign), sOk = signs.filter(x => rs.handled?.[norm(x.name)]).length, sMiss = signs.length - sOk;
     const wrong = extra.filter(x => x.kind !== 'dup').length, dups = extra.length - wrong, full = exp.length > 0 && ordered === exp.length, timeB = this.endQR ? Math.floor(this.remaining/10) : 0;
     const B = [['Correct objects captured', found, found*PTS.found], ['Captured in the right order', ordered, ordered*PTS.order], ['Checkpoint QR matched', cpN, cpN*PTS.cp], ['Full sequence bonus', full ? 'yes' : 'no', full ? PTS.full : 0], ['Push tasks (judge)', '', push], ['Wrong objects captured', wrong, wrong*PTS.wrong], ['Duplicate captures', dups, dups*PTS.dup], ['Mission peeks', this.peeks, this.peeks*PTS.peek], ...(signs.length ? [['Route signs obeyed', `${sOk}/${signs.length}`, sOk*PTS.sign], ['Route signs missed', sMiss, sMiss*PTS.signMiss]] : []), ['Take-overs', rs.overrides || 0, (rs.overrides || 0)*PTS.override], ['Finished with END QR', this.endQR ? 'yes' : 'no', this.endQR ? PTS.finish : 0], ['Time bonus (1 per 10 s left)', fmtT(this.remaining), timeB]];
+    const sub = B.reduce((a, b) => a + b[2], 0), mult = this.runMode === 'code' ? this.codeMult || 1 : 1;
+    if (mult > 1) B.push([`Code mode bonus (×${mult}${this.endQR ? '' : ', needs the END QR'})`, this.endQR ? 'yes' : 'no', this.endQR && sub > 0 ? Math.round(sub*(mult - 1)) : 0]);
     return {rows, extra, B, total:Math.max(0, B.reduce((a, b) => a + b[2], 0)), found, ordered, exp:exp.length, signs, rs};
   },
   judgeChanged(){ if (!this.run) return; this.run.judge = this.judge; this.run.score = this.evaluate().total; DB.put('runs', this.run).catch(() => {}); this.renderResults(false); },

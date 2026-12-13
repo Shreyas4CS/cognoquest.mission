@@ -142,7 +142,7 @@ const Rules = {
   form:null, pick:null, zone:null, seq:null, slow:null, boost:null, armed:{}, gone:{}, done:{}, cool:{}, due:{}, started:false, cpN:0, pending:[], counts:{}, hb:0, stats:null, lastBlock:0,
   save(){ LS.set('rules', this.list); },
   on(){ return this.list.filter(r => r.on); },
-  active(){ return View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && (S.practice || this.testing))); },
+  active(){ return !(typeof CodeMode !== 'undefined' && CodeMode.on()) && View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && (S.practice || this.testing))); },
   inRun(){ return Mission.state === 'run' && !!this.stats; },
   lock(){
     const c = this.seq?.cur;
@@ -408,6 +408,7 @@ const Rules = {
   /* ---------- the mode bar on the Mission page ---------- */
   renderBar(){
     const el = $('#modeBar'); if (!el || Page.cur !== 'mission') return;
+    if ((typeof CodeMode !== 'undefined' && CodeMode.on())){ CodeMode.renderBar(el); return; }                 // Code mode has its own bar
     const now = performance.now(), n = this.on().length, act = this.active(), L = this.lock(), z = this.zone, q = this.seq;
     const cnt = Object.entries(this.counts).map(([k, v]) => `${esc(k)} ${v}`).join(' · ');
     const pend = this.pending.length ? `${esc(this.pending[0].r.label)}: acting in ${fmtS(Math.max(0, (this.pending[0].at - now)/1000))}` : '';
@@ -463,6 +464,7 @@ function renderRules(){
   const n = Rules.list.length;
   $('#rTag').textContent = `${n} condition${n === 1 ? '' : 's'}`;
   renderRuleEdit(); renderRuleList(); renderRuleLive(); renderObs();
+  if (typeof CodeMode !== 'undefined') CodeMode.renderAll();
 }
 
 /* one number box with its unit */

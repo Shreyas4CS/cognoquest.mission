@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/fit-screen.css">
 <link rel="stylesheet" href="css/dashboard.css">
 <link rel="stylesheet" href="css/calibrate.css">
+<link rel="stylesheet" href="css/code-mode.css">
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"></div>
@@ -358,14 +359,23 @@
 
     <!-- ===== 3 CONDITIONS ===== -->
     <aside class="side" id="pRules" hidden>
-      <div class="phead"><div><span class="k">Step 4</span><h1>Conditions</h1><p>When the AI sees something, the robot does what you tell it. Build each condition like a sentence: <b>WHEN</b> it sees… <b>DO</b>…</p></div><span class="tag violet" id="rTag">0 conditions</span></div>
+      <div class="phead"><div><span class="k">Step 4</span><h1>Conditions</h1><p>When the AI sees something, the robot does what you tell it. Build each condition like a sentence: <b>WHEN</b> it sees… <b>DO</b>…</p></div><div class="csmode" id="csMode" role="tablist"><button data-m="rules"><svg class="i"><use href="#i-rules"/></svg>Rule Builder</button><button data-m="code"><svg class="i"><use href="#i-code"/></svg>Code</button></div><span class="tag violet" id="rTag">0 conditions</span></div>
       <div class="pcol rmain">
       <div class="panel cedit" id="rEdit" hidden></div>
+       <div class="panel csedit" id="csEdit">
+         <div class="ph"><h2><svg class="i"><use href="#i-code"/></svg><input class="csname" id="csName" maxlength="40" aria-label="Rule name"><span id="csKind"></span></h2><div class="r"><select class="inp cstpl" id="csTpl" aria-label="Templates"><option value="">Templates…</option><option value="traffic">Traffic rules</option><option value="counter">Counter example</option><option value="timers">Timers example</option></select><button class="btn btn--sm" id="csConv1" hidden><svg class="i"><use href="#i-code"/></svg>Convert to code</button><button class="btn btn--sm btn--dark" id="csSave"><svg class="i"><use href="#i-check"/></svg>Save</button></div></div>
+         <div class="csbar"><button class="btn btn--sm" id="csCheck"><svg class="i"><use href="#i-check"/></svg>Check</button><button class="btn btn--sm" id="csTest"></button><button class="btn btn--sm btn--brand" id="csRun"><svg class="i"><use href="#i-play"/></svg>Run</button><button class="btn btn--sm btn--danger" id="csStop"><svg class="i"><use href="#i-stop"/></svg>Stop</button><span class="csrunst" id="csRunSt"></span><button class="btn btn--sm btn--ghost" id="csConvAll" title="Make code cards from your Rule Builder conditions"><svg class="i"><use href="#i-switch"/></svg>Convert my rules</button></div>
+         <p class="cshint" id="csHint"></p>
+         <div class="cscm" id="csCM"><div class="gempty">Loading the code editor…</div></div>
+         <div class="csstat" id="csStat"></div>
+       </div>
+       <div class="panel cstools"><div class="ph"><div class="cstabs" id="csTabs"><button data-tab="console"><svg class="i"><use href="#i-list"/></svg>Console</button><button data-tab="vars"><svg class="i"><use href="#i-db"/></svg>Variables</button><button data-tab="tick"><svg class="i"><use href="#i-eye"/></svg>Last tick</button><button data-tab="ref"><svg class="i"><use href="#i-sparkle"/></svg>Reference</button></div><div class="r"><button class="btn btn--sm btn--ghost" id="csClear">Clear</button></div></div><div class="pb cstoolsb" id="csToolsBody"></div></div>
+
       <div class="panel" id="rLivePanel"><div class="ph"><h2><svg class="i"><use href="#i-eye"/></svg>Live check</h2></div><div class="pb" id="rLive"></div></div>
       <div class="panel" id="oPanel"><div class="ph"><h2><svg class="i"><use href="#i-sonar"/></svg>Obstacle rules · ultrasonic</h2><div class="r"><span class="tag" id="oOn">0 on</span><button class="ibtn" id="oClose" title="Close" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div></div><div class="pb" id="oBody"></div></div>
       </div>
       <div class="pcol rside">
-      <div class="panel rlistp"><div class="ph"><h2><svg class="i"><use href="#i-rules"/></svg>Your conditions</h2><div class="r"><span class="tag" id="rCount">0 on</span></div></div><div class="pb rlbody"><div class="rlist" id="rList"></div></div><div class="rlfoot"><button class="cadd obsbtn" id="oOpen"><svg class="i"><use href="#i-sonar"/></svg>Obstacle conditions<span class="tag" id="oOn2">0 on</span></button><button class="cadd big" id="rNew"><svg class="i"><use href="#i-plus"/></svg>New condition</button></div></div>
+      <div class="panel rlistp"><div class="ph"><h2><svg class="i"><use href="#i-rules"/></svg>Your conditions</h2><div class="r"><span class="tag" id="rCount">0 on</span></div></div><div class="pb rlbody"><div class="rlist" id="rList"></div></div><div class="pb cslbody"><div class="cslist" id="csList"></div></div><div class="csfoot"><div class="row"><button class="cadd big" id="csNew"><svg class="i"><use href="#i-plus"/></svg>New code rule</button><button class="cadd" id="csNewFree" title="A rule written as plain if / elif / else code"><svg class="i"><use href="#i-code"/></svg>Free-form</button><button class="ibtn" id="csExport" title="Export all rules (.json)" aria-label="Export all rules"><svg class="i"><use href="#i-down"/></svg></button><button class="ibtn" id="csImport" title="Import rules (.json)" aria-label="Import rules"><svg class="i"><use href="#i-upload"/></svg></button></div></div><div class="rlfoot"><button class="cadd obsbtn" id="oOpen"><svg class="i"><use href="#i-sonar"/></svg>Obstacle conditions<span class="tag" id="oOn2">0 on</span></button><button class="cadd big" id="rNew"><svg class="i"><use href="#i-plus"/></svg>New condition</button></div></div>
       </div>
       <button class="nextcta" id="toTrain2"></button>
     </aside>
@@ -512,6 +522,7 @@
       <section id="aSettings" hidden>
         <div class="phead"><div><span class="k">Admin</span><h1>Settings</h1></div></div>
         <div class="panel"><div class="ph"><h2><svg class="i"><use href="#i-send"/></svg>Results upload link</h2></div><div class="pb"><label class="field">Google Apps Script web app URL (or any URL that accepts a POST)<input class="inp" id="sUrl" placeholder="https://script.google.com/macros/s/…/exec"></label><p class="hint" style="margin-top:.5rem">Turn on "Put the results upload link in the START QR" in a mission so every team laptop uploads here automatically.</p></div></div>
+        <div class="panel" style="margin-top:1rem"><div class="ph"><h2><svg class="i"><use href="#i-code"/></svg>Code mode (CognoScript)</h2></div><div class="pb" id="sCode"></div></div>
         <div class="panel" style="margin-top:1rem"><div class="ph"><h2><svg class="i"><use href="#i-target"/></svg>Points</h2></div><div class="pb"><div class="pts" id="ptsAdmin" style="box-shadow:none;border:0;padding:0"></div></div></div>
         <div class="panel" style="margin-top:1rem"><div class="ph"><h2><svg class="i"><use href="#i-lock"/></svg>Change password</h2></div><div class="pb"><div class="fgrid"><input class="inp" id="sPw1" type="password" placeholder="New password"><input class="inp" id="sPw2" type="password" placeholder="Repeat"></div><button class="btn btn--dark" id="sPwBtn" style="margin-top:.7rem">Update password</button><p class="hint" style="margin-top:.6rem">This lock keeps teams out of the organiser pages on a shared laptop. It is not bank-grade security.</p></div></div>
       </section>
@@ -523,6 +534,7 @@
 <div class="toasts" id="toasts"></div>
 <canvas class="confetti" id="confetti" hidden></canvas>
 <div id="printArea"></div>
+<div class="cszoneban" id="csZoneBan" hidden></div>
 <script src="js/logo.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
@@ -531,6 +543,13 @@
 <script defer src="js/camera.js"></script>
 <script defer src="js/robot.js"></script>
 <script defer src="js/conditions.js"></script>
+<script defer src="js/cognoscript/errors.js"></script>
+<script defer src="js/cognoscript/tokenizer.js"></script>
+<script defer src="js/cognoscript/builtins.js"></script>
+<script defer src="js/cognoscript/parser.js"></script>
+<script defer src="js/cognoscript/interpreter.js"></script>
+<script defer src="js/cognoscript/simulator.js"></script>
+<script defer src="js/code-mode.js"></script>
 <script defer src="js/code-blocks.js"></script>
 <script defer src="js/calibrate.js"></script>
 <script defer src="js/vision.js"></script>
