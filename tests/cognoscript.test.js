@@ -55,6 +55,7 @@ test('invalid programs give friendly line-numbered errors', () => {
   assert.match(errs('loop:\n    print("hi"\n')[0].msg, /missing its closing \)/);
   assert.match(errs('loop:\n    stop(1, 2)\n')[0].msg, /stop\(\) takes 0 to 1 value/);
   assert.match(errs('when:\n    stop()\ndo:\n    stop()\n', 'rule')[0].msg, /is an action/);
+  assert.match(errs('loop:\n    stop(count(70))\n')[0].msg, /count\(\) needs a name in quotes/);
 });
 
 test('indentation errors', () => {

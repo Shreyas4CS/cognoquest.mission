@@ -164,12 +164,19 @@
 .csadm .field small{display:block;margin-top:.2rem}
 .qcard.az{outline:3px solid var(--violet);outline-offset:-3px}
 
-/* ---------- fit the Conditions page in Code mode ---------- */
-@media (min-width:1181px){
-  .agrid.nocam #pRules.code>.rmain{display:flex;flex-direction:column}
-  .agrid.nocam #pRules.code .cstools{flex:1 1 auto;min-height:170px}
-  .agrid.nocam #pRules.code .cstoolsb{flex:1 1 auto;max-height:none;min-height:0}
+/* ---------- fit the Conditions page in Code mode: editor grows, tools stay visible, the column scrolls ---------- */
+@media (min-width:1000px) and (min-height:560px){
+  .agrid.nocam #pRules.code>.rmain{display:flex;flex-direction:column;gap:.8rem;overflow-y:auto;scrollbar-width:auto;scrollbar-color:#C9BDF8 transparent}
+  .agrid.nocam #pRules.code .csedit{flex:1 0 auto;min-height:360px;display:flex;flex-direction:column}
+  .agrid.nocam #pRules.code .cscm{flex:1 1 auto;min-height:150px;display:flex;flex-direction:column}
+  .agrid.nocam #pRules.code .cscm .cm-editor{flex:1 1 auto;height:auto;min-height:150px}
+  .agrid.nocam #pRules.code .cscm .csta{flex:1 1 auto;height:auto;min-height:150px}
+  .agrid.nocam #pRules.code .cstools{flex:0 0 auto;height:clamp(190px,30vh,340px)}
+  .agrid.nocam #pRules.code .cstoolsb{flex:1 1 auto;max-height:none;min-height:0;overflow-y:auto}
+  .agrid.nocam #pRules.code .cslbody{scrollbar-width:auto;scrollbar-color:#C9BDF8 transparent}
 }
+.csrterr{display:flex;gap:.45rem;align-items:flex-start;text-align:left;padding:.45rem .65rem;border-radius:10px;font-size:.82rem;line-height:1.4;background:#C81E2B;color:#fff}
+.csrterr .i{width:16px;height:16px;margin-top:1px}
 @media (max-width:760px){
   .csmode{margin-left:0}
   .csc{grid-template-columns:20px 22px 1fr auto}

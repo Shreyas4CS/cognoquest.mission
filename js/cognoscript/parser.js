@@ -202,6 +202,7 @@
         if (B.motor && (mode === 'setup') && n.name !== 'speed') add(n, `${n.name}() drives the robot, so it cannot go in Variables & setup. Put it in a rule.`, 'error', n.col, n.nameEnd);
         if (where === 'cond' && (B.motor || ['beep', 'capture', 'print', 'reset_timer'].includes(n.name))) add(n, `${n.name}() is an action. Put it under do:, not in when:`, 'error', n.col, n.nameEnd);
         const a = n.args[0];
+        if ((B.label || ['key', 'sensor', 'elapsed', 'reset_timer'].includes(n.name)) && a?.type === 'Lit' && typeof a.v !== 'string') add(a, `${n.name}() needs a name in quotes, e.g. ${B.sig}${B.label ? '. To stop for some seconds write stop(3)' : ''}`);
         if (B.label && a?.type === 'Lit' && typeof a.v === 'string' && labelSet.size && !labelSet.has(normLabel(a.v))) {
           const dm = didYouMean(a.v, labels, normLabel);
           add(a, `"${a.v}" is not one of your objects.${dm ? ` Did you mean "${dm}"?` : ` Your objects: ${labels.slice(0, 6).join(', ')}${labels.length > 6 ? '…' : ''}`}`);

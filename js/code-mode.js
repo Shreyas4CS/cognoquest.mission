@@ -359,7 +359,7 @@ const CodeMode = {
     const src = this.drafts[id]; const d = CodeStore.d;
     if (src !== undefined){ if (id === 'setup') d.setup = src; else if (id === 'default') d.def = src; else { const r = CodeStore.rule(id); if (r) r.src = src; } }
     if (id === this.sel){ const nm = $('#csName')?.value?.trim(); const r = CodeStore.rule(id); if (r && nm) r.name = nm.slice(0, 40); }
-    delete this.drafts[id]; CodeStore.save();
+    delete this.drafts[id]; CodeStore.save(); if (this.rtErr?.cardId === id) this.rtErr = null;
     const bad = this.lint(id).filter(x => x.sev === 'error').length;
     if (!quiet) toast(bad ? `Saved, but it has ${bad} problem${bad > 1 ? 's' : ''} to fix` : 'Saved', bad ? 'warn' : 'ok');
     if (this.rt){ this.rt = null; this.boot(); }
@@ -549,6 +549,8 @@ const CodeMode = {
       const who = r.controller ? this.cardName(r.controller) : '';
       h = `<div class="csnow ${this.testing ? 'test' : ''}">${icon(this.testing ? 'i-eye' : 'i-robot')}<span>${this.testing ? 'Would' : this.manual ? 'You are driving (keys win) · code wants to' : 'Now'}: <b>${esc(this.cmdText(r.cmd))}</b>${who ? ` · by <b>${esc(who)}</b>${r.held ? ` (timed, ${r.busyLeft} s left)` : ''}` : ''}</span><small>AI: ${Engine.cur ? `${esc(Engine.cur.name)} ${Math.round((Engine.res?.conf || 0)*100)}%` : 'nothing'}</small></div>`;
     }
+    const re = this.rtErr && this.rtErr.cardId === this.sel ? this.rtErr : null;
+    if (re) h += `<button class="csrterr" data-goto="${re.line || 1}">${icon('i-warn')}<span><b>Stopped while running · Line ${re.line || '?'}:</b> ${esc(re.msg)}. Fix it, Save, then Test or Run again.</span></button>`;
     h += diags.length ? `<div class="csdiags">${diags.slice(0, 4).map(d => `<button class="csdg ${d.sev}" data-goto="${d.line}">${icon('i-warn')}<span><b>Line ${d.line}:</b> ${esc(d.msg)}</span></button>`).join('')}${diags.length > 4 ? `<small class="hint">+${diags.length - 4} more</small>` : ''}</div>`
       : `<div class="csok">${icon('i-check')}No problems in this card${this.dirty(this.sel) ? ' · <b>not saved yet</b>' : ''}</div>`;
     if (el.dataset.h !== h){ el.dataset.h = h; el.innerHTML = h; }
