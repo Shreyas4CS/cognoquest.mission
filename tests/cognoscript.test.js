@@ -57,7 +57,7 @@ test('invalid programs give friendly line-numbered errors', () => {
 test('forgiving: any case, optional colons, = in if, && || !, curly quotes, var optional in setup', () => {
   const labels = ['Red signal', 'cone'];
   const ok = (src, mode, vars) => { const c = CS.compile(src, mode, { labels, vars: new Set(vars || []) }); assert.ok(c.ok, JSON.stringify(c.diags)); return c; };
-  ok('My_Speed = 50\nMode = "normal"\nparked = FALSE\nvar turns = 0\nturns += 1\n', 'setup');
+  ok('My_Speed = 50\nMode = "normal"\ndone = FALSE\nvar turns = 0\nturns += 1\n', 'setup');
   assert.deepEqual(CS.declaredVars('My_Speed = 50\nvar turns = 0\nturns = 3\n'), ['my_speed', 'turns']);
   ok('If See("RED_SIGNAL") && mode = "School"\n    Stop(2)\nelse if mode == "x"\n    FORWARD(MY_SPEED)\nElse\n    forward()\n', 'rule', ['my_speed', 'mode']);
   ok('When see("cone")\nDo\n    stop(1)\n', 'rule');
@@ -201,4 +201,23 @@ test('no-variables mode: functions only, between() and seen_ever()', () => {
   const frames = CS.framesFrom([{ from: 1, to: 1.5, see: 'School zone' }, { from: 3, to: 3.5, see: 'School zone end' }], 5, 10);
   const log = CS.simulate(prog, frames, { labels }).log, at = t => log.find(l => l.t >= t).text;
   assert.equal(at(0.5), 'forward 60%'); assert.equal(at(2), 'forward 30%'); assert.equal(at(4), 'forward 60%');
+});
+
+test('Rule Builder actions as functions: sequences, stop until, zones, caps, rest', () => {
+  const labels = ['Red signal', 'Green signal', 'School zone', 'School zone end', 'Parking', 'Stop sign'];
+  const go = (rules, def, tl, secs) => CS.simulate({ setup: '', def, rules: rules.map((src, i) => ({ id: 'c' + (i + 1), name: 'c' + (i + 1), src, on: true })) },
+    CS.framesFrom(tl.map(([see, from, to]) => ({ see, from, to })), secs, 10), { labels, msPerDeg: 8 }).log;
+  const at = (log, t) => log.find(l => l.t >= t - 1e-9);
+  let log = go(['when:\n    seen_new("Red signal")\ndo:\n    stop_until("Green signal")'], 'forward(50)', [['Red signal', 1, 1.5], ['Green signal', 3, 3.3]], 4);
+  assert.equal(at(log, 2.5).text, 'stop 30s'); assert.equal(at(log, 3.1).text, 'forward 50%');
+  log = go(['when:\n    seen_new("Stop sign")\ndo:\n    forward(40)\n    wait(1)\n    turn_left()'], 'stop()', [['Stop sign', 1, 1.2]], 3);
+  assert.equal(at(log, 1.5).cmd.kind, 'forward'); assert.equal(at(log, 2.2).cmd.kind, 'left'); assert.equal(at(log, 2.9).cmd.kind, 'stop');
+  log = go(['if between("School zone", "School zone end"):\n    auto_zone(30)'], 'forward(60)', [['School zone', 1, 1.3], ['School zone end', 3, 3.3]], 4);
+  assert.equal(at(log, 2).text, 'forward 30%'); assert.equal(at(log, 2).by, 'c1'); assert.equal(at(log, 3.8).text, 'forward 60%');
+  log = go(['when:\n    seen_new("Parking")\ndo:\n    parking_mode(25, "backward")', 'when:\n    seen_new("Stop sign")\ndo:\n    parked()'], 'forward(50)', [['Parking', 1, 1.2], ['Stop sign', 3, 3.2]], 4);
+  assert.equal(at(log, 2.5).text, 'backward 25%'); assert.ok(log.some(l => l.events.some(e => e.type === 'parked')));
+  log = go(['when:\n    seen_new("School zone")\ndo:\n    speed_zone(30, 1)'], 'forward()', [['School zone', 1, 1.2]], 3);
+  assert.equal(at(log, 1.5).cmd.speed, 30); assert.equal(at(log, 2.5).cmd.speed, 50);
+  log = go(['when:\n    see("Stop sign")\ndo:\n    honk()\n    ignore_for(2)'], 'forward(50)', [['Stop sign', 1, 1.6]], 3.5);
+  assert.equal(log.flatMap(l => l.events).filter(e => e.type === 'beep').length, 1);
 });

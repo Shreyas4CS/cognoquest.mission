@@ -151,7 +151,7 @@ const Rules = {
     if (this.zone?.k === 'park') return {kind:'auto', park:true, speed:this.zone.dir === 's' ? 0 : this.zone.dir === 'f' ? this.zone.speed : -this.zone.speed};
     return null;
   },
-  cap(){ let c = 100; if (this.zone?.k === 'zone') c = Math.min(c, this.zone.speed); if (this.slow) c = Math.min(c, this.slow.speed); return c; },
+  cap(){ let c = 100; if (typeof CodeMode !== 'undefined' && CodeMode.on() && CodeMode.rt && CodeMode.cap < 100) c = Math.min(c, CodeMode.cap); if (this.zone?.k === 'zone') c = Math.min(c, this.zone.speed); if (this.slow) c = Math.min(c, this.slow.speed); return c; },
   startRun(m){
     this.clear(); this.armed = {}; this.gone = {}; this.done = {}; this.counts = {}; this.cool = {}; this.due = {}; this.started = false; this.cpN = 0;
     this.stats = {log:[], overrides:0, handled:{}, counts:this.counts, cps:[]};

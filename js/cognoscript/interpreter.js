@@ -61,6 +61,7 @@
     start(frame = {}) {
       this.vars = new Map(); this.track = new Map(); this.timers = new Map(); this.warned = new Set();
       this.busy = null; this.lastCmd = null; this.paused = false; this.error = null; this.now = 0; this.events = [];
+      this.cool = new Map(); this.zone = null; this.boost = null; this.capT = null; this.dt = 0.1;
       this.frame = this.readFrame(frame); this.ctx = null; this.steps = 0;
       if (!this.ok) { this.fail(this.firstError()); return this.result(null, []); }
       try { this.execBlock(this.setupAst || [], { id: 'setup', motor: null, lines: [] }); }
@@ -90,37 +91,106 @@
     tick(frame = {}) {
       this.events = [];
       if (this.paused) return this.result({ kind: 'stop', speed: 0 }, []);
-      this.now = +frame.t || 0; this.frame = this.readFrame(frame); this.updateTrack(); this.steps = 0;
+      const t = +frame.t || 0; this.dt = Math.max(0.02, Math.min(1, t - this.now || 0.1));
+      this.now = t; this.frame = this.readFrame(frame); this.updateTrack(); this.steps = 0;
       const ran = [];
-      let win = null;
+      let win = null, def = null;
       try {
         for (const c of this.cards) {
           const ctx = this.runCard(c); ran.push(ctx);
           if (ctx.motor && !win) win = ctx;
         }
-        if (this.defCard) { const ctx = this.runCard(this.defCard); ran.push(ctx); if (ctx.motor && !win) win = ctx; }
+        const z = this.zone;
+        if (z && this.now > z.until + 1e-9) this.endZone(z.timed ? 'time is up' : 'safety limit (60 s)');
+        else if (z && !z.timed && z.calls >= 2 && this.now - z.lastCall > Math.max(0.35, this.dt * 2.5)) this.endZone('its condition is no longer true');
+        if (this.defCard) { def = this.runCard(this.defCard); ran.push(def); }
       } catch (e) { this.catch(e, this.ctx?.id); return this.result({ kind: 'stop', speed: 0 }, ran); }
       this.ctx = null;
-      /* a timed action holds the motors */
-      if (this.busy && this.now < this.busy.until - 1e-9) {
-        if (win && win.id !== this.busy.id) win.ignored = true;
-        return this.result(this.busy.cmd, ran, this.busy.id, true);
+      /* a timed action (or a sequence of them) holds the motors */
+      if (this.busy) {
+        const b = this.busy;
+        while (b.i < b.steps.length) {
+          const st = b.steps[b.i];
+          const rel = (st.untilGone && !this.visible(st.untilGone)) || (st.untilSee && this.visible(st.untilSee));
+          if (!rel && this.now < b.end - 1e-9) break;
+          b.i++; if (b.i < b.steps.length) b.end = (rel ? this.now : b.end) + b.steps[b.i].secs;
+        }
+        if (b.i < b.steps.length) {
+          if (win && win.id !== b.id) win.ignored = true;
+          return this.result(this.current(), ran, b.id, true);
+        }
+        this.busy = null;
       }
-      this.busy = null;
-      if (!win) return this.result(null, ran);
-      const cmd = win.motor;
-      if (cmd.secs > 0) this.busy = { cmd, id: win.id, until: this.now + cmd.secs, t0: this.now };
+      /* top card that drives wins; else the auto / parking zone drives; else Default */
+      let cmd = null, by = null;
+      if (win) { cmd = win.motor; by = win.id; }
+      else if (this.zone && (this.zone.kind === 'auto' || this.zone.kind === 'park')) {
+        const z = this.zone, dir = z.kind === 'park' ? z.dir : 'forward';
+        cmd = dir === 'still' ? { kind: 'stop', speed: 0, secs: 0 } : { kind: dir, speed: z.speed, secs: 0 }; by = z.by;
+      } else if (def?.motor) { cmd = def.motor; by = 'default'; }
+      if (!cmd) return this.result(null, ran);
+      if (cmd.secs > 0) {
+        const steps = cmd.kind === 'seq' ? cmd.steps : [cmd];
+        this.busy = { id: by, steps, i: 0, end: this.now + steps[0].secs, name: cmd.kind === 'seq' ? cmd.name : '' };
+        this.lastCmd = cmd;
+        return this.result(this.current(), ran, by, false);
+      }
       this.lastCmd = cmd;
-      return this.result(cmd, ran, win.id, false);
+      return this.result(this.capped(cmd), ran, by, false);
+    }
+
+    /* the step of a timed action / sequence that runs now */
+    current() {
+      const b = this.busy, st = b.steps[b.i];
+      return this.capped({ ...st, name: b.name || st.name || '', part: b.steps.length > 1 ? `${b.i + 1}/${b.steps.length}` : '' });
+    }
+    capLimit() {
+      let c = 100;
+      if (this.zone?.kind === 'limit') c = Math.min(c, this.zone.speed);
+      if (this.capT && this.now < this.capT.until) c = Math.min(c, this.capT.speed);
+      return c;
+    }
+    capped(c) {
+      const k = this.capLimit();
+      return c && k < 100 && ['forward', 'backward', 'curve_left', 'curve_right'].includes(c.kind) && c.speed > k ? { ...c, speed: k, capped: true } : c;
+    }
+    curSpeed() { return this.boost && this.now < this.boost.until ? this.boost.speed : this.speed; }
+    visible(label) { const f = this.frame; return f.top === normLabel(label) && f.topConf >= this.minConf; }
+
+    /* zones: auto (keys off, drives itself) · park (keys off, creeps) · limit (keys on, speed capped) */
+    /* How long a zone lasts:
+         with seconds                → that long (or until end_zone() / parked())
+         called once (e.g. seen_new) → until end_zone() / parked() (safety: 60 s)
+         called every tick (e.g. inside if between(...)) → while its card keeps calling it */
+    setZone(kind, o) {
+      const z = this.zone, by = this.ctx?.id || 'setup', same = z && z.kind === kind && z.by === by;
+      if (same) {
+        const every = this.now - z.lastCall <= Math.max(0.35, this.dt * 2.5);
+        z.lastCall = this.now; if (every) z.calls++;
+        if (o.secs > 0 && !z.timed) { z.timed = true; z.until = this.now + o.secs; }
+        return;
+      }
+      if (z) this.endZone('a new zone started');
+      const timed = o.secs > 0;
+      this.zone = { kind, speed: o.speed, dir: o.dir || 'forward', until: this.now + (timed ? o.secs : 60), timed, by, name: this.ctx?.name || 'Zone', t0: this.now, lastCall: this.now, calls: 1 };
+      this.event({ type: 'zone', on: true, kind, speed: o.speed, dir: o.dir, name: this.zone.name });
+    }
+    endZone(why) {
+      const z = this.zone; if (!z) return null;
+      this.zone = null;
+      this.event({ type: 'zone', on: false, kind: z.kind, name: z.name, why, secs: +(this.now - z.t0).toFixed(1) });
+      return z;
     }
 
     runCard(c) {
-      const ctx = this.ctx = { id: c.id, name: c.name, motor: null, fired: false, lines: [], ignored: false };
+      const ctx = this.ctx = { id: c.id, name: c.name, motor: null, motors: [], fired: false, lines: [], ignored: false };
+      if ((this.cool.get(c.id) || 0) > this.now + 1e-9) { ctx.cooling = true; return ctx; }      // ignore_for(): resting
       const a = c.ast;
       if (a.when) {
         ctx.lines.push(a.whenLine);
         if (truthy(this.eval(a.when))) { ctx.fired = true; this.execBlock(a.doBody, ctx); }
       } else this.execBlock(a.body, ctx);
+      ctx.motor = this.combine(ctx.motors);
       if (ctx.motor) ctx.fired = true;
       return ctx;
     }
@@ -210,10 +280,25 @@
     }
 
     /* called by the motor built-ins: the last one in a rule wins */
+    /* timed actions in one card run one after another (a sequence); among untimed ones the last wins */
     motor(cmd, line) {
       if (!this.ctx || this.ctx.id === 'setup') throw new CSRuntimeError('motor actions only work inside a rule (or inside loop:), not in setup', line);
-      this.ctx.motor = { ...cmd, line };
+      this.ctx.motors.push({ ...cmd, line });
       return null;
+    }
+    combine(list) {
+      if (!list.length) return null;
+      const timed = list.filter(c => c.secs > 0);
+      if (!timed.length) return list[list.length - 1];
+      if (timed.length === 1) return timed[0];
+      const steps = timed.flatMap(c => c.kind === 'seq' ? c.steps.map(x => ({ ...x, name: x.name || c.name })) : [c]);
+      return { kind: 'seq', steps, secs: +steps.reduce((a, x) => a + x.secs, 0).toFixed(3), name: '', line: timed[0].line };
+    }
+    /* what the robot is doing at the end of the actions so far (for wait()) */
+    lastMotion() {
+      const m = this.ctx?.motors, l = m && m.length ? m[m.length - 1] : this.lastCmd;
+      if (!l) return { kind: 'stop', speed: 0 };
+      return l.kind === 'seq' ? l.steps[l.steps.length - 1] : l;
     }
     event(ev) { this.events.push({ ...ev, card: this.ctx?.id || 'setup' }); }
     warnOnce(key, msg, line) { if (this.warned.has(key)) return; this.warned.add(key); this.event({ type: 'warn', text: msg, line }); }
@@ -231,9 +316,11 @@
     result(cmd, ran, controller = null, held = false) {
       return {
         cmd: this.paused ? { kind: 'stop', speed: 0 } : cmd, controller: this.paused ? null : controller, held,
-        cards: Object.fromEntries(ran.map(c => [c.id, { fired: c.fired, motor: c.motor, lines: [...new Set(c.lines)], ignored: !!c.ignored }])),
+        cards: Object.fromEntries(ran.map(c => [c.id, { fired: c.fired, motor: c.motor, lines: [...new Set(c.lines)], ignored: !!c.ignored, cooling: !!c.cooling }])),
         vars: Object.fromEntries(this.vars || []), events: this.events, steps: this.steps, paused: this.paused, error: this.error,
-        busyLeft: this.busy ? Math.max(0, +(this.busy.until - this.now).toFixed(2)) : 0,
+        busyLeft: this.busy ? Math.max(0, +((this.busy.end - this.now) + this.busy.steps.slice(this.busy.i + 1).reduce((a, x) => a + x.secs, 0)).toFixed(2)) : 0,
+        zone: this.zone ? { kind: this.zone.kind, speed: this.zone.speed, dir: this.zone.dir, name: this.zone.name, by: this.zone.by } : null,
+        cap: this.paused ? 100 : this.capLimit(),
       };
     }
   }

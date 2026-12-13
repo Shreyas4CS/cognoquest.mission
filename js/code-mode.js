@@ -76,41 +76,59 @@ const CodeStore = {
 function csQ(s){ return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }
 function ruleToCode(r){
   const L = csQ(r.label || 'object_name'), lines = [], notes = [];
-  const acts = (r.acts || []).flatMap(s => s.k === 'stopw' ? [{k:'stop', w:'gone'}] : [s]);
-  const first = acts.find(s => ACT[s.k]?.move || s.k === 'stop' || s.k === 'stopw');
-  const holdWhileSeen = first && first.w === 'gone' && isAI(r);
+  const acts = (r.acts || []).map(normStep);
   let when;
   if (isUS(r)) when = `sensor(${csQ((SENS[r.s] || 'front').toLowerCase())}) ${r.far ? '>' : '<'} ${r.cm}`;
   else if (r.src === 'start') when = 'timer() < 0.3';
   else if (r.src === 'timer') when = r.every ? `elapsed(${csQ('every ' + r.at)}) >= ${r.at}` : `timer() >= ${r.at} and timer() < ${r.at} + 0.2`;
-  else when = holdWhileSeen ? `see(${L})` : `${r.once ? `count(${L}) == 1 and ` : ''}seen_new(${L})${r.min && Math.abs(r.min - csCfg().minConf) > .001 ? ` and confidence(${L}) >= ${r.min}` : ''}`;
-  if (r.delay) notes.push(`waits ${r.delay} s first (no code twin: drop it or use a timer)`);
+  else when = `${r.once ? `count(${L}) == 1 and ` : ''}seen_new(${L})${r.min && Math.abs(r.min - csCfg().minConf) > .001 ? ` and confidence(${L}) >= ${r.min}` : ''}`;
+  if (r.delay) notes.push(`waits ${r.delay} s first: add wait(${r.delay}) at the top if you need it`);
   const deg = secs => Math.max(5, Math.round(secs*90/(S.qeSecs || .7)));
-  let motorDone = false;
+  const sideW = v => csQ(v === 'r' ? 'right' : 'left');
+  let seg = 0;                                                          // where the actions since the last repeat start
   for (const s of acts){
     const A = ACT[s.k]; if (!A) continue;
-    const motor = A.move || s.k === 'stop';
-    if (motor && motorDone){ notes.push(`then ${A.t.toLowerCase()}${s.secs ? ` ${s.secs} s` : ''} (one motor action per rule: make another rule for it)`); continue; }
+    if (s.w && !['stop', 'stopw'].includes(s.k)) notes.push(`${A.t.toLowerCase()} kept going "until…": here it runs for ${s.secs || s.wmax || 1} s`);
     switch (s.k){
-      case 'stop': lines.push(s.w === 'gone' ? 'stop()' : `stop(${s.secs || 2})`); break;
+      case 'stop': case 'stopw': lines.push(s.w === 'gone' ? `stop_until_gone(${L}${s.wmax ? `, ${s.wmax}` : ''})` : s.w === 'see' && s.wt?.label ? `stop_until(${csQ(s.wt.label)}${s.wmax ? `, ${s.wmax}` : ''})` : `stop(${s.secs || 2})`); break;
       case 'fwd': lines.push(`forward(${s.speed || 50}, ${s.secs || 1})`); break;
       case 'back': lines.push(`backward(${s.speed || 50}, ${s.secs || 1})`); break;
-      case 'left': case 'curvel': lines.push(`turn_left(${deg(s.secs || .5)})`); break;
-      case 'right': case 'curver': lines.push(`turn_right(${deg(s.secs || .5)})`); break;
-      case 'uturn': lines.push('turn_right(180)'); break;
-      case 'lane': case 'around': case 'dance': notes.push(`${A.t.toLowerCase()}: build it from turns and forward() in separate rules`); continue;
-      case 'speed': case 'boost': case 'slow': lines.push(`speed(${s.speed || 40})`); if (s.secs && s.k !== 'speed') notes.push(`${A.t.toLowerCase()} lasted ${s.secs} s: add a rule to set the speed back`); break;
-      case 'faster': case 'slower': notes.push(`${A.t.toLowerCase()} ${s.by}%: use a var for the speed and speed(my_speed)`); continue;
-      case 'honk': lines.push(`beep(${s.beeps || 1})`); break;
-      case 'say': case 'show': lines.push(`print(${csQ(s.text || r.label)})`); break;
-      case 'sound': lines.push('beep(2)'); break;
-      case 'photo': lines.push('capture()'); break;
-      case 'count': lines.push(`print(${csQ(r.label + ' ')} + count(${L}))`); break;
-      case 'checkpoint': lines.push(`print("Checkpoint at " + timer())`); break;
-      case 'wait': case 'repeat': case 'ignore': notes.push(`${A.t.toLowerCase()} has no code twin`); continue;
-      default: notes.push(`${A.t.toLowerCase()} (zones) has no code twin: use forward()/speed() rules or an autonomous zone QR`); continue;
+      case 'left': lines.push(`turn_left(${deg(s.secs || .5)})`); break;
+      case 'right': lines.push(`turn_right(${deg(s.secs || .5)})`); break;
+      case 'uturn': lines.push('u_turn()'); break;
+      case 'curvel': lines.push(`curve_left(${s.speed || 60}, ${s.secs || 1})`); break;
+      case 'curver': lines.push(`curve_right(${s.speed || 60}, ${s.secs || 1})`); break;
+      case 'lane': lines.push(`change_lane(${sideW(s.side)}, ${s.speed || 50}, ${s.secs || .8})`); break;
+      case 'around': lines.push(`go_around(${sideW(s.side)}, ${s.speed || 50}, ${s.secs || .8})`); break;
+      case 'dance': lines.push('victory_dance()'); break;
+      case 'speed': lines.push(`speed(${s.speed || 40})`); break;
+      case 'faster': lines.push(`speed_up(${s.by || 10})`); break;
+      case 'slower': lines.push(`slow_down(${s.by || 10})`); break;
+      case 'boost': lines.push(`boost(${s.speed || 90}, ${s.secs || 3})`); break;
+      case 'slow': lines.push(`slow_for(${s.speed || 40}, ${s.secs || 4})`); break;
+      case 'wait': lines.push(`wait(${s.secs || 2})`); break;
+      case 'repeat': { const body = lines.splice(seg); if (body.length) lines.push(`repeat ${(s.times || 1) + 1}:`, ...body.map(l => '    ' + l)); seg = lines.length; continue; }
+      case 'ignore': lines.push(`ignore_for(${s.secs || 8})`); break;
+      case 'auto': case 'zone': case 'park': {
+        const timed = s.until !== 'label', fn = s.k === 'auto' ? 'auto_zone' : s.k === 'zone' ? 'speed_zone' : 'parking_mode';
+        const args = s.k === 'park' ? [s.speed || 25, csQ(PARK_DIR[s.dir] || 'backward')] : [s.speed || 30];
+        if (timed) args.push(s.secs || 8);
+        lines.push(`${fn}(${args.join(', ')})`);
+        if (!timed && s.endLabel) notes.push(`the zone ends at "${s.endLabel}": add a card  when: seen_new(${csQ(s.endLabel)})  do: end_zone()`);
+        if (s.subs?.length) notes.push(`${s.subs.length} rule${s.subs.length > 1 ? 's' : ''} inside the zone: make a card for each, above this one`);
+        break;
+      }
+      case 'parked': lines.push('parked()'); break;
+      case 'end': lines.push('end_zone()'); break;
+      case 'honk': lines.push(`honk(${s.beeps || 2})`); break;
+      case 'say': lines.push(`say(${csQ(s.text || r.label)})`); break;
+      case 'show': lines.push(`show(${csQ(s.text || r.label)})`); break;
+      case 'sound': lines.push(`play_sound(${csQ(s.snd || 'chime')})`); break;
+      case 'photo': lines.push('take_photo()'); break;
+      case 'count': lines.push(`count_it(${L})`); break;
+      case 'checkpoint': lines.push('checkpoint()'); break;
+      default: notes.push(`${A.t.toLowerCase()} has no code twin`); continue;
     }
-    if (motor) motorDone = true;
   }
   if (r.src === 'timer' && r.every) lines.push(`reset_timer(${csQ('every ' + r.at)})`);
   if (!lines.length) lines.push('pass');
@@ -235,7 +253,7 @@ const CSEditor = {
    CODE MODE
    ===================================================================== */
 const CodeMode = {
-  sel:'default', drafts:{}, rt:null, testing:false, armed:false, t0:0, last:null, log:[], tab:'console', event:null, zoneLock:null, sent:'', rtErr:null, renderT:0, timer:0, manual:false,
+  sel:'default', cap:100, drafts:{}, rt:null, testing:false, armed:false, t0:0, last:null, log:[], tab:'console', event:null, zoneLock:null, sent:'', rtErr:null, renderT:0, timer:0, manual:false,
   on(){ return CodeStore.d.mode === 'code' && csCfg().enabled; },
   labels(){ return Data.real().map(c => c.name); },
   vars(){ return []; },                                   // CognoScript is used without variables
@@ -265,7 +283,7 @@ const CodeMode = {
     return true;
   },
   reboot(){ if (this.rt){ this.rt = null; this.boot(); } },
-  halt(){ if (!this.rt && !this.sent) return; this.rt = null; this.last = null; if (!this.testing) this.sendStop(); this.sent = ''; this.renderLive(); },
+  halt(){ this.cap = 100; if (this.zoneLock?.src === 'code') this.zone(false, true); if (!this.rt && !this.sent) return; this.rt = null; this.last = null; if (!this.testing) this.sendStop(); this.sent = ''; this.renderLive(); },
   kill(why = 'Stopped'){
     const was = this.rt || this.armed || this.testing; this.armed = false; this.testing = false; this.zone(false, true); this.rt = null; this.last = null;
     this.sendStop(); this.sent = '';
@@ -293,7 +311,13 @@ const CodeMode = {
     const r = this.rt.tick(this.frame(+t.toFixed(2)));
     this.last = r; this.events(r);
     if (r.paused){ this.rtErr = r.error; const e = r.error; this.say('error', `${this.cardName(e?.cardId)} · Line ${e?.line || '?'}: ${e?.msg}`, e?.cardId); toast(`Script paused · ${this.cardName(e?.cardId)}, line ${e?.line}: ${e?.msg}`, 'bad'); this.rt = null; this.armed = false; this.testing = false; this.zone(false, true); this.sendStop(); this.renderAll(); return; }
-    if (!this.testing) this.drive(r);
+    this.cap = r.cap ?? 100;
+    if (!this.testing){                                                       // auto_zone() / parking_mode() lock the keyboard
+      const z = r.zone && (r.zone.kind === 'auto' || r.zone.kind === 'park') ? r.zone : null;
+      if (z && (!this.zoneLock || this.zoneLock.src === 'code')){ if (!this.zoneLock) this.zone((z.kind === 'park' ? 'Parking · ' : '') + this.cardName(z.by), false, 'code'); }
+      else if (!z && this.zoneLock?.src === 'code') this.zone(false, false);
+      this.drive(r);
+    }
     if (now - this.renderT > 220){ this.renderT = now; this.renderLive(); }
   },
   events(r){
@@ -301,6 +325,18 @@ const CodeMode = {
       if (e.type === 'print') this.say('print', e.text, e.card, e.line);
       else if (e.type === 'warn') this.say('warn', e.text, e.card, e.line);
       else if (e.type === 'beep'){ if (this.testing) this.say('info', `would beep ×${e.n}`, e.card, e.line); else horn(e.n); }
+      else if (e.type === 'say'){ this.say('info', `says “${e.text}”`, e.card, e.line); try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(e.text)); } catch {} }
+      else if (e.type === 'sound'){ this.say('info', `plays the ${e.snd}`, e.card, e.line); playSound(e.snd); }
+      else if (e.type === 'show'){ this.say('info', `shows “${e.text}”`, e.card, e.line); stageBanner(e.text, '#7C5CFF'); }
+      else if (e.type === 'count'){ this.say('info', `${e.label}: ${e.n}`, e.card, e.line); toast(`${e.label}: ${e.n}`, 'ok'); }
+      else if (e.type === 'info') this.say('info', e.text, e.card, e.line);
+      else if (e.type === 'checkpoint'){ if (this.testing || Mission.state !== 'run') this.say('info', 'would mark a checkpoint (only during a mission)', e.card, e.line); else { Rules.quick({k:'checkpoint'}, {label:this.cardName(e.card)}); this.say('info', `checkpoint ${Rules.cpN}`, e.card, e.line); } }
+      else if (e.type === 'parked'){ const t = e.secs !== null ? ` in ${e.secs} s` : ''; this.say('info', `Parked!${t}`, e.card, e.line); if (!this.testing){ stageBanner(`Parked!${t}`, '#08946A'); playSound('win'); if (Rules.stats) (Rules.stats.parked = Rules.stats.parked || []).push({t:e.secs, label:this.cardName(e.card)}); } }
+      else if (e.type === 'zone'){
+        const nm = {auto:'Auto drive zone', park:'Parking mode', limit:'Speed limit zone'}[e.kind] || 'Zone';
+        this.say('info', e.on ? `${nm} ON${e.kind === 'limit' ? ` · max ${e.speed}%` : e.kind === 'park' ? ` · ${e.dir} at ${e.speed}%` : ` · drives at ${e.speed}%`}${e.kind !== 'limit' ? ' · keyboard OFF' : ''}` : `${nm} OFF (${e.why})${e.kind !== 'limit' ? ' · keyboard ON' : ''}`, e.card, e.line);
+        if (e.kind === 'limit' && !this.testing){ toast(e.on ? `Speed limit zone: max ${e.speed}%` : 'Speed limit zone ended', 'ok'); beep(e.on ? 740 : 990, .08); }
+      }
       else if (e.type === 'capture'){ if (this.testing || Mission.state !== 'run') this.say('info', 'would take the mission photo (only during a mission)', e.card, e.line); else { Mission.capture(); this.say('info', 'photo taken', e.card, e.line); } }
     }
   },
@@ -309,6 +345,8 @@ const CodeMode = {
     const t = S.trim/100, sp = c.speed;
     if (c.kind === 'forward') return [Math.round(sp*(1 + t)), Math.round(sp*(1 - t))];
     if (c.kind === 'backward') return [-Math.round(sp*(1 + t)), -Math.round(sp*(1 - t))];
+    if (c.kind === 'curve_left') return [Math.round(sp*.35), Math.round(sp)];
+    if (c.kind === 'curve_right') return [Math.round(sp), Math.round(sp*.35)];
     return c.kind === 'left' ? [-c.speed, c.speed] : [c.speed, -c.speed];
   },
   drive(r){
@@ -322,10 +360,11 @@ const CodeMode = {
   sendStop(){ this.sent = 'S'; BLE.latest = null; if (BLE.connected) BLE.send('S'); Drive.l = Drive.r = 0; if (typeof renderDrive === 'function') renderDrive(); },
 
   /* ---------- autonomous zone (QR): the keyboard is locked, the script drives ---------- */
-  zone(on, quiet){
+  zone(on, quiet, src = 'qr'){
     const was = !!this.zoneLock;
-    this.zoneLock = on ? {name:on === true ? 'Autonomous zone' : on, t0:performance.now()} : null;
-    if (on && !was){ Drive.keys.clear(); Drive.update(); if (!quiet){ toast('Autonomous zone: keyboard locked, your code drives', 'ok'); beep(740, .08); setTimeout(() => beep(990, .1), 120); } }
+    this.zoneLock = on ? {name:on === true ? 'Autonomous zone' : on, t0:performance.now(), src} : null;
+    if (!on) this.cap = 100;
+    if (on && !was){ Drive.keys.clear(); Drive.update(); if (!quiet){ toast(src === 'code' ? `${on}: keyboard OFF, your code drives` : 'Autonomous zone: keyboard locked, your code drives', 'ok'); beep(740, .08); setTimeout(() => beep(990, .1), 120); } }
     if (!on && was && !quiet){ toast('Zone exit: you can drive again', 'ok'); beep(990, .08); setTimeout(() => beep(740, .1), 120); }
     const b = $('#csZoneBan'); if (b){ b.hidden = !this.zoneLock; if (this.zoneLock) b.innerHTML = `${icon('i-lock')}<b>AUTONOMOUS ZONE</b><span>keyboard locked · your code drives · <kbd>Space</kbd> = emergency stop</span>`; }
     if (typeof Rules !== 'undefined') Rules.renderBar();
@@ -538,7 +577,13 @@ const CodeMode = {
     if (this.tab === 'vars' || this.tab === 'tick') this.renderTools();
     if (Page.cur === 'mission') Rules.renderBar();
   },
-  cmdText(c){ return !c ? 'nothing (no rule drives, Default is empty)' : c.kind === 'stop' ? `stop${c.secs ? ` for ${c.secs} s` : ''}` : c.kind === 'left' || c.kind === 'right' ? `turn ${c.kind} ${c.deg}°` : `${c.kind} at ${c.speed}%${c.secs ? ` for ${c.secs} s` : ''}`; },
+  cmdText(c){
+    if (!c) return 'nothing (no rule drives, Default is empty)';
+    if (c.kind === 'seq') return `${c.name || 'a sequence'} (${c.steps.length} moves, ${c.secs} s)`;
+    const t = c.kind === 'stop' ? (c.untilSee ? `stop until it sees ${c.untilSee}` : c.untilGone ? `stop until ${c.untilGone} is gone` : `stop${c.secs ? ` for ${c.secs} s` : ''}`)
+      : c.kind === 'left' || c.kind === 'right' ? `turn ${c.kind} ${c.deg}°` : `${c.kind.replace('_', ' ')} at ${c.speed}%${c.capped ? ' (capped)' : ''}${c.secs ? ` for ${c.secs} s` : ''}`;
+    return (c.name && !['stop until gone', 'stop until seen'].includes(c.name) ? `${c.name}${c.part ? ' ' + c.part : ''} · ` : '') + t;
+  },
   renderStat(){
     const el = $('#csStat'); if (!el) return;
     const r = this.last, diags = this.sel ? this.lint(this.sel) : [];
@@ -578,7 +623,7 @@ repeat 3:              # up to 20 times
     beep(1)
 # compare: == != &lt; &gt; &lt;= &gt;=   maths: + - * / %   words: and or not
 # no variables: functions remember things for you (count, between, last_seen, seen_ever, elapsed)</pre></details>`
-        + Object.entries(groups).map(([g, l]) => `<details class="csref" ${g === 'Perception' ? 'open' : ''}><summary>${esc(g)}${g === 'Actions' ? ' <small class="hint">(motor actions: top rule wins)</small>' : ''}</summary>${l.map(([k, b]) => `<div class="csfn"><button data-ins="${esc(b.sig)}" title="Insert">${esc(b.sig)}</button><span>${esc(b.doc)}${b.motor ? ' <i class="csb code">motor</i>' : ''}</span></div>`).join('')}</details>`).join('')
+        + Object.entries(groups).map(([g, l]) => `<details class="csref" ${g === 'Perception' || g === 'Move' ? 'open' : ''}><summary>${esc(g)}${['Stop', 'Move', 'Speed'].includes(g) ? ' <small class="hint">(motor actions: top rule wins)</small>' : g === 'Zones' ? ' <small class="hint">(auto_zone and parking_mode turn the keyboard OFF)</small>' : ''}</summary>${l.map(([k, b]) => `<div class="csfn"><button data-ins="${esc(b.sig)}" title="Insert">${esc(b.sig)}</button><span>${esc(b.doc)}${b.motor ? ' <i class="csb code">motor</i>' : ''}</span></div>`).join('')}</details>`).join('')
         + `<details class="csref"><summary>Sensors</summary>${Object.entries(CS_SENSORS).map(([k, s]) => `<div class="csfn"><button data-ins='sensor("${k}")'>sensor("${k}")</button><span>${esc(s.doc)}${s.coded() ? '' : ' · <i>not in Code yet</i>'}</span></div>`).join('')}</details>`;
     }
     if (el.dataset.h !== h){ const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8; el.dataset.h = h; el.innerHTML = h; if (this.tab === 'console' && atEnd) el.scrollTop = el.scrollHeight; }

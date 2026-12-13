@@ -120,7 +120,7 @@ const guide = page('CognoScript · How to code your robot', `
   <p class="lead">How to turn on Code mode, use every button, write rules that react to what the AI sees, test them safely and run them in the mission.</p>
   <div class="toc">
     <div><b>1</b>What Code mode is</div><div><b>2</b>The screen, part by part</div><div><b>3</b>Your first rule in 8 steps</div>
-    <div><b>4</b>How your rules run</div><div><b>5</b>Writing code: the language</div><div><b>6</b>Every built-in function</div>
+    <div><b>4</b>How your rules run</div><div><b>5</b>Writing code: the language</div><div><b>6</b>Every function + every block as code</div>
     <div><b>7</b>Test, Run and the mission</div><div><b>8</b>Errors and how to fix them</div><div><b>9</b>Saving, backups, converting</div>
     <div><b>10</b>Checklist before the mission</div>
   </div>
@@ -175,11 +175,11 @@ do:
 <div class="flow"><div><b>1 · Look</b>The AI checks the camera</div><span>→</span><div><b>2 · Run all</b>Every rule that is on runs, top to bottom</div><span>→</span><div><b>3 · Pick</b>The highest rule that called a motor action wins</div><span>→</span><div><b>4 · Drive</b>The robot does it. Repeat ~10× a second</div></div>
 <table><tr><th style="width:30%">Rule</th><th>What it means</th></tr>
 <tr><td><b>Top rule wins</b></td><td>Card 1 beats card 2, card 2 beats card 3… Only rules that called a motor action (<code>forward</code>, <code>backward</code>, <code>turn_left</code>, <code>turn_right</code>, <code>stop</code>, <code>speed</code>) compete. Drag cards to change who wins.</td></tr>
-<tr><td><b>Last action wins (inside a card)</b></td><td>If one card calls <code>forward()</code> and then <code>stop()</code>, it is <code>stop()</code>.</td></tr>
+<tr><td><b>Timed actions run in order (inside a card)</b></td><td><code>forward(40, 1)</code> then <code>turn_left()</code> drives 1 s, then turns. Among untimed ones (<code>forward()</code>, <code>stop()</code>) the last wins.</td></tr>
 <tr><td><b>Every card still runs</b></td><td>Even below the winner, every card runs: its <code>print()</code>, <code>beep()</code> and <code>capture()</code> still happen.</td></tr>
 <tr><td><b>Timed actions finish first</b></td><td><code>stop(2)</code>, <code>turn_left(90)</code>, <code>forward(50, 1)</code> keep the motors busy until done. New motor actions are ignored meanwhile; the other cards keep running.</td></tr>
 <tr><td><b>Default</b></td><td>Drives only when no card called a motor action this tick.</td></tr>
-<tr><td><b>Your keys win</b></td><td>While you hold a drive key, you drive. Let go and the code drives again.</td></tr>
+<tr><td><b>Your keys win</b></td><td>While you hold a drive key, you drive. Let go and the code drives again. Not inside <code>auto_zone()</code> or <code>parking_mode()</code>: there the keyboard is OFF.</td></tr>
 <tr><td><b>Autonomous zone</b></td><td>After the robot scans the <b>AUTO ZONE</b> QR card, the keyboard is locked and only your code drives, until <b>ZONE EXIT</b>. A banner shows on screen.</td></tr>
 <tr><td><b>Emergency stop</b></td><td><kbd>Space</kbd> or the red <b>STOP</b> button stops the code and the motors at once.</td></tr>
 <tr><td><b>Errors stop the robot</b></td><td>If a rule breaks while running, the robot stops, the card gets a red badge and the Console shows the line.</td></tr></table>
@@ -222,8 +222,57 @@ else:
 <h3>What the AI sees</h3>${fnTable('Perception')}
 <div class="box rule"><b class="t">see() or seen_new()?</b><code>see("x")</code> is true <b>every tick</b> while x is in view: good for “stop <i>while</i> you see it”. <code>seen_new("x")</code> is true <b>only on the first tick</b>: good for counting, honking once, or turning once.</div>
 <h3>Inputs</h3>${fnTable('Inputs')}
-<h3>Actions</h3>${fnTable('Actions')}
 <h3>Maths helpers</h3>${fnTable('Maths')}
+${['Stop', 'Move', 'Speed', 'Wait', 'Zones', 'Sound & screen', 'Mission'].map(g => `<h3>${esc(g)}</h3>${fnTable(g)}`).join('\n')}
+</section>
+
+<section class="page"><h2><span class="no">6b</span>Every Rule Builder block, as code</h2>
+<p>Each block in the Rule Builder has a function with (almost) the same name. Put them under <code>do:</code>. Timed actions in one card run <b>one after another</b>, like the blocks in a Rule Builder condition.</p>
+<table><tr><th style="width:26%">Block</th><th style="width:38%">Code</th><th>Notes</th></tr>
+${[
+ ['Stop until…', 'stop_until_gone("Red signal")', 'or stop_until("Green signal"): waits until it sees another object'],
+ ['Stop and wait', 'stop(3)', 'seconds'],
+ ['Go forward · Reverse', 'forward(50, 1) · backward(50, 1)', 'speed %, seconds'],
+ ['Turn left · Turn right', 'turn_left(90) · turn_right(90)', 'degrees (uses your Q/E calibration)'],
+ ['U-turn', 'u_turn()', '180°'],
+ ['Curve left · Curve right', 'curve_left(60, 1) · curve_right(60, 1)', 'speed %, seconds'],
+ ['Change lane', 'change_lane("left")', '"left" or "right", then speed and seconds if you like'],
+ ['Go around it', 'go_around("right")', 'round an obstacle and back to the line'],
+ ['Victory dance', 'victory_dance()', 'wiggle + honk'],
+ ['Change speed', 'speed(40)', 'in a zone: the zone speed'],
+ ['Speed up by · Slow down by', 'speed_up(10) · slow_down(10)', ''],
+ ['Boost for a while', 'boost(90, 3)', 'speed %, seconds'],
+ ['Slow down for a while', 'slow_for(40, 4)', 'caps your keys too'],
+ ['Wait', 'wait(2)', 'keeps doing the move before it'],
+ ['Repeat the actions above', 'repeat 3:', 'indent the actions under it'],
+ ['Ignore it for a while', 'ignore_for(8)', 'this card rests for 8 s'],
+ ['Auto drive zone', 'auto_zone(30)', '<b>keyboard OFF</b>, the robot drives itself'],
+ ['Speed limit zone', 'speed_zone(30)', 'you drive, speed capped'],
+ ['Parking mode', 'parking_mode(25, "backward")', '<b>keyboard OFF</b>, creeps; finish with parked()'],
+ ['Parked!', 'parked()', 'stops, shows the parking time'],
+ ['End the zone', 'end_zone()', 'keyboard ON again'],
+ ['Honk · Say it', 'honk(2) · say("Stop!")', ''],
+ ['Play a sound · Show on screen', 'play_sound("siren") · show("STOP")', 'chime, siren, alarm, win'],
+ ['Take a photo · Mark a checkpoint', 'take_photo() · checkpoint()', 'during a mission'],
+ ['Count it', 'count_it("Stop sign")', 'the number is count("Stop sign")'],
+].map(([b, c, n]) => `<tr><td><b>${b}</b></td><td><code>${esc(c)}</code></td><td class="small">${n}</td></tr>`).join('')}</table>
+<h3>Zones and the keyboard</h3>
+<p><code>auto_zone()</code> and <code>parking_mode()</code> switch the keyboard <b>OFF</b>: a banner shows and only your code drives. <kbd>Space</kbd> still stops everything. How long the zone lasts:</p>
+<div class="grid2"><div>${code(`# ON while it is true, OFF after
+if between("School zone", "School zone end"):
+    auto_zone(30)`, 'rule', 'z1')}</div><div>${code(`# ON from the sign until end_zone()
+when:
+    seen_new("Parking")
+do:
+    parking_mode(25, "backward")`, 'rule', 'z2')}</div></div>
+<p class="small">Called once (with <code>seen_new</code>): stays ON until <code>end_zone()</code> or <code>parked()</code> (safety: 60 s). With seconds, e.g. <code>auto_zone(30, 8)</code>: ON for 8 s. Rules <b>inside</b> the zone are cards <b>above</b> the zone card: <code>when: between("School zone", "School zone end") and seen_new("Turn left")</code> <code>do: turn_left()</code>.</p>
+${code(`when:
+    seen_new("Turn left")
+do:
+    forward(40)
+    wait(1)
+    turn_left()
+    say("Turning left")`, 'rule', 'seq1')}<p class="small">A sequence: drive 1 s, turn, then speak. The card holds the motors until the moves are done.</p>
 </section>
 
 <section class="page"><h2><span class="no">7</span>Test, Run and the mission</h2>

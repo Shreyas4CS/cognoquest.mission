@@ -214,8 +214,14 @@
         if (!B) { const dm = didYouMean(n.name, fnNames); add(n, `there is no function called ${n.name}().${dm ? ` Did you mean ${dm}()?` : ''}`, 'error', n.col, n.nameEnd); return; }
         if (n.args.length < B.min || n.args.length > B.max) add(n, `${n.name}() takes ${B.min === B.max ? B.min : `${B.min} to ${B.max}`} value${B.max === 1 ? '' : 's'}: ${B.sig}`, 'error', n.col, n.end);
         if (B.motor && (mode === 'setup') && n.name !== 'speed') add(n, `${n.name}() drives the robot, so it cannot go in Variables & setup. Put it in a rule.`, 'error', n.col, n.nameEnd);
-        if (where === 'cond' && (B.motor || ['beep', 'capture', 'print', 'reset_timer'].includes(n.name))) add(n, `${n.name}() is an action. Put it under do:, not in when:`, 'error', n.col, n.nameEnd);
+        if (where === 'cond' && (B.motor || B.action || n.name === 'reset_timer')) add(n, `${n.name}() is an action. Put it under do:, not in when:`, 'error', n.col, n.nameEnd);
         const a = n.args[0];
+        for (const [ix, list] of Object.entries(B.choices || {})) {
+          const x = n.args[+ix]; if (!x) continue;
+          const ok = `${n.name}() takes ${list.map(v => `"${v}"`).join(list.length > 2 ? ', ' : ' or ').replace(/, ("[^"]+")$/, ' or $1')}`;
+          if (x.type === 'Name') { x.quoted = true; add(x, `put it in quotes: ${ok}`); }
+          else if (x.type === 'Lit' && (typeof x.v !== 'string' || !list.includes(x.v.toLowerCase()))) add(x, ok);
+        }
         if (B.label || ['key', 'sensor', 'elapsed', 'reset_timer'].includes(n.name)) for (const x of n.args) if (x.type === 'Name' && !declared.has(x.name)) { x.quoted = true; add(x, `put the name in quotes: ${n.name}("${x.name}"${n.args.length > 1 ? ', …' : ''})`); }
         if (B.label === 2) for (const x of n.args.slice(1)) if (x.type === 'Lit' && typeof x.v === 'string' && labelSet.size && !labelSet.has(normLabel(x.v))) { const dm = didYouMean(x.v, labels, normLabel); add(x, `"${x.v}" is not one of your objects.${dm ? ` Did you mean "${dm}"?` : ''}`); }
         if ((B.label || ['key', 'sensor', 'elapsed', 'reset_timer'].includes(n.name)) && a?.type === 'Lit' && typeof a.v !== 'string') add(a, `${n.name}() needs a name in quotes, e.g. ${B.sig}${B.label ? '. To stop for some seconds write stop(3)' : ''}`);

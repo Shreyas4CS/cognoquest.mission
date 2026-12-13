@@ -8,7 +8,7 @@ CognoScript is a small language that looks like Python. You use it to tell the r
 - There are **no variables**. Functions remember for you: `count()`, `seen_ever()`, `last_seen()`, `between()`, `elapsed()`.
 - About **10 times a second** (one *tick*), **every** switched-on rule runs, from top to bottom.
 - **Top rule wins.** The first rule (highest in the list) that calls a **motor action** drives the robot for that tick. Drag cards to change the order.
-- Inside one rule, if it calls several motor actions, the **last** one counts.
+- Inside one rule, **timed** actions (`forward(40, 1)`, `turn_left()`, `wait(2)`…) run one after another; among untimed ones the **last** counts.
 - **Every card still runs.** A lower card still prints, beeps or takes a photo even when a higher card is driving. Only the *motor actions* follow "top rule wins".
 - **Default** (the pinned bottom card) drives only when **no** rule called a motor action, e.g. `forward()`.
 - **Timed actions** such as `stop(2)`, `turn_left(90)` or `forward(50, 1)` keep the motors busy until they finish. New motor actions are ignored until then, but every rule keeps running.
@@ -92,6 +92,30 @@ Labels ignore capitals, spaces and `_`: `"Red light"` is the same as `"red_light
 | `capture()` | take the mission photo, like pressing C |
 | `print(value)` | write to the Console |
 | `abs(x)` `round(x)` `min(a, b)` `max(a, b)` | maths helpers |
+
+## Every Rule Builder block, as code
+
+Put these under `do:`. Timed actions in one card run **one after another**.
+
+| Block | Code |
+|---|---|
+| Stop until… | `stop_until_gone("Red signal")` · `stop_until("Green signal")` |
+| Stop and wait | `stop(3)` |
+| Go forward · Reverse | `forward(50, 1)` · `backward(50, 1)` |
+| Turn left · Turn right · U-turn | `turn_left(90)` · `turn_right(90)` · `u_turn()` |
+| Curve left · Curve right | `curve_left(60, 1)` · `curve_right(60, 1)` |
+| Change lane · Go around it · Victory dance | `change_lane("left")` · `go_around("right")` · `victory_dance()` |
+| Change speed · Speed up by · Slow down by | `speed(40)` · `speed_up(10)` · `slow_down(10)` |
+| Boost for a while · Slow down for a while | `boost(90, 3)` · `slow_for(40, 4)` |
+| Wait · Repeat · Ignore it for a while | `wait(2)` · `repeat 3:` · `ignore_for(8)` |
+| Auto drive zone (**keyboard OFF**) | `auto_zone(30)` |
+| Speed limit zone | `speed_zone(30)` |
+| Parking mode (**keyboard OFF**) · Parked! | `parking_mode(25, "backward")` · `parked()` |
+| End the zone | `end_zone()` |
+| Honk · Say it · Play a sound · Show on screen | `honk(2)` · `say("Stop!")` · `play_sound("siren")` · `show("STOP")` |
+| Take a photo · Mark a checkpoint · Count it | `take_photo()` · `checkpoint()` · `count_it("Stop sign")` |
+
+**How long a zone lasts:** inside `if between("A", "B"):` it is ON while that is true. Called once (e.g. with `seen_new`) it stays ON until `end_zone()` or `parked()` (safety: 60 s). With seconds, e.g. `auto_zone(30, 8)`, it is ON for 8 s. `Space` always stops everything.
 
 ## Buttons
 

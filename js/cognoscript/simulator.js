@@ -22,7 +22,7 @@
     return out;
   }
 
-  const cmdText = c => !c ? 'nothing' : c.kind === 'stop' ? `stop${c.secs ? ` ${c.secs}s` : ''}` : c.kind === 'left' || c.kind === 'right' ? `turn_${c.kind} ${c.deg}° (${+c.secs.toFixed(2)}s)` : `${c.kind} ${c.speed}%${c.secs ? ` ${c.secs}s` : ''}`;
+  const cmdText = c => !c ? 'nothing' : c.kind === 'seq' ? `${c.name || 'sequence'} ${c.secs}s` : c.kind === 'stop' ? `stop${c.secs ? ` ${c.secs}s` : ''}` : c.kind === 'left' || c.kind === 'right' ? `turn_${c.kind} ${c.deg}° (${+c.secs.toFixed(2)}s)` : `${c.kind} ${c.speed}%${c.secs ? ` ${c.secs}s` : ''}`;
 
   /* run a program over frames; returns {log, rt} where log has one row per tick */
   function simulate(program, frames, opts = {}) {
