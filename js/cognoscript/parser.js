@@ -29,7 +29,8 @@
     const is = (t, v) => peek().t === t && (v === undefined || peek().v === v);
     const fail = (msg, tk = peek()) => { throw new CSError(msg, tk.line, tk.col, tk.end); };
     const what = tk => tk.t === 'NEWLINE' ? 'the end of the line' : tk.t === 'EOF' ? 'the end of the code' : tk.t === 'INDENT' ? 'an indent' : tk.t === 'DEDENT' ? 'a smaller indent' : `"${tk.v}"`;
-    const expectColon = kw => { if (!is('OP', ':')) { if (is('OP', '=') ) fail(`use == to compare (= is for setting a variable)`); fail(`expected ':' after ${kw}`); } next(); };
+    /* the ':' at the end of if / elif / else / repeat / when / do / loop is optional: a line end is fine too */
+    const expectColon = kw => { if (is('OP', ':')) { next(); return; } if (is('NEWLINE')) return; fail(`expected ':' after ${kw}`); };
     const expectEnd = () => {
       if (is('NEWLINE')) { next(); return; }
       if (is('OP', '=')) fail('use == to compare (= is for setting a variable)');
@@ -63,8 +64,11 @@
           next(); const branches = [];
           const test = expr(); expectColon('if'); branches.push({ test, body: block('if'), line: tk.line });
           let orelse = null, elseLine = 0;
-          while (is('KW', 'elif')) { const e = next(); const t = expr(); expectColon('elif'); branches.push({ test: t, body: block('elif'), line: e.line }); }
-          if (is('KW', 'else')) { const e = next(); elseLine = e.line; if (!is('OP', ':')) fail(is('KW', 'if') ? 'write elif instead of else if' : "expected ':' after else"); next(); orelse = block('else'); }
+          for (;;) {
+            if (is('KW', 'elif')) { const e = next(); const t = expr(); expectColon('elif'); branches.push({ test: t, body: block('elif'), line: e.line }); continue; }
+            if (!is('KW', 'else')) break;
+            const e = next(); elseLine = e.line; if (is('KW', 'if')) { next(); const t = expr(); expectColon('else if'); branches.push({ test: t, body: block('else if'), line: e.line }); continue; }
+            expectColon('else'); orelse = block('else'); break; }
           return { type: 'If', branches, orelse, elseLine, line: tk.line };
         }
         if (tk.v === 'elif') fail('elif must come right after an if block (at the same indent)');
@@ -94,11 +98,12 @@
     function orE() { let l = andE(); while (is('KW', 'or')) { const o = next(); l = { type: 'Bin', op: 'or', l, r: andE(), line: o.line, col: o.col }; } return l; }
     function andE() { let l = notE(); while (is('KW', 'and')) { const o = next(); l = { type: 'Bin', op: 'and', l, r: notE(), line: o.line, col: o.col }; } return l; }
     function notE() { if (is('KW', 'not')) { const o = next(); return { type: 'Un', op: 'not', e: notE(), line: o.line, col: o.col }; } return cmp(); }
-    const CMP = ['==', '!=', '<', '>', '<=', '>='];
+    const CMP = ['==', '!=', '<', '>', '<=', '>=', '='];
     function cmp() {
       const l = add();
       if (peek().t === 'OP' && CMP.includes(peek().v)) {
         const o = next(), r = add();
+        if (o.v === '=') o.v = '==';                                            // if x = 3:  is read as  if x == 3:
         if (peek().t === 'OP' && CMP.includes(peek().v)) fail('compare one thing at a time, e.g. a < b and b < c');
         return { type: 'Bin', op: o.v, l, r, line: o.line, col: o.col, end: r.end };
       }
@@ -145,14 +150,14 @@
     while (is('NEWLINE')) next();
     if (mode === 'rule' && is('KW', 'when')) {
       const w = next(); prog.whenLine = w.line;
-      if (is('OP', ':')) {
-        next();
+      if (is('OP', ':') || is('NEWLINE')) {
+        if (is('OP', ':')) next();
         if (!is('NEWLINE')) prog.when = expr();
         else { next(); if (!is('INDENT')) fail('put the condition on the next line, indented, e.g.\n    see("cone")'); next(); prog.when = expr(); expectEnd(); while (is('NEWLINE')) next(); if (!is('DEDENT')) fail('when: holds one condition. Join several with and / or.'); next(); }
         if (prog.when && !prog.doBody && is('NEWLINE')) next();
       } else { prog.when = expr(); expectColon('when'); if (is('NEWLINE')) next(); }
       if (!is('KW', 'do')) fail('a when: block needs a do: block after it (at the left edge)');
-      const d = next(); if (!is('OP', ':')) fail("expected ':' after do"); next();
+      const d = next(); expectColon('do');
       prog.doBody = block('do'); prog.doLine = d.line;
       if (!is('EOF')) fail('nothing can come after the do: block. Put more lines inside it (indented).');
       return prog;
@@ -187,13 +192,14 @@
   function check(prog, opts = {}) {
     const diags = [], vars = new Set(opts.vars || []), labels = opts.labels || [], mode = prog.mode;
     const labelSet = new Set(labels.map(normLabel)), fnNames = Object.keys(BUILTINS);
-    const add = (n, msg, sev = 'error', col, end) => diags.push({ line: n.line, col: col || n.col || 1, endCol: end || n.end || (n.col || 1) + 1, msg, sev });
+    const add = (n, msg, sev = 'error', col, end, fix) => diags.push({ line: n.line, col: col || n.col || 1, endCol: end || n.end || (n.col || 1) + 1, msg, sev, ...(fix ? { fix } : {}) });
+    const inSetup = mode === 'setup' || mode === 'script';
     const declared = new Set(vars);
     const visitE = (e, where) => walkE(e, n => {
       if (n.type === 'Name') {
         if (!declared.has(n.name)) {
           const dm = didYouMean(n.name, [...declared]);
-          add(n, `"${n.name}" is not a variable yet.${dm ? ` Did you mean "${dm}"?` : mode === 'setup' || mode === 'script' ? ` Make it first: var ${n.name} = 0` : ` Add var ${n.name} = 0 in Variables & setup.`}`);
+          add(n, `"${n.name}" is not a variable yet.${dm ? ` Did you mean "${dm}"?` : inSetup ? ` Make it first: ${n.name} = 0` : ' Click "Create it" to add it to Variables & setup.'}`, 'error', 0, 0, !dm && !inSetup ? { create: n.name } : null);
         }
       } else if (n.type === 'Call') {
         const B = BUILTINS[n.name];
@@ -218,14 +224,16 @@
       for (const n of nodes || []) {
         if (n.type === 'Var') {
           visitE(n.expr);
-          if (mode !== 'setup' && mode !== 'script') add(n, `make variables in the Variables & setup card (var ${n.name} = ...), so every rule can use them`);
+          if (!inSetup) add(n, `make variables in the Variables & setup card, so every rule can use them. Click "Create it" to move it there.`, 'error', 0, 0, { create: n.name, line: n.line });
           else if (depth > 0) add(n, 'var must be at the left edge, not inside an if or repeat');
           else if (declared.has(n.name) && !(opts.vars || new Set()).has?.(n.name)) add(n, `${n.name} is already a variable. To change it write: ${n.name} = ...`);
           else if (BUILTINS[n.name]) add(n, `${n.name} is the name of a built-in function. Pick another name.`);
           declared.add(n.name);
         } else if (n.type === 'Assign') {
           visitE(n.expr);
-          if (!declared.has(n.name)) { const dm = didYouMean(n.name, [...declared]); add(n, `"${n.name}" is not a variable yet.${dm ? ` Did you mean "${dm}"?` : ` Add var ${n.name} = 0 ${mode === 'setup' || mode === 'script' ? 'above this line' : 'in Variables & setup'}.`}`); }
+          /* in Variables & setup, a plain  name = value  makes a new variable (var is optional) */
+          if (!declared.has(n.name) && inSetup && depth === 0 && n.op === '=' && !BUILTINS[n.name]) { n.type = 'Var'; n.auto = true; declared.add(n.name); continue; }
+          if (!declared.has(n.name)) { const dm = didYouMean(n.name, [...declared]); add(n, `"${n.name}" is not a variable yet.${dm ? ` Did you mean "${dm}"?` : inSetup ? ` Give it a starting value first: ${n.name} = 0` : ' Click "Create it" to add it to Variables & setup.'}`, 'error', 0, 0, !dm && !inSetup ? { create: n.name } : null); }
         } else if (n.type === 'If') { n.branches.forEach(b => { visitE(b.test, 'cond'); visit(b.body, depth + 1); }); visit(n.orelse, depth + 1); }
         else if (n.type === 'Repeat') {
           visitE(n.count);
@@ -252,7 +260,7 @@
 
   /* the vars a setup (or script) declares, in order */
   function declaredVars(src) {
-    try { return parse(src, 'setup').body.filter(n => n.type === 'Var').map(n => n.name); } catch { return []; }
+    try { return [...new Set(parse(src, 'setup').body.filter(n => n.type === 'Var' || (n.type === 'Assign' && n.op === '=')).map(n => n.name))]; } catch { return []; }
   }
 
   Object.assign(CS, { parse, check, compile, declaredVars, walk, walkE });

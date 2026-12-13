@@ -138,7 +138,7 @@ const CSEditor = {
   },
   makeCM(host, cm){
     const {state:St, view:V, language:Lg, autocomplete:Ac, lint:Li, commands:Cmd, highlight:H} = cm, CS = window.CognoScript, B = CS.BUILTINS;
-    const KW = new Set(['var', 'if', 'elif', 'else', 'and', 'or', 'not', 'loop', 'repeat', 'when', 'do', 'pass']), ATOM = /^(true|false|True|False|null|None)$/;
+    const KW = new Set(['var', 'if', 'elif', 'else', 'and', 'or', 'not', 'loop', 'repeat', 'when', 'do', 'pass']), ATOM = /^(true|false|null|none)$/i;
     const lang = Lg.StreamLanguage.define({
       name:'cognoscript',
       token(s){
@@ -146,7 +146,7 @@ const CSEditor = {
         if (s.peek() === '#'){ s.skipToEnd(); return 'comment'; }
         if (s.match(/^"(?:[^"\\]|\\.)*"?/) || s.match(/^'(?:[^'\\]|\\.)*'?/)) return 'string';
         if (s.match(/^(?:\d+\.?\d*|\.\d+)/)) return 'number';
-        if (s.match(/^[A-Za-z_]\w*/)){ const w = s.current(); return ATOM.test(w) ? 'atom' : KW.has(w) ? 'keyword' : B[w] ? (B[w].motor ? 'variableName.special' : 'variableName.standard') : 'variableName'; }
+        if (s.match(/^[A-Za-z_]\w*/)){ const w = s.current().toLowerCase(); return ATOM.test(w) ? 'atom' : KW.has(w) ? 'keyword' : B[w] ? (B[w].motor ? 'variableName.special' : 'variableName.standard') : 'variableName'; }
         if (s.match(/^(?:==|!=|<=|>=|\+=|-=|[-+*/%<>=])/)) return 'operator';
         s.next(); return null;
       },
@@ -188,7 +188,8 @@ const CSEditor = {
     });
     const linter = Li.linter(view => CodeMode.lintDoc(view.state.doc.toString()).map(d => {
       const doc = view.state.doc, ln = doc.line(Math.min(Math.max(1, d.line), doc.lines)), from = Math.min(ln.to, ln.from + Math.max(0, d.col - 1)), to = Math.max(from + 1, Math.min(ln.to, ln.from + Math.max(0, d.endCol - 1)));
-      return {from, to:Math.min(to, doc.length), severity:d.sev === 'warning' ? 'warning' : 'error', message:`Line ${d.line}: ${d.msg}`};
+      return {from, to:Math.min(to, doc.length), severity:d.sev === 'warning' ? 'warning' : 'error', message:`Line ${d.line}: ${d.msg}`,
+        ...(d.fix ? {actions:[{name:'Create it', apply:() => CodeMode.fixVar(d.fix)}]} : {})};
     }), {delay:250});
     this.cm = {St, V, setFired}; this.edComp = new St.Compartment();
     this.view = new V.EditorView({parent:host, state:St.EditorState.create({doc:'', extensions:[
@@ -418,6 +419,36 @@ const CodeMode = {
     d.order = [...CodeStore.items().map(x => x.id).filter(x => !ids.includes(x)), ...ids];
     CodeStore.save(); this.open(ids[0]); toast(`${T.name} added: change "object_name"s to your own objects`, 'ok');
   },
+  /* ---- easy variables: add  name = value  to Variables & setup ---- */
+  addVar(name, value, quiet){
+    const CS = window.CognoScript;
+    name = String(name || '').trim().toLowerCase().replace(/^var\s+/, '').replace(/[\s-]+/g, '_').replace(/[^a-z0-9_]/g, '');
+    if (!name){ toast('Type a name for the variable, e.g. cones', 'warn'); return false; }
+    if (/^\d/.test(name)){ toast('A variable name cannot start with a number', 'warn'); return false; }
+    if (CS.KEYWORDS.has(name) || CS.BUILTINS[name]){ toast(`"${name}" is a CognoScript word. Pick another name.`, 'warn'); return false; }
+    if (this.vars().includes(name)){ toast(`"${name}" is already a variable`, 'warn'); return false; }
+    let v = String(value ?? '').trim();
+    if (!v) v = '0';
+    else if (/^(true|false|yes|no|on|off)$/i.test(v)) v = /^(true|yes|on)$/i.test(v) ? 'true' : 'false';
+    else if (!/^-?(\d+\.?\d*|\.\d+)$/.test(v) && !/^(["']).*\1$/.test(v)) v = '"' + v.replace(/^["']|["']$/g, '').replace(/"/g, '') + '"';
+    const line = `${name} = ${v}`;
+    const next = (this.src('setup').replace(/\s+$/, '') + '\n' + line + '\n').replace(/^\n+/, '');
+    CodeStore.d.setup = next; delete this.drafts.setup; CodeStore.save();
+    if (this.sel === 'setup') CSEditor.set(next);
+    else if (this.sel && !this.sel.startsWith('rb:')){ const cur = CSEditor.get(); CSEditor.set(cur); }   // re-check the open card
+    if (this.rt) this.reboot();
+    this.renderAll(); if (!quiet) toast(`Variable added: ${line}`, 'ok');
+    return true;
+  },
+  /* "Create it" on an error: make the variable in setup; a  var x = 5  line in a rule card moves there */
+  fixVar(fix){
+    let value = '0';
+    if (fix.line && this.sel && !this.sel.startsWith('rb:')){
+      const lines = CSEditor.get().split('\n'), t = lines[fix.line - 1] || '', m = /^\s*var\s+\w+\s*=\s*(.*?)\s*(#.*)?$/i.exec(t);
+      if (m){ value = m[1] || '0'; if (!this.addVar(fix.create, value, true)) return; lines.splice(fix.line - 1, 1); CSEditor.set(lines.join('\n')); this.edited(CSEditor.get()); toast(`Moved to Variables & setup: ${fix.create} = ${value}`, 'ok'); return; }
+    }
+    if (this.addVar(fix.create, value, true)) toast(`Created ${fix.create} = 0 in Variables & setup. Change the starting value there if you need to.`, 'ok');
+  },
   check(){
     if (this.sel && !this.sel.startsWith('rb:')){ const v = CSEditor.get(); if (v !== this.saved(this.sel)) this.drafts[this.sel] = v; }
     const all = ['setup', ...CodeStore.items().filter(x => x.r.on !== false).map(x => x.id), 'default'];
@@ -491,7 +522,7 @@ const CodeMode = {
     nm.readOnly = id === 'setup' || id === 'default' || rb;
     $('#csKind').innerHTML = rb ? `<span class="csb rule">Rule</span>` : id === 'setup' || id === 'default' ? `<span class="csb pin">${id === 'setup' ? 'Runs once' : 'Fallback'}</span>` : `<span class="csb code">Code</span>`;
     $('#csSave').hidden = rb; $('#csConv1').hidden = !rb;
-    $('#csHint').innerHTML = icon(rb ? 'i-eye' : id === 'setup' ? 'i-list' : id === 'default' ? 'i-flag' : 'i-rules') + '<span>' + (rb ? `This is a <b>Rule Builder</b> card shown as code (read-only). <b>Convert to code</b> to edit it here.` : id === 'setup' ? `Make your variables here with <code>var</code>. This runs once when the mission starts. Every rule can use and change them.` : id === 'default' ? `Drives the robot only when <b>no rule above</b> called a motor action this tick, e.g. <code>forward()</code> or <code>stop()</code>.` : `<code>when:</code> one condition, <code>do:</code> what to do. Or write plain <code>if</code> / <code>elif</code> / <code>else</code> code. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves.`) + '</span>';
+    $('#csHint').innerHTML = icon(rb ? 'i-eye' : id === 'setup' ? 'i-list' : id === 'default' ? 'i-flag' : 'i-rules') + '<span>' + (rb ? `This is a <b>Rule Builder</b> card shown as code (read-only). <b>Convert to code</b> to edit it here.` : id === 'setup' ? `Make a variable by writing a name and a starting value, one per line: <code>cones = 0</code> · <code>mode = "normal"</code> · <code>parked = false</code>. Or use <b>Add variable</b> in the Variables tab. Runs once at the start; every rule can use them. UPPER/lower case does not matter.` : id === 'default' ? `Drives the robot only when <b>no rule above</b> called a motor action this tick, e.g. <code>forward()</code> or <code>stop()</code>.` : `<code>when:</code> one condition, <code>do:</code> what to do. Or write plain <code>if</code> / <code>elif</code> / <code>else</code> code. <kbd>Ctrl</kbd>+<kbd>S</kbd> saves.`) + '</span>';
     this.renderTop();
   },
   renderTop(){
@@ -551,7 +582,7 @@ const CodeMode = {
     }
     const re = this.rtErr && this.rtErr.cardId === this.sel ? this.rtErr : null;
     if (re) h += `<button class="csrterr" data-goto="${re.line || 1}">${icon('i-warn')}<span><b>Stopped while running · Line ${re.line || '?'}:</b> ${esc(re.msg)}. Fix it, Save, then Test or Run again.</span></button>`;
-    h += diags.length ? `<div class="csdiags">${diags.slice(0, 4).map(d => `<button class="csdg ${d.sev}" data-goto="${d.line}">${icon('i-warn')}<span><b>Line ${d.line}:</b> ${esc(d.msg)}</span></button>`).join('')}${diags.length > 4 ? `<small class="hint">+${diags.length - 4} more</small>` : ''}</div>`
+    h += diags.length ? `<div class="csdiags">${diags.slice(0, 4).map(d => `<button class="csdg ${d.sev}" data-goto="${d.line}">${icon('i-warn')}<span><b>Line ${d.line}:</b> ${esc(d.msg)}</span></button>${d.fix ? `<button class="btn btn--sm cscreate" data-create="${esc(d.fix.create)}" data-line="${d.fix.line || 0}">${icon('i-plus')}Create “${esc(d.fix.create)}”</button>` : ''}`).join('')}${diags.length > 4 ? `<small class="hint">+${diags.length - 4} more</small>` : ''}</div>`
       : `<div class="csok">${icon('i-check')}No problems in this card${this.dirty(this.sel) ? ' · <b>not saved yet</b>' : ''}</div>`;
     if (el.dataset.h !== h){ el.dataset.h = h; el.innerHTML = h; }
   },
@@ -563,14 +594,18 @@ const CodeMode = {
       h = this.log.length ? this.log.slice(-120).map(l => `<div class="csl ${l.kind}">${l.t ? `<span class="t">${(+l.t).toFixed(1)}s</span>` : '<span class="t"></span>'}${l.card ? `<button class="c" data-jump="${esc(l.card)}" data-line="${l.line || 1}">${esc(this.cardName(l.card))}${l.line ? ':' + l.line : ''}</button>` : ''}<span>${esc(l.text)}</span></div>`).join('') : '<div class="gempty">Messages from <code>print()</code>, warnings and errors show here.</div>';
     } else if (this.tab === 'vars'){
       const vars = r?.vars || {}, names = this.vars();
-      h = names.length ? `<table class="csvars"><tbody>${names.map(n => `<tr><td>${esc(n)}</td><td class="mono">${n in vars ? esc(window.CognoScript.show(vars[n])) : '<i class="hint">not running</i>'}</td></tr>`).join('')}</tbody></table>` : '<div class="gempty">No variables yet. Make one in <b>Variables &amp; setup</b>: <code>var cones = 0</code></div>';
+      const tbl = names.length ? `<table class="csvars"><tbody>${names.map(n => `<tr><td>${esc(n)}</td><td class="mono">${n in vars ? esc(window.CognoScript.show(vars[n])) : '<i class="hint">not running</i>'}</td></tr>`).join('')}</tbody></table>` : '<div class="gempty">No variables yet. Add one above, or write <code>cones = 0</code> in <b>Variables &amp; setup</b>.</div>';
+      const t = el.querySelector('#csVarTbl');
+      if (t && el.dataset.tab === 'vars'){ if (t.dataset.h !== tbl){ t.dataset.h = tbl; t.innerHTML = tbl; } return; }
+      el.dataset.tab = 'vars';
+      h = `<form class="csnewvar" id="csVarForm" autocomplete="off"><input class="inp" id="csVarName" placeholder="name, e.g. cones" maxlength="30" aria-label="Variable name"><span>=</span><input class="inp" id="csVarVal" placeholder="0" maxlength="40" aria-label="Starting value"><button class="btn btn--sm btn--dark" type="submit">${icon('i-plus')}Add variable</button><small class="hint">Starting value: a number (5), a word (school) or true / false. Spaces in the name become _.</small></form><div id="csVarTbl" data-h="${esc(tbl)}">${tbl}</div>`;
     } else if (this.tab === 'tick'){
       h = r && this.rt ? `<div class="cstick">${[...CodeStore.items().filter(x => x.r.on !== false), {id:'default'}].map(it => { const c = r.cards[it.id] || {}, ctrl = r.controller === it.id;
         return `<div class="${ctrl ? 'ctrl' : c.fired ? 'fire' : ''}"><button class="c" data-jump="${esc(it.id)}" data-line="${c.motor?.line || c.lines?.[0] || 1}">${esc(this.cardName(it.id))}</button><span>${ctrl ? `${icon('i-robot')}<b>drives: ${esc(this.cmdText(r.cmd))}</b>` : c.motor ? `wanted ${esc(this.cmdText(c.motor))}, but a higher rule${r.held ? ' (or a timed action)' : ''} wins` : c.fired ? 'condition true · no motor action' : 'not true'}${c.lines?.length ? ` <small class="hint">lines ${c.lines.join(', ')}</small>` : ''}</span></div>`; }).join('')}</div>` : '<div class="gempty">Press <b>Test</b> to see which rule fires each tick, live from the camera (motors stay off).</div>';
     } else {
       const B = window.CognoScript.BUILTINS, groups = {};
       for (const [k, b] of Object.entries(B)) (groups[b.group] = groups[b.group] || []).push([k, b]);
-      h = `<details class="csref" open><summary>Syntax</summary><pre>var cones = 0          # make a variable (Variables &amp; setup)
+      h = `<details class="csref" open><summary>Syntax</summary><pre>cones = 0              # make a variable (in Variables &amp; setup)
 cones += 1             # change it:  =  +=  -=
 if see("cone") and cones &gt;= 3:
     turn_left(90)
@@ -584,6 +619,7 @@ repeat 3:              # up to 20 times
         + Object.entries(groups).map(([g, l]) => `<details class="csref" ${g === 'Perception' ? 'open' : ''}><summary>${esc(g)}${g === 'Actions' ? ' <small class="hint">(motor actions: top rule wins)</small>' : ''}</summary>${l.map(([k, b]) => `<div class="csfn"><button data-ins="${esc(b.sig)}" title="Insert">${esc(b.sig)}</button><span>${esc(b.doc)}${b.motor ? ' <i class="csb code">motor</i>' : ''}</span></div>`).join('')}</details>`).join('')
         + `<details class="csref"><summary>Sensors</summary>${Object.entries(CS_SENSORS).map(([k, s]) => `<div class="csfn"><button data-ins='sensor("${k}")'>sensor("${k}")</button><span>${esc(s.doc)}${s.coded() ? '' : ' · <i>not in Code yet</i>'}</span></div>`).join('')}</details>`;
     }
+    if (this.tab !== 'vars') el.dataset.tab = this.tab;
     if (el.dataset.h !== h){ const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8; el.dataset.h = h; el.innerHTML = h; if (this.tab === 'console' && atEnd) el.scrollTop = el.scrollHeight; }
   },
   /* the mode bar on the Mission page while Code mode is on */
@@ -639,12 +675,13 @@ repeat 3:              # up to 20 times
     $('#csName').addEventListener('change', () => { const r = CodeStore.rule(this.sel); const v = $('#csName').value.trim(); if (r && v){ r.name = v.slice(0, 40); CodeStore.save(); this.renderList(); } });
     $('#csTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b){ this.tab = b.dataset.tab; this.renderTools(); } });
     $('#csClear').onclick = () => { this.log = []; this.renderTools(); };
+    $('#csToolsBody').addEventListener('submit', e => { if (e.target.id !== 'csVarForm') return; e.preventDefault(); if (this.addVar($('#csVarName').value, $('#csVarVal').value)){ $('#csVarName').value = ''; $('#csVarVal').value = ''; } $('#csVarName').focus(); });
     const jump = e => { const j = e.target.closest('[data-jump]'); if (j){ e.stopPropagation(); this.open(j.dataset.jump, +j.dataset.line || 1); return true; } return false; };
     $('#csToolsBody').addEventListener('click', e => {
       if (jump(e)) return;
       const ins = e.target.closest('[data-ins]'); if (ins && CSEditor.view && !this.sel.startsWith('rb:')){ const v = CSEditor.view, p = v.state.selection.main; v.dispatch({changes:{from:p.from, to:p.to, insert:ins.dataset.ins}}); v.focus(); }
     });
-    $('#csStat').addEventListener('click', e => { const g = e.target.closest('[data-goto]'); if (g) CSEditor.goto(+g.dataset.goto); });
+    $('#csStat').addEventListener('click', e => { const c = e.target.closest('[data-create]'); if (c) return this.fixVar({create:c.dataset.create, line:+c.dataset.line || 0}); const g = e.target.closest('[data-goto]'); if (g) CSEditor.goto(+g.dataset.goto); });
     const list = $('#csList');
     list.addEventListener('click', e => {
       if (jump(e)) return;

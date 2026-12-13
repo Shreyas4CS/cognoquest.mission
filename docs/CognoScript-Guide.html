@@ -143,11 +143,12 @@ kbd{font-family:"JetBrains Mono",monospace;font-size:8pt;font-weight:700;backgro
 <span class="ln">4</span>    <span class="m">speed</span>(<span class="n">20</span>)
 <span class="ln">5</span><span class="k">else</span>:
 <span class="ln">6</span>    <span class="k">pass</span></pre><p class="small">The card “drives” if any line in it calls a motor action.</p></div></div>
+<p class="small"><b>Forgiving:</b> case does not matter (<code>If</code>, <code>FORWARD()</code>) · the end <code>:</code> is optional · <code>else if</code> = <code>elif</code> · <code>&amp;&amp; || !</code> = <code>and or not</code> · text compares ignore case.</p>
 <h3>Indentation: 4 spaces</h3>
 <p>Lines inside <code>do:</code>, <code>if</code>, <code>elif</code>, <code>else</code> and <code>repeat</code> must be moved right by <b>4 spaces</b> (press <kbd>Tab</kbd>). After a line ending in <code>:</code>, <kbd>Enter</kbd> indents for you.</p>
 <h3>Cheat sheet</h3>
 <table><tr><th style="width:32%">You want to…</th><th>Write</th></tr>
-<tr><td>Make a variable (setup card)</td><td><code>var cones = 0</code> · <code>var mode = "normal"</code> · <code>var done = false</code></td></tr>
+<tr><td>Make a variable (setup card)</td><td><code>cones = 0</code> · <code>mode = "normal"</code> · <code>done = false</code> (or the <b>Add variable</b> button)</td></tr>
 <tr><td>Change a variable</td><td><code>cones = 5</code> · <code>cones += 1</code> · <code>cones -= 1</code></td></tr>
 <tr><td>Choose</td><td><code>if …:</code> · <code>elif …:</code> · <code>else:</code></td></tr>
 <tr><td>Repeat a few times (max 20)</td><td><code>repeat 3:</code></td></tr>
@@ -189,7 +190,7 @@ kbd{font-family:"JetBrains Mono",monospace;font-size:8pt;font-weight:700;backgro
 <table><tr><th style="width:46%">Message</th><th>Fix</th></tr>
 <tr><td><code>"red_lite" is not one of your objects. Did you mean "red_light"?</code></td><td>Fix the spelling. Use autocomplete inside the quotes.</td></tr>
 <tr><td><code>expected ':' after elif</code></td><td>Add <code>:</code> at the end of the <code>if</code> / <code>elif</code> / <code>else</code> / <code>repeat</code> line.</td></tr>
-<tr><td><code>"cones" is not a variable yet</code></td><td>Add <code>var cones = 0</code> in <b>Variables &amp; setup</b> and Save it.</td></tr>
+<tr><td><code>"cones" is not a variable yet</code></td><td>Click <b>Create “cones”</b> under the error (or write <code>cones = 0</code> in <b>Variables &amp; setup</b>).</td></tr>
 <tr><td><code>this line is indented differently…</code></td><td>Use exactly 4 spaces per level. Line it up with the lines of its block.</td></tr>
 <tr><td><code>expected an indented block after do:</code></td><td>Put at least one line under <code>do:</code>, moved right by 4 spaces.</td></tr>
 <tr><td><code>count() needs a name in quotes</code></td><td>Write <code>count("cone")</code>, not <code>count(70)</code>. To stop for 7 seconds write <code>stop(7)</code>.</td></tr>
@@ -211,7 +212,7 @@ kbd{font-family:"JetBrains Mono",monospace;font-size:8pt;font-weight:700;backgro
 <li><b>Templates…</b> adds example cards: <i>Traffic rules</i>, <i>Counter example</i>, <i>Timers example</i>. Change the object names to your own.</li>
 </ul>
 <h3>Three complete examples</h3>
-<div class="grid2"><div class="card"><div class="hd"><b>A · Count cones, turn at the 3rd</b></div><p class="small">Setup: <code>var cones = 0</code> · Default: <code>forward()</code></p><pre class="code"><span class="ln">1</span><span class="c"># card 1: Count</span>
+<div class="grid2"><div class="card"><div class="hd"><b>A · Count cones, turn at the 3rd</b></div><p class="small">Setup: <code>cones = 0</code> · Default: <code>forward()</code></p><pre class="code"><span class="ln">1</span><span class="c"># card 1: Count</span>
 <span class="ln">2</span><span class="k">when</span>:
 <span class="ln">3</span>    <span class="f">seen_new</span>(<span class="s">"cone"</span>)
 <span class="ln">4</span><span class="k">do</span>:

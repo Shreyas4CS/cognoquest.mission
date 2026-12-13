@@ -180,8 +180,10 @@
           if (e.op === 'and') return truthy(this.eval(e.l)) ? truthy(this.eval(e.r)) : false;
           if (e.op === 'or') return truthy(this.eval(e.l)) ? true : truthy(this.eval(e.r));
           const l = this.eval(e.l), r = this.eval(e.r);
-          if (e.op === '==') return l === r;
-          if (e.op === '!=') return l !== r;
+          /* text compares ignore UPPER/lower case and extra spaces:  mode == "School"  matches "school" */
+          const same = (typeof l === 'string' && typeof r === 'string') ? normLabel(l) === normLabel(r) : l === r;
+          if (e.op === '==') return same;
+          if (e.op === '!=') return !same;
           if (['<', '>', '<=', '>='].includes(e.op)) {
             if (l === null || r === null) return false;                       // e.g. a sensor with no reading
             if (typeof l !== typeof r || (typeof l !== 'number' && typeof l !== 'string')) throw new CSRuntimeError(`cannot compare ${typeName(l)} with ${typeName(r)}`, e.line);

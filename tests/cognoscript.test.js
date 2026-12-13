@@ -40,15 +40,11 @@ test('parses a when / do rule card (block and one-line forms)', () => {
 });
 
 test('invalid programs give friendly line-numbered errors', () => {
-  const e1 = errs('loop:\n    if see("cone")\n        stop()\n');
-  assert.equal(e1[0].line, 2); assert.match(e1[0].msg, /expected ':' after if/);
-  const e2 = errs('loop:\n    if see("cone"):\n        stop()\n    elif see("red_light")\n        stop()\n');
-  assert.equal(e2[0].line, 4); assert.match(e2[0].msg, /expected ':' after elif/);
+  assert.equal(errs('loop:\n    if see("cone"):\n        stop(\n')[0].line, 3);
   assert.match(errs('loop:\n    if see("red_lite"):\n        stop()\n')[0].msg, /"red_lite" is not one of your objects\. Did you mean "red_light"\?/);
   assert.match(errs('loop:\n    fowrard()\n')[0].msg, /Did you mean forward\(\)\?/);
   assert.match(errs('loop:\n    cones += 1\n')[0].msg, /not a variable yet/);
   assert.match(errs('while true:\n    stop()\n')[0].msg, /while loops are not allowed/);
-  assert.match(errs('loop:\n    if x = 3:\n        stop()\n', 'script')[0].msg, /use == to compare/);
   assert.match(errs('when:\n    see("cone")\n', 'rule')[0].msg, /needs a do: block/);
   assert.match(errs('var x = 1\n', 'rule')[0].msg, /Variables & setup/);
   assert.match(errs('forward()\n', 'setup')[0].msg, /cannot go in Variables & setup/);
@@ -56,6 +52,20 @@ test('invalid programs give friendly line-numbered errors', () => {
   assert.match(errs('loop:\n    stop(1, 2)\n')[0].msg, /stop\(\) takes 0 to 1 value/);
   assert.match(errs('when:\n    stop()\ndo:\n    stop()\n', 'rule')[0].msg, /is an action/);
   assert.match(errs('loop:\n    stop(count(70))\n')[0].msg, /count\(\) needs a name in quotes/);
+});
+
+test('forgiving: any case, optional colons, = in if, && || !, curly quotes, var optional in setup', () => {
+  const labels = ['Red signal', 'cone'];
+  const ok = (src, mode, vars) => { const c = CS.compile(src, mode, { labels, vars: new Set(vars || []) }); assert.ok(c.ok, JSON.stringify(c.diags)); return c; };
+  ok('My_Speed = 50\nMode = "normal"\nparked = FALSE\nvar turns = 0\nturns += 1\n', 'setup');
+  assert.deepEqual(CS.declaredVars('My_Speed = 50\nvar turns = 0\nturns = 3\n'), ['my_speed', 'turns']);
+  ok('If See("RED_SIGNAL") && mode = "School"\n    Stop(2)\nelse if mode == "x"\n    FORWARD(MY_SPEED)\nElse\n    forward()\n', 'rule', ['my_speed', 'mode']);
+  ok('When see("cone")\nDo\n    stop(1)\n', 'rule');
+  ok('if !see(\u201Ccone\u201D) || 1 === 1:\n    stop()\n', 'rule');
+  const c = CS.compile('if see("cone"):\n    cones += 1\n', 'rule', { labels, vars: new Set() });
+  assert.deepEqual(c.diags[0].fix, { create: 'cones' });
+  const sim = CS.simulate({ setup: 'Mode = "School"', rules: [{ id: 'a', name: 'a', on: true, src: 'if mode == "school":\n    forward(30)' }], def: 'stop()' }, CS.framesFrom([], 1, 5), { labels });
+  assert.equal(sim.log.at(-1).text, 'forward 30%');
 });
 
 test('indentation errors', () => {

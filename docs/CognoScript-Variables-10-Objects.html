@@ -83,16 +83,19 @@ kbd{font-family:"JetBrains Mono",monospace;font-size:8pt;font-weight:700;backgro
 <tr><td><b>True / false</b></td><td><code>true</code> · <code>false</code></td><td>Yes/no facts: <i>parked?</i> <i>quiet?</i> <i>done?</i> (called a <b>flag</b>)</td></tr></table>
 
 <h2 style="margin-top:1em"><span class="no">3</span>Making variables</h2>
-<p>Make every variable in the pinned <b>Variables &amp; setup</b> card at the top of the list, with <code>var</code>, a name, <code>=</code> and a starting value. This card runs <b>once</b> when the mission starts, so every variable starts fresh each run.</p>
-<pre class="code"><span class="ln">1</span><span class="k">var</span> <span class="v">cones</span> = <span class="n">0</span>
-<span class="ln">2</span><span class="k">var</span> <span class="v">mode</span> = <span class="s">"normal"</span>
-<span class="ln">3</span><span class="k">var</span> <span class="v">parked</span> = <span class="a">false</span>
-<span class="ln">4</span><span class="k">var</span> <span class="v">my_speed</span> = <span class="n">50</span></pre>
+<p>Variables live in the pinned <b>Variables &amp; setup</b> card at the top of the list. It runs <b>once</b> when the mission starts, so every variable starts fresh each run. There are three easy ways to make one:</p>
+<table><tr><th style="width:30%">Way</th><th>How</th></tr>
+<tr><td><b>1 · Add variable button</b></td><td>Open the <b>Variables</b> tab under the editor, type a name (<code>cones</code>) and a starting value (<code>0</code>), click <b>Add variable</b>. Done: it is written into setup and saved for you.</td></tr>
+<tr><td><b>2 · Type it in setup</b></td><td>Open <b>Variables &amp; setup</b> and write a name, <code>=</code> and a starting value, one per line. (<code>var</code> in front is allowed but not needed.)</td></tr>
+<tr><td><b>3 · Create it from an error</b></td><td>Just use a new name in a rule, e.g. <code>cones += 1</code>. Click <b>Create “cones”</b> under the error: it is made in setup, starting at 0. (A <code>var</code> line in a rule card moves to setup the same way.)</td></tr></table>
+<pre class="code"><span class="ln">1</span><span class="v">cones</span> = <span class="n">0</span>
+<span class="ln">2</span><span class="v">mode</span> = <span class="s">"normal"</span>
+<span class="ln">3</span><span class="v">parked</span> = <span class="a">false</span>
+<span class="ln">4</span><span class="v">my_speed</span> = <span class="n">50</span></pre>
 <h3>Naming rules</h3>
 <table><tr><th>Allowed</th><th>Not allowed</th></tr>
 <tr><td><code>cones</code> · <code>my_speed</code> · <code>turn2</code> · <code>stopsDone</code></td><td><code>2turns</code> (starts with a number) · <code>my speed</code> (space) · <code>if</code>, <code>var</code>, <code>when</code>… (CognoScript words) · <code>stop</code>, <code>see</code>… (built-in names)</td></tr></table>
-<p class="small">Names are case-sensitive: <code>Cones</code> and <code>cones</code> are different boxes. Pick short names that say what they hold.</p>
-<div class="box warn"><b class="t">Only in Variables &amp; setup</b>Writing <code>var</code> inside a rule card is an error. Make it in setup; change it anywhere.</div>
+<p class="small"><b>UPPER / lower case does not matter:</b> <code>Cones</code>, <code>CONES</code> and <code>cones</code> are the same box. In the <b>Add variable</b> box a space is fine too: <code>my speed</code> becomes <code>my_speed</code>. A word value like <code>school</code> gets its quotes added for you.</p>
 </section>
 
 <section class="page"><h2><span class="no">4</span>Changing and using variables</h2>
@@ -135,7 +138,7 @@ kbd{font-family:"JetBrains Mono",monospace;font-size:8pt;font-weight:700;backgro
 <span class="ln">2</span>    <span class="f">seen_new</span>(<span class="s">"Speed limit 20"</span>)
 <span class="ln">3</span><span class="k">do</span>:
 <span class="ln">4</span>    <span class="v">my_speed</span> = <span class="n">20</span></pre></div>
-<div class="card" style="grid-column:1/-1"><div class="hd"><span class="num">5</span><b>Timer + variable</b></div><p class="small">Named stopwatches are not variables, but they work well with them. Setup: <code>var laps = 0</code> and <code>reset_timer("lap")</code>.</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
+<div class="card" style="grid-column:1/-1"><div class="hd"><span class="num">5</span><b>Timer + variable</b></div><p class="small">Named stopwatches are not variables, but they work well with them. Setup: <code>laps = 0</code> and <code>reset_timer("lap")</code>.</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
 <span class="ln">2</span>    <span class="f">elapsed</span>(<span class="s">"lap"</span>) &gt; <span class="n">10</span>
 <span class="ln">3</span><span class="k">do</span>:
 <span class="ln">4</span>    <span class="v">laps</span> += <span class="n">1</span>
@@ -149,13 +152,13 @@ kbd{font-family:"JetBrains Mono",monospace;font-size:8pt;font-weight:700;backgro
 <table><tr><td><b>Red signal</b></td><td><b>Green signal</b></td><td><b>Stop sign</b></td><td><b>School zone</b></td><td><b>School zone end</b></td></tr><tr><td><b>Speed limit 20</b></td><td><b>Turn left</b></td><td><b>Turn right</b></td><td><b>Hospital</b></td><td><b>Parking</b></td></tr></table>
 <h3>Variables &amp; setup card</h3>
 <pre class="code"><span class="ln">1</span><span class="c"># Variables &amp; setup: runs ONCE when the mission starts</span>
-<span class="ln">2</span><span class="k">var</span> <span class="v">my_speed</span> = <span class="n">50</span>        <span class="c"># number: the speed we drive at</span>
-<span class="ln">3</span><span class="k">var</span> <span class="v">mode</span> = <span class="s">"normal"</span>      <span class="c"># text: "normal" or "school"</span>
-<span class="ln">4</span><span class="k">var</span> <span class="v">quiet</span> = <span class="a">false</span>        <span class="c"># true/false: are we near the hospital?</span>
-<span class="ln">5</span><span class="k">var</span> <span class="v">parked</span> = <span class="a">false</span>       <span class="c"># true/false: have we parked yet?</span>
-<span class="ln">6</span><span class="k">var</span> <span class="v">stops_done</span> = <span class="n">0</span>       <span class="c"># number: how many stop signs we obeyed</span>
-<span class="ln">7</span><span class="k">var</span> <span class="v">turns</span> = <span class="n">0</span>            <span class="c"># number: how many turns we made</span>
-<span class="ln">8</span><span class="k">var</span> <span class="v">signals</span> = <span class="n">0</span>          <span class="c"># number: how many red signals we waited at</span></pre>
+<span class="ln">2</span><span class="v">my_speed</span> = <span class="n">50</span>            <span class="c"># number: the speed we drive at</span>
+<span class="ln">3</span><span class="v">mode</span> = <span class="s">"normal"</span>          <span class="c"># text: "normal" or "school"</span>
+<span class="ln">4</span><span class="v">quiet</span> = <span class="a">false</span>            <span class="c"># true/false: are we near the hospital?</span>
+<span class="ln">5</span><span class="v">parked</span> = <span class="a">false</span>           <span class="c"># true/false: have we parked yet?</span>
+<span class="ln">6</span><span class="v">stops_done</span> = <span class="n">0</span>           <span class="c"># number: how many stop signs we obeyed</span>
+<span class="ln">7</span><span class="v">turns</span> = <span class="n">0</span>                <span class="c"># number: how many turns we made</span>
+<span class="ln">8</span><span class="v">signals</span> = <span class="n">0</span>              <span class="c"># number: how many red signals we waited at</span></pre>
 <h3>Default card (at the bottom)</h3>
 <pre class="code"><span class="ln">1</span><span class="c"># Default: drives when no card above did</span>
 <span class="ln">2</span><span class="k">if</span> <span class="v">mode</span> == <span class="s">"school"</span>:
@@ -230,10 +233,9 @@ kbd{font-family:"JetBrains Mono",monospace;font-size:8pt;font-weight:700;backgro
 
 <h2 style="margin-top:1em"><span class="no">9</span>Common mistakes</h2>
 <table><tr><th style="width:42%">Wrong</th><th>Right / why</th></tr>
-<tr><td><code>cones += 1</code> with no <code>var cones</code></td><td>Add <code>var cones = 0</code> in Variables &amp; setup, and <b>Save</b> it.</td></tr>
-<tr><td><code>var cones = 0</code> inside a rule card</td><td>Make variables only in Variables &amp; setup.</td></tr>
-<tr><td><code>if cones = 3:</code></td><td><code>if cones == 3:</code> (<code>==</code> compares)</td></tr>
-<tr><td><code>mode = school</code></td><td><code>mode = "school"</code> (text needs quotes)</td></tr>
+<tr><td><code>cones += 1</code> but cones was never made</td><td>Click <b>Create “cones”</b> under the error. It adds <code>cones = 0</code> to Variables &amp; setup.</td></tr>
+<tr><td><code>var cones = 0</code> inside a rule card</td><td>Click <b>Create “cones”</b>: the line moves to Variables &amp; setup.</td></tr>
+<tr><td><code>mode = school</code> in code</td><td><code>mode = "school"</code> (text in code needs quotes; the Add variable box adds them for you)</td></tr>
 <tr><td>Counting with <code>see()</code>: <code>cones += 1</code> every tick</td><td>Use <code>seen_new("cone")</code>, or <code>count("cone")</code>, so each cone counts once.</td></tr>
 <tr><td><code>"Cones: " + cones</code> written as <code>"Cones: " cones</code></td><td>Join with <code>+</code>.</td></tr>
 <tr><td>Expecting a variable to keep its value into the next mission</td><td>Setup runs again at every mission start: variables reset. That is on purpose.</td></tr></table>

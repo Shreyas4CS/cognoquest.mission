@@ -40,7 +40,7 @@ else:
 
 | What | Example |
 |---|---|
-| Make a variable (setup card only) | `var cones = 0` &nbsp; `var mode = "normal"` &nbsp; `var done = false` |
+| Make a variable (setup card, or the **Add variable** button) | `cones = 0` &nbsp; `mode = "normal"` &nbsp; `done = false` (`var` in front is optional) |
 | Change it | `cones = 5` &nbsp; `cones += 1` &nbsp; `cones -= 1` |
 | Choices | `if` … `:` &nbsp; `elif` … `:` &nbsp; `else:` (indent the lines inside) |
 | Repeat (up to 20) | `repeat 3:` |
@@ -100,7 +100,7 @@ Labels ignore capitals, spaces and `_`: `"Red light"` is the same as `"red_light
 
 *Variables & setup*
 ```
-var mode = "normal"
+mode = "normal"
 ```
 *Rule 1: Red light stop*
 ```
@@ -122,7 +122,7 @@ elif mode == "school" and last_seen("school_zone") > 5:
 
 ## Example 2: count cones, turn at the third
 
-*Variables & setup:* `var cones = 0`
+*Variables & setup:* `cones = 0`
 
 *Rule 1: Count*
 ```
@@ -146,7 +146,7 @@ do:
 
 *Variables & setup*
 ```
-var laps = 0
+laps = 0
 reset_timer("lap")
 ```
 *Rule 1: Too close*
@@ -171,5 +171,6 @@ do:
 
 - `Line 4: "red_lite" is not one of your objects. Did you mean "red_light"?` means you have a typo in the label.
 - `Line 7: expected ':' after elif` means you need to add `:` at the end of the line.
-- `"cones" is not a variable yet` means you should add `var cones = 0` in Variables & setup.
+- `"cones" is not a variable yet`: click **Create "cones"** under the error, or write `cones = 0` in Variables & setup.
+- Forgiving: UPPER/lower case does not matter, the end `:` is optional, `else if` = `elif`, `&& || !` = `and or not`, and text compares ignore case.
 - `this line is indented differently…` means you should use exactly 4 spaces per level.

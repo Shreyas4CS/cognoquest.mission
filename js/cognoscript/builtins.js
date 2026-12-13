@@ -44,9 +44,9 @@
     timer: { min: 0, max: 0, group: 'Inputs', setupOk: true, sig: 'timer()', doc: 'seconds since the mission (or test) started',
       fn: rt => +rt.now.toFixed(2) },
     elapsed: { min: 1, max: 1, group: 'Inputs', sig: 'elapsed("name")', doc: 'seconds since reset_timer("name") (or since the start)',
-      fn: (rt, [n], line) => { const t0 = rt.timers.get(str(n, 'elapsed', line)); return +(rt.now - (t0 ?? 0)).toFixed(2); } },
+      fn: (rt, [n], line) => { const t0 = rt.timers.get(normLabel(str(n, 'elapsed', line))); return +(rt.now - (t0 ?? 0)).toFixed(2); } },
     reset_timer: { min: 1, max: 1, group: 'Inputs', setupOk: true, sig: 'reset_timer("name")', doc: 'start (or restart) a named stopwatch',
-      fn: (rt, [n], line) => { rt.timers.set(str(n, 'reset_timer', line), rt.now); return null; } },
+      fn: (rt, [n], line) => { rt.timers.set(normLabel(str(n, 'reset_timer', line)), rt.now); return null; } },
 
     /* ---- actions (motor: top rule wins) ---- */
     forward: { min: 0, max: 2, group: 'Actions', motor: true, sig: 'forward(speed?, seconds?)', doc: 'drive forward (at your speed, or the one given); with seconds it is a timed move',

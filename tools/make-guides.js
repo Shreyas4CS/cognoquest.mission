@@ -10,13 +10,13 @@ const CS = require('../js/cognoscript');
 const OUT = path.join(__dirname, '..', 'docs');
 const OBJ = ['Red signal', 'Green signal', 'Stop sign', 'School zone', 'School zone end', 'Speed limit 20', 'Turn left', 'Turn right', 'Hospital', 'Parking'];
 const SETUP10 = `# Variables & setup: runs ONCE when the mission starts
-var my_speed = 50        # number: the speed we drive at
-var mode = "normal"      # text: "normal" or "school"
-var quiet = false        # true/false: are we near the hospital?
-var parked = false       # true/false: have we parked yet?
-var stops_done = 0       # number: how many stop signs we obeyed
-var turns = 0            # number: how many turns we made
-var signals = 0          # number: how many red signals we waited at`;
+my_speed = 50            # number: the speed we drive at
+mode = "normal"          # text: "normal" or "school"
+quiet = false            # true/false: are we near the hospital?
+parked = false           # true/false: have we parked yet?
+stops_done = 0           # number: how many stop signs we obeyed
+turns = 0                # number: how many turns we made
+signals = 0              # number: how many red signals we waited at`;
 const VARS10 = new Set(CS.declaredVars(SETUP10));
 
 /* ---------- check every example ---------- */
@@ -208,11 +208,12 @@ elif see("Speed limit 20"):
     speed(20)
 else:
     pass`)}<p class="small">The card “drives” if any line in it calls a motor action.</p></div></div>
+<p class="small"><b>Forgiving:</b> case does not matter (<code>If</code>, <code>FORWARD()</code>) · the end <code>:</code> is optional · <code>else if</code> = <code>elif</code> · <code>&amp;&amp; || !</code> = <code>and or not</code> · text compares ignore case.</p>
 <h3>Indentation: 4 spaces</h3>
 <p>Lines inside <code>do:</code>, <code>if</code>, <code>elif</code>, <code>else</code> and <code>repeat</code> must be moved right by <b>4 spaces</b> (press <kbd>Tab</kbd>). After a line ending in <code>:</code>, <kbd>Enter</kbd> indents for you.</p>
 <h3>Cheat sheet</h3>
 <table><tr><th style="width:32%">You want to…</th><th>Write</th></tr>
-<tr><td>Make a variable (setup card)</td><td><code>var cones = 0</code> · <code>var mode = "normal"</code> · <code>var done = false</code></td></tr>
+<tr><td>Make a variable (setup card)</td><td><code>cones = 0</code> · <code>mode = "normal"</code> · <code>done = false</code> (or the <b>Add variable</b> button)</td></tr>
 <tr><td>Change a variable</td><td><code>cones = 5</code> · <code>cones += 1</code> · <code>cones -= 1</code></td></tr>
 <tr><td>Choose</td><td><code>if …:</code> · <code>elif …:</code> · <code>else:</code></td></tr>
 <tr><td>Repeat a few times (max 20)</td><td><code>repeat 3:</code></td></tr>
@@ -254,7 +255,7 @@ else:
 <table><tr><th style="width:46%">Message</th><th>Fix</th></tr>
 <tr><td><code>"red_lite" is not one of your objects. Did you mean "red_light"?</code></td><td>Fix the spelling. Use autocomplete inside the quotes.</td></tr>
 <tr><td><code>expected ':' after elif</code></td><td>Add <code>:</code> at the end of the <code>if</code> / <code>elif</code> / <code>else</code> / <code>repeat</code> line.</td></tr>
-<tr><td><code>"cones" is not a variable yet</code></td><td>Add <code>var cones = 0</code> in <b>Variables &amp; setup</b> and Save it.</td></tr>
+<tr><td><code>"cones" is not a variable yet</code></td><td>Click <b>Create “cones”</b> under the error (or write <code>cones = 0</code> in <b>Variables &amp; setup</b>).</td></tr>
 <tr><td><code>this line is indented differently…</code></td><td>Use exactly 4 spaces per level. Line it up with the lines of its block.</td></tr>
 <tr><td><code>expected an indented block after do:</code></td><td>Put at least one line under <code>do:</code>, moved right by 4 spaces.</td></tr>
 <tr><td><code>count() needs a name in quotes</code></td><td>Write <code>count("cone")</code>, not <code>count(70)</code>. To stop for 7 seconds write <code>stop(7)</code>.</td></tr>
@@ -276,7 +277,7 @@ else:
 <li><b>Templates…</b> adds example cards: <i>Traffic rules</i>, <i>Counter example</i>, <i>Timers example</i>. Change the object names to your own.</li>
 </ul>
 <h3>Three complete examples</h3>
-<div class="grid2"><div class="card"><div class="hd"><b>A · Count cones, turn at the 3rd</b></div><p class="small">Setup: <code>var cones = 0</code> · Default: <code>forward()</code></p>${code(`# card 1: Count
+<div class="grid2"><div class="card"><div class="hd"><b>A · Count cones, turn at the 3rd</b></div><p class="small">Setup: <code>cones = 0</code> · Default: <code>forward()</code></p>${code(`# card 1: Count
 when:
     seen_new("cone")
 do:
@@ -397,13 +398,16 @@ const vguide = page('CognoScript · Variables and a 10-object mission', `
 <tr><td><b>True / false</b></td><td><code>true</code> · <code>false</code></td><td>Yes/no facts: <i>parked?</i> <i>quiet?</i> <i>done?</i> (called a <b>flag</b>)</td></tr></table>
 
 <h2 style="margin-top:1em"><span class="no">3</span>Making variables</h2>
-<p>Make every variable in the pinned <b>Variables &amp; setup</b> card at the top of the list, with <code>var</code>, a name, <code>=</code> and a starting value. This card runs <b>once</b> when the mission starts, so every variable starts fresh each run.</p>
-${code('var cones = 0\nvar mode = "normal"\nvar parked = false\nvar my_speed = 50', 'setup', null, 'setup-small')}
+<p>Variables live in the pinned <b>Variables &amp; setup</b> card at the top of the list. It runs <b>once</b> when the mission starts, so every variable starts fresh each run. There are three easy ways to make one:</p>
+<table><tr><th style="width:30%">Way</th><th>How</th></tr>
+<tr><td><b>1 · Add variable button</b></td><td>Open the <b>Variables</b> tab under the editor, type a name (<code>cones</code>) and a starting value (<code>0</code>), click <b>Add variable</b>. Done: it is written into setup and saved for you.</td></tr>
+<tr><td><b>2 · Type it in setup</b></td><td>Open <b>Variables &amp; setup</b> and write a name, <code>=</code> and a starting value, one per line. (<code>var</code> in front is allowed but not needed.)</td></tr>
+<tr><td><b>3 · Create it from an error</b></td><td>Just use a new name in a rule, e.g. <code>cones += 1</code>. Click <b>Create “cones”</b> under the error: it is made in setup, starting at 0. (A <code>var</code> line in a rule card moves to setup the same way.)</td></tr></table>
+${code('cones = 0\nmode = "normal"\nparked = false\nmy_speed = 50', 'setup', null, 'setup-small')}
 <h3>Naming rules</h3>
 <table><tr><th>Allowed</th><th>Not allowed</th></tr>
 <tr><td><code>cones</code> · <code>my_speed</code> · <code>turn2</code> · <code>stopsDone</code></td><td><code>2turns</code> (starts with a number) · <code>my speed</code> (space) · <code>if</code>, <code>var</code>, <code>when</code>… (CognoScript words) · <code>stop</code>, <code>see</code>… (built-in names)</td></tr></table>
-<p class="small">Names are case-sensitive: <code>Cones</code> and <code>cones</code> are different boxes. Pick short names that say what they hold.</p>
-<div class="box warn"><b class="t">Only in Variables &amp; setup</b>Writing <code>var</code> inside a rule card is an error. Make it in setup; change it anywhere.</div>
+<p class="small"><b>UPPER / lower case does not matter:</b> <code>Cones</code>, <code>CONES</code> and <code>cones</code> are the same box. In the <b>Add variable</b> box a space is fine too: <code>my speed</code> becomes <code>my_speed</code>. A word value like <code>school</code> gets its quotes added for you.</p>
 </section>
 
 <section class="page"><h2><span class="no">4</span>Changing and using variables</h2>
@@ -446,7 +450,7 @@ elif see("School zone end"):
     seen_new("Speed limit 20")
 do:
     my_speed = 20`, 'rule', VARS10, 'p4')}</div>
-<div class="card" style="grid-column:1/-1"><div class="hd"><span class="num">5</span><b>Timer + variable</b></div><p class="small">Named stopwatches are not variables, but they work well with them. Setup: <code>var laps = 0</code> and <code>reset_timer("lap")</code>.</p>${code(`when:
+<div class="card" style="grid-column:1/-1"><div class="hd"><span class="num">5</span><b>Timer + variable</b></div><p class="small">Named stopwatches are not variables, but they work well with them. Setup: <code>laps = 0</code> and <code>reset_timer("lap")</code>.</p>${code(`when:
     elapsed("lap") > 10
 do:
     laps += 1
@@ -487,10 +491,9 @@ ${CARDS.map((c, i) => { const m = /\b(stop|forward|backward|turn_left|turn_right
 
 <h2 style="margin-top:1em"><span class="no">9</span>Common mistakes</h2>
 <table><tr><th style="width:42%">Wrong</th><th>Right / why</th></tr>
-<tr><td><code>cones += 1</code> with no <code>var cones</code></td><td>Add <code>var cones = 0</code> in Variables &amp; setup, and <b>Save</b> it.</td></tr>
-<tr><td><code>var cones = 0</code> inside a rule card</td><td>Make variables only in Variables &amp; setup.</td></tr>
-<tr><td><code>if cones = 3:</code></td><td><code>if cones == 3:</code> (<code>==</code> compares)</td></tr>
-<tr><td><code>mode = school</code></td><td><code>mode = "school"</code> (text needs quotes)</td></tr>
+<tr><td><code>cones += 1</code> but cones was never made</td><td>Click <b>Create “cones”</b> under the error. It adds <code>cones = 0</code> to Variables &amp; setup.</td></tr>
+<tr><td><code>var cones = 0</code> inside a rule card</td><td>Click <b>Create “cones”</b>: the line moves to Variables &amp; setup.</td></tr>
+<tr><td><code>mode = school</code> in code</td><td><code>mode = "school"</code> (text in code needs quotes; the Add variable box adds them for you)</td></tr>
 <tr><td>Counting with <code>see()</code>: <code>cones += 1</code> every tick</td><td>Use <code>seen_new("cone")</code>, or <code>count("cone")</code>, so each cone counts once.</td></tr>
 <tr><td><code>"Cones: " + cones</code> written as <code>"Cones: " cones</code></td><td>Join with <code>+</code>.</td></tr>
 <tr><td>Expecting a variable to keep its value into the next mission</td><td>Setup runs again at every mission start: variables reset. That is on purpose.</td></tr></table>

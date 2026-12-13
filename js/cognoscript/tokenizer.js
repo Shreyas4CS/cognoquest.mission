@@ -5,11 +5,13 @@
 
   const KEYWORDS = new Set(['var', 'if', 'elif', 'else', 'and', 'or', 'not', 'loop', 'repeat', 'when', 'do', 'pass',
     'true', 'false', 'True', 'False', 'null', 'None']);
-  const OPS = ['==', '!=', '<=', '>=', '+=', '-=', '=', '<', '>', '+', '-', '*', '/', '%', '(', ')', ',', ':'];
+  const OPS = ['===', '==', '!=', '<=', '>=', '+=', '-=', '=', '<', '>', '+', '-', '*', '/', '%', '(', ')', ',', ':'];
 
   /* tokens: {t:'NAME'|'KW'|'NUM'|'STR'|'OP'|'NEWLINE'|'INDENT'|'DEDENT'|'EOF', v, line, col, end} */
+  /* Forgiving on purpose: names and words ignore UPPER/lower case (If, IF, Forward, MY_SPEED all work),
+     curly quotes pasted from a PDF become normal quotes, and && || ! mean and / or / not. */
   function tokenize(src) {
-    const out = [], stack = [0], lines = String(src ?? '').replace(/\r\n?/g, '\n').split('\n');
+    const out = [], stack = [0], lines = String(src ?? '').replace(/\r\n?/g, '\n').replace(/[\u201C\u201D\u201E\u2033]/g, '"').replace(/[\u2018\u2019\u2032]/g, "'").replace(/\u00A0/g, ' ').split('\n');
     let lastLine = 1;
     lines.forEach((text, li) => {
       const line = li + 1;
@@ -39,13 +41,13 @@
           out.push({ t: 'NUM', v: parseFloat(m[0]), line, col, end: col + m[0].length }); i += m[0].length; continue;
         }
         if (/[A-Za-z_]/.test(c)) {
-          const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(text.slice(i))[0];
-          out.push({ t: KEYWORDS.has(m) ? 'KW' : 'NAME', v: m, line, col, end: col + m.length }); i += m.length; continue;
+          const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(text.slice(i))[0], w = m.toLowerCase();
+          out.push({ t: KEYWORDS.has(w) ? 'KW' : 'NAME', v: w, line, col, end: col + m.length }); i += m.length; continue;
         }
+        const word = text.startsWith('&&', i) || text.startsWith('||', i) ? 2 : (c === '&' || c === '|' || (c === '!' && text[i + 1] !== '=')) ? 1 : 0;
+        if (word) { out.push({ t: 'KW', v: c === '&' ? 'and' : c === '|' ? 'or' : 'not', line, col, end: col + word }); i += word; continue; }
         const op = OPS.find(o => text.startsWith(o, i));
-        if (op) { out.push({ t: 'OP', v: op, line, col, end: col + op.length }); i += op.length; continue; }
-        if (c === '&' || c === '|') throw new CSError(`use the word ${c === '&' ? 'and' : 'or'} instead of ${c}${text[i + 1] === c ? c : ''}`, line, col, col + 2);
-        if (c === '!') throw new CSError('use the word not instead of !', line, col, col + 1);
+        if (op) { out.push({ t: 'OP', v: op === '===' ? '==' : op, line, col, end: col + op.length }); i += op.length; continue; }
         throw new CSError(`"${c}" is not allowed here`, line, col, col + 1);
       }
       out.push({ t: 'NEWLINE', v: '', line, col: text.length + 1, end: text.length + 2 });
