@@ -71,7 +71,7 @@ test('forgiving: any case, optional colons, = in if, && || !, curly quotes, var 
 test('indentation errors', () => {
   const e = errs('loop:\n    if see("cone"):\n        stop()\n      forward()\n');
   assert.equal(e[0].line, 4); assert.match(e[0].msg, /indented differently/);
-  assert.match(errs('loop:\nstop()\n')[0].msg, /expected an indented block after loop/);
+  assert.match(errs('loop:\nstop()\n')[0].msg, /lines under loop must start with 4 spaces/);
   assert.match(errs('var a = 1\n    a = 2\n')[0].msg, /nothing above it opens a block/);
   assert.deepEqual(errs('loop:\n\tif see("cone"):\n\t\tstop()\n'), []);   // tabs are fine
 });

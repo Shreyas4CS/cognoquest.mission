@@ -40,7 +40,9 @@
     function block(kw) {
       if (!is('NEWLINE')) fail(`after ${kw}: start a new line and indent the code under it`);
       const nl = next();
-      if (!is('INDENT')) throw new CSError(`expected an indented block after ${kw}: (put 4 spaces in front of the lines inside it)`, nl.line, nl.col, nl.end);
+      if (!is('INDENT')) throw new CSError(is('EOF')
+        ? `${kw} needs something to do. Press Enter at the end of this line and write an action (the editor adds 4 spaces), e.g.  auto_zone(40)  or  stop()`
+        : `the lines under ${kw} must start with 4 spaces (press Tab), so the robot knows they belong to it`, nl.line, nl.col, nl.end);
       next();
       const body = [];
       while (!is('DEDENT') && !is('EOF')) body.push(stmt());
