@@ -191,3 +191,14 @@ test('speed() keeps the robot going the same way at the new speed', () => {
   const sim = run(p, [{ t: 0 }, { t: 0.1, ...see('school_zone') }, { t: 0.2 }]);
   assert.deepEqual(sim.log.map(r => [r.cmd.kind, r.cmd.speed]), [['forward', 50], ['forward', 30], ['forward', 30]]);
 });
+
+test('no-variables mode: functions only, between() and seen_ever()', () => {
+  const labels = ['School zone', 'School zone end', 'cone'], o = { labels, noVars: true };
+  assert.match(CS.compile('cones = 0\n', 'rule', o).diags[0].msg, /no variables/);
+  assert.match(CS.compile('if see(cone):\n    stop()\n', 'rule', o).diags[0].msg, /put the name in quotes/);
+  assert.ok(CS.compile('if between("School zone", "School zone end") and not seen_ever("cone"):\n    forward(30)\n', 'rule', o).ok);
+  const prog = { setup: '', rules: [{ id: 'z', name: 'z', on: true, src: 'if between("School zone", "School zone end"):\n    forward(30)\n' }], def: 'forward(60)' };
+  const frames = CS.framesFrom([{ from: 1, to: 1.5, see: 'School zone' }, { from: 3, to: 3.5, see: 'School zone end' }], 5, 10);
+  const log = CS.simulate(prog, frames, { labels }).log, at = t => log.find(l => l.t >= t).text;
+  assert.equal(at(0.5), 'forward 60%'); assert.equal(at(2), 'forward 30%'); assert.equal(at(4), 'forward 60%');
+});

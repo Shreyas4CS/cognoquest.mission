@@ -31,17 +31,17 @@ const csSensorNames = () => Object.keys(CS_SENSORS).filter(k => CS_SENSORS[k].co
 const CS_NEW_RULE = 'when:\n    see("object_name") and confidence("object_name") > 0.8\ndo:\n    stop(2)\n';
 const CS_NEW_FREE = '# plain code: runs every tick\nif see("object_name"):\n    stop()\nelif see("other_object"):\n    speed(30)\n';
 const CS_TEMPLATES = {
-  traffic:{name:'Traffic rules', setup:'var mode = "normal"', rules:[
+  traffic:{name:'Traffic rules', setup:'', rules:[
     ['Red light stop', 'when:\n    see("red_light") and confidence("red_light") > 0.85\ndo:\n    stop(2)\n'],
     ['Green light go', 'when:\n    seen_new("green_light")\ndo:\n    beep(1)\n    forward()\n'],
-    ['School zone slow', 'if see("school_zone"):\n    mode = "school"\n    speed(30)\nelif last_seen("school_zone") > 5 and mode == "school":\n    mode = "normal"\n    speed(60)\n'],
+    ['School zone slow', 'if between("school_zone", "school_zone_end"):\n    forward(30)\n'],
   ], def:'forward()'},
-  counter:{name:'Counter example', setup:'var cones = 0', rules:[
-    ['Count cones', 'when:\n    seen_new("cone")\ndo:\n    cones += 1\n    print("Cones so far: " + cones)\n'],
-    ['Turn at the 3rd cone', 'when:\n    seen_new("cone") and cones == 3\ndo:\n    beep(2)\n    turn_left(90)\n'],
+  counter:{name:'Counter example', setup:'', rules:[
+    ['Say the count', 'when:\n    seen_new("cone")\ndo:\n    print("Cones so far: " + count("cone"))\n'],
+    ['Turn at the 3rd cone', 'when:\n    seen_new("cone") and count("cone") == 3\ndo:\n    beep(2)\n    turn_left(90)\n'],
   ], def:'forward()'},
-  timers:{name:'Timers example', setup:'var laps = 0\nreset_timer("lap")', rules:[
-    ['Honk every 10 s', 'when:\n    elapsed("lap") > 10\ndo:\n    laps += 1\n    beep(1)\n    reset_timer("lap")\n'],
+  timers:{name:'Timers example', setup:'', rules:[
+    ['Honk every 10 s', 'when:\n    elapsed("lap") > 10\ndo:\n    beep(1)\n    reset_timer("lap")\n'],
     ['Slow after 60 s', 'when:\n    timer() > 60\ndo:\n    speed(35)\n'],
     ['Pause if stuck in place', 'when:\n    last_seen("cone") < 0.5 and elapsed("lap") > 8\ndo:\n    stop(1)\n'],
   ], def:'forward()'},
@@ -52,7 +52,7 @@ const CS_TEMPLATES = {
    order holds code card ids and 'rb:<id>' for Rule Builder cards
    ===================================================================== */
 const CodeStore = {
-  d:Object.assign({v:1, mode:'rules', setup:'# variables here are shared by every rule\nvar cones = 0\n', def:'stop()\n', rules:[], order:[]}, LS.get('cs', null) || {}),
+  d:Object.assign({v:1, mode:'rules', setup:'', def:'stop()\n', rules:[], order:[]}, LS.get('cs', null) || {}),
   save(){ LS.set('cs', this.d); },
   rule(id){ return this.d.rules.find(r => r.id === id); },
   /* every card in priority order: code cards and Rule Builder cards */
@@ -169,7 +169,7 @@ const CSEditor = {
       const call = (name) => (view, c, from, to) => { view.dispatch({changes:{from, to, insert:name + '()'}, selection:{anchor:from + name.length + 1}}); };
       return {from:w.from, validFor:/^\w*$/, options:[
         ...Object.entries(B).map(([k, b]) => ({label:k, type:'function', detail:b.sig, info:b.doc, apply:call(k), boost:b.group === 'Perception' ? 2 : b.group === 'Actions' ? 1 : 0})),
-        ...['if', 'elif', 'else', 'var', 'and', 'or', 'not', 'repeat', 'when', 'do', 'true', 'false', 'pass'].map(k => ({label:k, type:'keyword'})),
+        ...['if', 'elif', 'else', 'and', 'or', 'not', 'repeat', 'when', 'do', 'true', 'false', 'pass'].map(k => ({label:k, type:'keyword'})),
         ...CodeMode.vars().map(v => ({label:v, type:'variable', detail:'your variable'}))]};
     };
     /* Enter keeps the indent, and adds 4 spaces after a line ending in ':' */
@@ -188,8 +188,7 @@ const CSEditor = {
     });
     const linter = Li.linter(view => CodeMode.lintDoc(view.state.doc.toString()).map(d => {
       const doc = view.state.doc, ln = doc.line(Math.min(Math.max(1, d.line), doc.lines)), from = Math.min(ln.to, ln.from + Math.max(0, d.col - 1)), to = Math.max(from + 1, Math.min(ln.to, ln.from + Math.max(0, d.endCol - 1)));
-      return {from, to:Math.min(to, doc.length), severity:d.sev === 'warning' ? 'warning' : 'error', message:`Line ${d.line}: ${d.msg}`,
-        ...(d.fix ? {actions:[{name:'Create it', apply:() => CodeMode.fixVar(d.fix)}]} : {})};
+      return {from, to:Math.min(to, doc.length), severity:d.sev === 'warning' ? 'warning' : 'error', message:`Line ${d.line}: ${d.msg}`};
     }), {delay:250});
     this.cm = {St, V, setFired}; this.edComp = new St.Compartment();
     this.view = new V.EditorView({parent:host, state:St.EditorState.create({doc:'', extensions:[
@@ -236,22 +235,22 @@ const CSEditor = {
    CODE MODE
    ===================================================================== */
 const CodeMode = {
-  sel:'setup', drafts:{}, rt:null, testing:false, armed:false, t0:0, last:null, log:[], tab:'console', event:null, zoneLock:null, sent:'', rtErr:null, renderT:0, timer:0, manual:false,
+  sel:'default', drafts:{}, rt:null, testing:false, armed:false, t0:0, last:null, log:[], tab:'console', event:null, zoneLock:null, sent:'', rtErr:null, renderT:0, timer:0, manual:false,
   on(){ return CodeStore.d.mode === 'code' && csCfg().enabled; },
   labels(){ return Data.real().map(c => c.name); },
-  vars(){ return window.CognoScript.declaredVars(this.src('setup')); },
+  vars(){ return []; },                                   // CognoScript is used without variables
   /* the text of a card: unsaved draft first */
   saved(id){ const d = CodeStore.d; if (id === 'setup') return d.setup; if (id === 'default') return d.def; if (id.startsWith('rb:')){ const r = Rules.list.find(x => x.id === id.slice(3)); return r ? ruleToCode(r) : ''; } return CodeStore.rule(id)?.src ?? ''; },
   src(id){ return this.drafts[id] ?? this.saved(id); },
   dirty(id){ return id ? this.drafts[id] !== undefined && this.drafts[id] !== this.saved(id) : Object.keys(this.drafts).some(k => this.dirty(k)); },
   modeOf(id){ return id === 'setup' ? 'setup' : id === 'default' ? 'default' : 'rule'; },
-  compileOpts(){ return {labels:this.labels(), sensors:csSensorNames(), vars:new Set(this.vars())}; },
-  lint(id, src = this.src(id)){ const CS = window.CognoScript; return CS.compile(src, this.modeOf(id), id === 'setup' ? {labels:this.labels(), sensors:csSensorNames()} : this.compileOpts()).diags; },
+  compileOpts(){ return {labels:this.labels(), sensors:csSensorNames(), vars:new Set(), noVars:true}; },
+  lint(id, src = this.src(id)){ const CS = window.CognoScript; return CS.compile(src, this.modeOf(id), this.compileOpts()).diags; },
   lintDoc(src){ return this.lint(this.sel, src); },
   cardDiags(id){ return this.lint(id); },
 
   /* ---------- running ---------- */
-  program(){ return {setup:CodeStore.d.setup, def:CodeStore.d.def, rules:CodeStore.items().map(it => ({id:it.id, name:it.type === 'code' ? it.r.name : rbName(it.r), src:this.saved(it.id), on:it.r.on !== false}))}; },
+  program(){ return {setup:'', def:CodeStore.d.def, rules:CodeStore.items().map(it => ({id:it.id, name:it.type === 'code' ? it.r.name : rbName(it.r), src:this.saved(it.id), on:it.r.on !== false}))}; },
   makeRt(){
     const c = csCfg();
     return new window.CognoScript.Runtime(this.program(), {labels:this.labels(), sensors:csSensorNames(), minConf:c.minConf, budget:c.budget, msPerDeg:csMsPerDeg(), turnSpeed:Math.max(40, S.turn), speed:S.speed});
@@ -384,7 +383,7 @@ const CodeMode = {
     if (!(await modal({title:`Delete “${it.type === 'code' ? it.r.name : rbName(it.r)}”?`, text:it.type === 'rule' ? 'This deletes the Rule Builder condition too.' : 'This code card will be gone.', ok:'Delete', danger:true}))) return;
     if (it.type === 'rule'){ Rules.list = Rules.list.filter(x => x !== it.r); Rules.save(); } else CodeStore.d.rules = CodeStore.d.rules.filter(x => x !== it.r);
     CodeStore.d.order = CodeStore.d.order.filter(x => x !== id); delete this.drafts[id]; CodeStore.save();
-    if (this.sel === id) this.sel = 'setup'; this.renderAll(); renderStepper();
+    if (this.sel === id) this.sel = 'default'; this.renderAll(); renderStepper();
   },
   toggle(id){
     const it = CodeStore.items().find(x => x.id === id); if (!it) return;
@@ -410,48 +409,16 @@ const CodeMode = {
   },
   async template(k){
     const T = CS_TEMPLATES[k]; if (!T) return;
-    if (!(await modal({title:`Add “${T.name}”?`, text:`Adds ${T.rules.length} code cards, adds its variables to Variables &amp; setup and sets the Default card to <code>${esc(T.def)}</code>. Your other cards stay.`, ok:'Add cards'}))) return;
-    const d = CodeStore.d, have = new Set(this.vars());
-    const extra = T.setup.split('\n').filter(l => { const m = /^var\s+(\w+)/.exec(l); return !m || !have.has(m[1]); });
-    d.setup = (this.src('setup').trimEnd() + '\n' + extra.join('\n') + '\n').replace(/^\n+/, ''); delete this.drafts.setup;
+    if (!(await modal({title:`Add “${T.name}”?`, text:`Adds ${T.rules.length} code cards, and sets the Default card to <code>${esc(T.def)}</code>. Your other cards stay.`, ok:'Add cards'}))) return;
+    const d = CodeStore.d;
     d.def = T.def + '\n'; delete this.drafts.default;
     const ids = T.rules.map(([name, src]) => { const r = {id:newId('c'), name, on:true, src}; d.rules.push(r); return r.id; });
     d.order = [...CodeStore.items().map(x => x.id).filter(x => !ids.includes(x)), ...ids];
     CodeStore.save(); this.open(ids[0]); toast(`${T.name} added: change "object_name"s to your own objects`, 'ok');
   },
-  /* ---- easy variables: add  name = value  to Variables & setup ---- */
-  addVar(name, value, quiet){
-    const CS = window.CognoScript;
-    name = String(name || '').trim().toLowerCase().replace(/^var\s+/, '').replace(/[\s-]+/g, '_').replace(/[^a-z0-9_]/g, '');
-    if (!name){ toast('Type a name for the variable, e.g. cones', 'warn'); return false; }
-    if (/^\d/.test(name)){ toast('A variable name cannot start with a number', 'warn'); return false; }
-    if (CS.KEYWORDS.has(name) || CS.BUILTINS[name]){ toast(`"${name}" is a CognoScript word. Pick another name.`, 'warn'); return false; }
-    if (this.vars().includes(name)){ toast(`"${name}" is already a variable`, 'warn'); return false; }
-    let v = String(value ?? '').trim();
-    if (!v) v = '0';
-    else if (/^(true|false|yes|no|on|off)$/i.test(v)) v = /^(true|yes|on)$/i.test(v) ? 'true' : 'false';
-    else if (!/^-?(\d+\.?\d*|\.\d+)$/.test(v) && !/^(["']).*\1$/.test(v)) v = '"' + v.replace(/^["']|["']$/g, '').replace(/"/g, '') + '"';
-    const line = `${name} = ${v}`;
-    const next = (this.src('setup').replace(/\s+$/, '') + '\n' + line + '\n').replace(/^\n+/, '');
-    CodeStore.d.setup = next; delete this.drafts.setup; CodeStore.save();
-    if (this.sel === 'setup') CSEditor.set(next);
-    else if (this.sel && !this.sel.startsWith('rb:')){ const cur = CSEditor.get(); CSEditor.set(cur); }   // re-check the open card
-    if (this.rt) this.reboot();
-    this.renderAll(); if (!quiet) toast(`Variable added: ${line}`, 'ok');
-    return true;
-  },
-  /* "Create it" on an error: make the variable in setup; a  var x = 5  line in a rule card moves there */
-  fixVar(fix){
-    let value = '0';
-    if (fix.line && this.sel && !this.sel.startsWith('rb:')){
-      const lines = CSEditor.get().split('\n'), t = lines[fix.line - 1] || '', m = /^\s*var\s+\w+\s*=\s*(.*?)\s*(#.*)?$/i.exec(t);
-      if (m){ value = m[1] || '0'; if (!this.addVar(fix.create, value, true)) return; lines.splice(fix.line - 1, 1); CSEditor.set(lines.join('\n')); this.edited(CSEditor.get()); toast(`Moved to Variables & setup: ${fix.create} = ${value}`, 'ok'); return; }
-    }
-    if (this.addVar(fix.create, value, true)) toast(`Created ${fix.create} = 0 in Variables & setup. Change the starting value there if you need to.`, 'ok');
-  },
   check(){
     if (this.sel && !this.sel.startsWith('rb:')){ const v = CSEditor.get(); if (v !== this.saved(this.sel)) this.drafts[this.sel] = v; }
-    const all = ['setup', ...CodeStore.items().filter(x => x.r.on !== false).map(x => x.id), 'default'];
+    const all = [...CodeStore.items().filter(x => x.r.on !== false).map(x => x.id), 'default'];
     let errs = 0, warns = 0, first = null;
     for (const id of all){ for (const d of this.lint(id)){ if (d.sev === 'error'){ errs++; first = first || {id, d}; } else warns++; } }
     this.say(errs ? 'error' : 'ok', errs ? `Check: ${errs} problem${errs > 1 ? 's' : ''}${warns ? `, ${warns} warning${warns > 1 ? 's' : ''}` : ''}. First: ${this.cardName(first.id)}, line ${first.d.line}: ${first.d.msg}` : `Check: all ${all.length} cards look good${warns ? ` (${warns} warning${warns > 1 ? 's' : ''})` : ''}${this.dirty() ? '. Remember to Save.' : ''}`);
@@ -496,7 +463,7 @@ const CodeMode = {
         d.rules = j.rules.filter(r => r && typeof r.src === 'string').map(r => ({id:String(r.id || newId('c')), name:String(r.name || 'Code rule').slice(0, 40), on:r.on !== false, src:r.src}));
         d.order = Array.isArray(j.order) ? j.order.map(String) : [];
         if (Array.isArray(j.ruleBuilder)){ Rules.list = j.ruleBuilder.map(migrateRule); Rules.save(); }
-        CodeStore.save(); this.drafts = {}; this.sel = 'setup'; renderRules(); this.renderAll(); renderStepper(); toast('Rules imported', 'ok');
+        CodeStore.save(); this.drafts = {}; this.sel = 'default'; renderRules(); this.renderAll(); renderStepper(); toast('Rules imported', 'ok');
       } catch (e){ toast('That file could not be read: ' + e.message, 'bad'); }
     };
     inp.click();
@@ -516,7 +483,7 @@ const CodeMode = {
   },
   renderEditor(){
     const id = this.sel, rb = id.startsWith('rb:'), it = CodeStore.items().find(x => x.id === id);
-    if (!['setup', 'default'].includes(id) && !it){ this.sel = 'setup'; return this.renderEditor(); }
+    if (id !== 'default' && !it){ this.sel = CodeStore.items()[0]?.id || 'default'; return this.renderEditor(); }
     if (CSEditor.get() !== this.src(id) || CSEditor.cur !== id){ CSEditor.set(this.src(id), rb); CSEditor.cur = id; CSEditor.fired([]); }
     const nm = $('#csName'); nm.value = id === 'setup' ? 'Variables & setup' : id === 'default' ? 'Default (when no rule drives)' : it.type === 'code' ? it.r.name : rbName(it.r);
     nm.readOnly = id === 'setup' || id === 'default' || rb;
@@ -553,7 +520,7 @@ const CodeMode = {
   renderList(){
     const items = CodeStore.items(), on = items.filter(x => x.r.on !== false).length;
     $('#rCount').textContent = `${on} on`;
-    $('#csList').innerHTML = this.pin('setup') + `<div class="csprio">${icon('i-arrowdown')}<span><b>Top rule wins.</b> Each tick every rule runs top to bottom; the first one that calls a motor action drives the robot.</span></div>`
+    $('#csList').innerHTML = `<div class="csprio">${icon('i-arrowdown')}<span><b>Top rule wins.</b> Each tick every rule runs top to bottom; the first one that calls a motor action drives the robot.</span></div>`
       + (items.length ? items.map((it, i) => this.item(it, i)).join('') : '<div class="gempty">No rules yet. Tap <b>New code rule</b>, or load a template above the editor.</div>')
       + `<div class="csdrop" data-drop="end"></div>` + this.pin('default');
     this.renderLive();
@@ -582,44 +549,38 @@ const CodeMode = {
     }
     const re = this.rtErr && this.rtErr.cardId === this.sel ? this.rtErr : null;
     if (re) h += `<button class="csrterr" data-goto="${re.line || 1}">${icon('i-warn')}<span><b>Stopped while running · Line ${re.line || '?'}:</b> ${esc(re.msg)}. Fix it, Save, then Test or Run again.</span></button>`;
-    h += diags.length ? `<div class="csdiags">${diags.slice(0, 4).map(d => `<button class="csdg ${d.sev}" data-goto="${d.line}">${icon('i-warn')}<span><b>Line ${d.line}:</b> ${esc(d.msg)}</span></button>${d.fix ? `<button class="btn btn--sm cscreate" data-create="${esc(d.fix.create)}" data-line="${d.fix.line || 0}">${icon('i-plus')}Create “${esc(d.fix.create)}”</button>` : ''}`).join('')}${diags.length > 4 ? `<small class="hint">+${diags.length - 4} more</small>` : ''}</div>`
+    h += diags.length ? `<div class="csdiags">${diags.slice(0, 4).map(d => `<button class="csdg ${d.sev}" data-goto="${d.line}">${icon('i-warn')}<span><b>Line ${d.line}:</b> ${esc(d.msg)}</span></button>`).join('')}${diags.length > 4 ? `<small class="hint">+${diags.length - 4} more</small>` : ''}</div>`
       : `<div class="csok">${icon('i-check')}No problems in this card${this.dirty(this.sel) ? ' · <b>not saved yet</b>' : ''}</div>`;
     if (el.dataset.h !== h){ el.dataset.h = h; el.innerHTML = h; }
   },
   renderTools(){
     const el = $('#csToolsBody'); if (!el) return;
+    if (this.tab === 'vars') this.tab = 'console';
     $$('#csTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === this.tab));
     const r = this.last; let h = '';
     if (this.tab === 'console'){
       h = this.log.length ? this.log.slice(-120).map(l => `<div class="csl ${l.kind}">${l.t ? `<span class="t">${(+l.t).toFixed(1)}s</span>` : '<span class="t"></span>'}${l.card ? `<button class="c" data-jump="${esc(l.card)}" data-line="${l.line || 1}">${esc(this.cardName(l.card))}${l.line ? ':' + l.line : ''}</button>` : ''}<span>${esc(l.text)}</span></div>`).join('') : '<div class="gempty">Messages from <code>print()</code>, warnings and errors show here.</div>';
-    } else if (this.tab === 'vars'){
-      const vars = r?.vars || {}, names = this.vars();
-      const tbl = names.length ? `<table class="csvars"><tbody>${names.map(n => `<tr><td>${esc(n)}</td><td class="mono">${n in vars ? esc(window.CognoScript.show(vars[n])) : '<i class="hint">not running</i>'}</td></tr>`).join('')}</tbody></table>` : '<div class="gempty">No variables yet. Add one above, or write <code>cones = 0</code> in <b>Variables &amp; setup</b>.</div>';
-      const t = el.querySelector('#csVarTbl');
-      if (t && el.dataset.tab === 'vars'){ if (t.dataset.h !== tbl){ t.dataset.h = tbl; t.innerHTML = tbl; } return; }
-      el.dataset.tab = 'vars';
-      h = `<form class="csnewvar" id="csVarForm" autocomplete="off"><input class="inp" id="csVarName" placeholder="name, e.g. cones" maxlength="30" aria-label="Variable name"><span>=</span><input class="inp" id="csVarVal" placeholder="0" maxlength="40" aria-label="Starting value"><button class="btn btn--sm btn--dark" type="submit">${icon('i-plus')}Add variable</button><small class="hint">Starting value: a number (5), a word (school) or true / false. Spaces in the name become _.</small></form><div id="csVarTbl" data-h="${esc(tbl)}">${tbl}</div>`;
     } else if (this.tab === 'tick'){
       h = r && this.rt ? `<div class="cstick">${[...CodeStore.items().filter(x => x.r.on !== false), {id:'default'}].map(it => { const c = r.cards[it.id] || {}, ctrl = r.controller === it.id;
         return `<div class="${ctrl ? 'ctrl' : c.fired ? 'fire' : ''}"><button class="c" data-jump="${esc(it.id)}" data-line="${c.motor?.line || c.lines?.[0] || 1}">${esc(this.cardName(it.id))}</button><span>${ctrl ? `${icon('i-robot')}<b>drives: ${esc(this.cmdText(r.cmd))}</b>` : c.motor ? `wanted ${esc(this.cmdText(c.motor))}, but a higher rule${r.held ? ' (or a timed action)' : ''} wins` : c.fired ? 'condition true · no motor action' : 'not true'}${c.lines?.length ? ` <small class="hint">lines ${c.lines.join(', ')}</small>` : ''}</span></div>`; }).join('')}</div>` : '<div class="gempty">Press <b>Test</b> to see which rule fires each tick, live from the camera (motors stay off).</div>';
     } else {
       const B = window.CognoScript.BUILTINS, groups = {};
       for (const [k, b] of Object.entries(B)) (groups[b.group] = groups[b.group] || []).push([k, b]);
-      h = `<details class="csref" open><summary>Syntax</summary><pre>cones = 0              # make a variable (in Variables &amp; setup)
-cones += 1             # change it:  =  +=  -=
-if see("cone") and cones &gt;= 3:
+      h = `<details class="csref" open><summary>Syntax</summary><pre>if see("cone") and count("cone") &gt;= 3:
     turn_left(90)
-elif not see("cone"):
-    forward()
+elif between("School zone", "School zone end"):
+    forward(30)
+elif not see("cone") or sensor("front") &lt; 20:
+    stop(1)
 else:
-    stop()
+    forward()
 repeat 3:              # up to 20 times
     beep(1)
-# compare: == != &lt; &gt; &lt;= &gt;=   maths: + - * / %   words: and or not</pre></details>`
+# compare: == != &lt; &gt; &lt;= &gt;=   maths: + - * / %   words: and or not
+# no variables: functions remember things for you (count, between, last_seen, seen_ever, elapsed)</pre></details>`
         + Object.entries(groups).map(([g, l]) => `<details class="csref" ${g === 'Perception' ? 'open' : ''}><summary>${esc(g)}${g === 'Actions' ? ' <small class="hint">(motor actions: top rule wins)</small>' : ''}</summary>${l.map(([k, b]) => `<div class="csfn"><button data-ins="${esc(b.sig)}" title="Insert">${esc(b.sig)}</button><span>${esc(b.doc)}${b.motor ? ' <i class="csb code">motor</i>' : ''}</span></div>`).join('')}</details>`).join('')
         + `<details class="csref"><summary>Sensors</summary>${Object.entries(CS_SENSORS).map(([k, s]) => `<div class="csfn"><button data-ins='sensor("${k}")'>sensor("${k}")</button><span>${esc(s.doc)}${s.coded() ? '' : ' · <i>not in Code yet</i>'}</span></div>`).join('')}</details>`;
     }
-    if (this.tab !== 'vars') el.dataset.tab = this.tab;
     if (el.dataset.h !== h){ const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8; el.dataset.h = h; el.innerHTML = h; if (this.tab === 'console' && atEnd) el.scrollTop = el.scrollHeight; }
   },
   /* the mode bar on the Mission page while Code mode is on */
@@ -675,13 +636,12 @@ repeat 3:              # up to 20 times
     $('#csName').addEventListener('change', () => { const r = CodeStore.rule(this.sel); const v = $('#csName').value.trim(); if (r && v){ r.name = v.slice(0, 40); CodeStore.save(); this.renderList(); } });
     $('#csTabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b){ this.tab = b.dataset.tab; this.renderTools(); } });
     $('#csClear').onclick = () => { this.log = []; this.renderTools(); };
-    $('#csToolsBody').addEventListener('submit', e => { if (e.target.id !== 'csVarForm') return; e.preventDefault(); if (this.addVar($('#csVarName').value, $('#csVarVal').value)){ $('#csVarName').value = ''; $('#csVarVal').value = ''; } $('#csVarName').focus(); });
     const jump = e => { const j = e.target.closest('[data-jump]'); if (j){ e.stopPropagation(); this.open(j.dataset.jump, +j.dataset.line || 1); return true; } return false; };
     $('#csToolsBody').addEventListener('click', e => {
       if (jump(e)) return;
       const ins = e.target.closest('[data-ins]'); if (ins && CSEditor.view && !this.sel.startsWith('rb:')){ const v = CSEditor.view, p = v.state.selection.main; v.dispatch({changes:{from:p.from, to:p.to, insert:ins.dataset.ins}}); v.focus(); }
     });
-    $('#csStat').addEventListener('click', e => { const c = e.target.closest('[data-create]'); if (c) return this.fixVar({create:c.dataset.create, line:+c.dataset.line || 0}); const g = e.target.closest('[data-goto]'); if (g) CSEditor.goto(+g.dataset.goto); });
+    $('#csStat').addEventListener('click', e => { const g = e.target.closest('[data-goto]'); if (g) CSEditor.goto(+g.dataset.goto); });
     const list = $('#csList');
     list.addEventListener('click', e => {
       if (jump(e)) return;

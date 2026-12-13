@@ -5,11 +5,11 @@ CognoScript is a small language that looks like Python. You use it to tell the r
 ## How your rules run
 
 - Each rule is its own **card** in the list.
-- **Variables & setup** (the pinned top card) runs **once** when the mission starts. Make your variables there.
+- There are **no variables**. Functions remember for you: `count()`, `seen_ever()`, `last_seen()`, `between()`, `elapsed()`.
 - About **10 times a second** (one *tick*), **every** switched-on rule runs, from top to bottom.
 - **Top rule wins.** The first rule (highest in the list) that calls a **motor action** drives the robot for that tick. Drag cards to change the order.
 - Inside one rule, if it calls several motor actions, the **last** one counts.
-- **Variables always update.** A lower rule still runs and can change variables (like `cones += 1`) even when a higher rule is driving. Only the *motor actions* follow "top rule wins".
+- **Every card still runs.** A lower card still prints, beeps or takes a photo even when a higher card is driving. Only the *motor actions* follow "top rule wins".
 - **Default** (the pinned bottom card) drives only when **no** rule called a motor action, e.g. `forward()`.
 - **Timed actions** such as `stop(2)`, `turn_left(90)` or `forward(50, 1)` keep the motors busy until they finish. New motor actions are ignored until then, but every rule keeps running.
 - **Your keys always win**, except inside an **autonomous zone** (after the AUTO ZONE card is scanned) until the ZONE EXIT card.
@@ -40,8 +40,7 @@ else:
 
 | What | Example |
 |---|---|
-| Make a variable (setup card, or the **Add variable** button) | `cones = 0` &nbsp; `mode = "normal"` &nbsp; `done = false` (`var` in front is optional) |
-| Change it | `cones = 5` &nbsp; `cones += 1` &nbsp; `cones -= 1` |
+| Count / remember | `count("cone") == 3` &nbsp; `seen_ever("Parking")` &nbsp; `last_seen("Hospital") < 5` &nbsp; `between("School zone", "School zone end")` |
 | Choices | `if` … `:` &nbsp; `elif` … `:` &nbsp; `else:` (indent the lines inside) |
 | Repeat (up to 20) | `repeat 3:` |
 | Compare | `==` `!=` `<` `>` `<=` `>=` |
@@ -63,6 +62,8 @@ There are **no** `while` loops, no `def` functions and no `import`. Your rules a
 | `seen_new("label")` | `true` only on the **first tick** the object appears (it must be gone for 1 s before it counts as new again) |
 | `count("label")` | how many separate times it has appeared this mission (same 1 s rule) |
 | `last_seen("label")` | seconds since it was last seen (`9999` if never) |
+| `seen_ever("label")` | `true` once it has been seen at least once this mission |
+| `between("start", "end")` | `true` after you saw the first object and before you see the second (a zone) |
 | `top()` | the name of the AI's top guess (`""` if nothing) |
 
 Labels ignore capitals, spaces and `_`: `"Red light"` is the same as `"red_light"`.
@@ -98,10 +99,6 @@ Labels ignore capitals, spaces and `_`: `"Red light"` is the same as `"red_light
 
 ## Example 1: traffic rules
 
-*Variables & setup*
-```
-mode = "normal"
-```
 *Rule 1: Red light stop*
 ```
 when:
@@ -111,31 +108,16 @@ do:
 ```
 *Rule 2: School zone*
 ```
-if see("school_zone"):
-    mode = "school"
-    speed(30)
-elif mode == "school" and last_seen("school_zone") > 5:
-    mode = "normal"
-    speed(60)
+if between("school_zone", "school_zone_end"):
+    forward(30)
 ```
 *Default:* `forward()`
 
 ## Example 2: count cones, turn at the third
 
-*Variables & setup:* `cones = 0`
-
-*Rule 1: Count*
 ```
 when:
-    seen_new("cone")
-do:
-    cones += 1
-    print("Cones: " + cones)
-```
-*Rule 2: Turn* (put it **below** Count, so the new count is ready)
-```
-when:
-    seen_new("cone") and cones == 3
+    seen_new("cone") and count("cone") == 3
 do:
     beep(2)
     turn_left(90)
@@ -144,11 +126,6 @@ do:
 
 ## Example 3: timers and sensors
 
-*Variables & setup*
-```
-laps = 0
-reset_timer("lap")
-```
 *Rule 1: Too close*
 ```
 when:
@@ -156,12 +133,11 @@ when:
 do:
     backward(40, 0.5)
 ```
-*Rule 2: Lap timer* (no motor action, so it never blocks other rules)
+*Rule 2: Honk every 10 s* (no motor action, so it never blocks other rules)
 ```
 when:
     elapsed("lap") > 10
 do:
-    laps += 1
     beep(1)
     reset_timer("lap")
 ```
@@ -171,6 +147,7 @@ do:
 
 - `Line 4: "red_lite" is not one of your objects. Did you mean "red_light"?` means you have a typo in the label.
 - `Line 7: expected ':' after elif` means you need to add `:` at the end of the line.
-- `"cones" is not a variable yet`: click **Create "cones"** under the error, or write `cones = 0` in Variables & setup.
+- `CognoScript has no variables` means: use a function instead, e.g. `count("cone") == 3`.
+- `put the name in quotes: see("cone")` and `write forward() with brackets` say exactly what to fix.
 - Forgiving: UPPER/lower case does not matter, the end `:` is optional, `else if` = `elif`, `&& || !` = `and or not`, and text compares ignore case.
 - `this line is indented differently…` means you should use exactly 4 spaces per level.

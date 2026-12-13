@@ -29,6 +29,14 @@
       fn: (rt, [l], line) => rt.track.get(normLabel(str(l, 'count', line)))?.count || 0 },
     last_seen: { min: 1, max: 1, group: 'Perception', label: true, sig: 'last_seen("label")', doc: `seconds since the object was last seen (${NEVER} if never)`,
       fn: (rt, [l], line) => { const e = rt.track.get(normLabel(str(l, 'last_seen', line))); return e && e.lastSeen !== null ? +(rt.now - e.lastSeen).toFixed(2) : NEVER; } },
+    between: { min: 2, max: 2, group: 'Perception', label: 2, sig: 'between("start", "end")', doc: 'true after you saw the first object and before you see the second, e.g. between("School zone", "School zone end")',
+      fn: (rt, [a, b], line) => {
+        const ea = rt.track.get(normLabel(str(a, 'between', line))), eb = rt.track.get(normLabel(str(b, 'between', line)));
+        if (!ea || ea.lastSeen === null) return false;
+        return !eb || eb.lastSeen === null || eb.lastSeen < ea.lastSeen;
+      } },
+    seen_ever: { min: 1, max: 1, group: 'Perception', label: true, sig: 'seen_ever("label")', doc: 'true once the object has been seen at least once this mission',
+      fn: (rt, [l], line) => { const e = rt.track.get(normLabel(str(l, 'seen_ever', line))); return !!e && e.lastSeen !== null; } },
     top: { min: 0, max: 0, group: 'Perception', sig: 'top()', doc: 'the name of what the AI sees most right now ("" if nothing)',
       fn: rt => rt.frame.topName || '' },
 

@@ -1,0 +1,208 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>CognoScript · A 10-object mission with functions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:14mm 13mm 16mm}
+*{box-sizing:border-box}
+body{font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;color:#141B34;font-size:10.4pt;line-height:1.5;margin:0}
+h1,h2,h3{font-family:"Bricolage Grotesque","Segoe UI",sans-serif;letter-spacing:-.02em;line-height:1.15;margin:0}
+h1{font-size:27pt}
+h2{font-size:16pt;margin:0 0 .5em;padding-top:.2em;color:#141B34;display:flex;align-items:center;gap:.4em}
+h2 .no{display:inline-grid;place-items:center;width:1.55em;height:1.55em;border-radius:.45em;background:linear-gradient(115deg,#F5821F,#FF4F87 55%,#7C5CFF);color:#fff;font-size:.8em}
+h3{font-size:12pt;margin:.9em 0 .35em}
+p{margin:.35em 0}
+section{break-inside:auto;margin-bottom:1.2em}
+.page{break-before:page}
+.cover{height:252mm;display:flex;flex-direction:column;justify-content:center;padding:0 6mm;background:linear-gradient(135deg,#FFF3E6 0%,#FFEDF4 50%,#F1EDFF 100%);border-radius:8mm;position:relative;overflow:hidden}
+.cover .k{font-weight:800;letter-spacing:.14em;font-size:9pt;color:#F5821F;text-transform:uppercase}
+.cover h1{font-size:34pt;margin:.25em 0 .2em}
+.cover h1 b{background:linear-gradient(115deg,#F5821F,#FF4F87 55%,#7C5CFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover p.lead{font-size:13pt;color:#2B3553;max-width:150mm}
+.cover .toc{margin-top:10mm;columns:2;column-gap:10mm;font-size:10.5pt}
+.cover .toc div{break-inside:avoid;padding:.25em 0;border-bottom:1px dashed #D9DEEC}
+.cover .toc b{color:#7C5CFF;margin-right:.4em}
+.cover .foot{position:absolute;bottom:8mm;left:6mm;right:6mm;display:flex;justify-content:space-between;color:#636D8C;font-size:9pt}
+pre.code{font-family:"JetBrains Mono",Consolas,monospace;font-size:8.9pt;line-height:1.55;background:#FBFCFF;border:1.2px solid #E4E8F4;border-left:4px solid #7C5CFF;border-radius:3mm;padding:2.6mm 3.5mm;margin:.45em 0 .7em;white-space:pre-wrap;break-inside:avoid}
+pre.code.bad{border-left-color:#F0434F;background:#FFF7F8}
+pre.code .ln{display:inline-block;width:1.9em;color:#B4BBD0;user-select:none}
+.k{color:#7C3AED;font-weight:700}.a{color:#C2410C;font-weight:600}.n{color:#C2410C}.s{color:#0F8A5F}.c{color:#8A93AD;font-style:italic}.m{color:#D9480F;font-weight:700}.f{color:#1D6FE0;font-weight:600}.v{color:#1F2540}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.9em;background:#EFEBFF;color:#4B2FC9;padding:.05em .35em;border-radius:1.2mm}
+table{width:100%;border-collapse:collapse;margin:.5em 0 .8em;font-size:9.6pt;break-inside:auto}
+th{text-align:left;background:#1F2540;color:#fff;font-weight:700;padding:1.8mm 2.4mm}
+th:first-child{border-radius:2mm 0 0 0}th:last-child{border-radius:0 2mm 0 0}
+td{padding:1.6mm 2.4mm;border-bottom:1px solid #E4E8F4;vertical-align:top}
+tr{break-inside:avoid}
+tr:nth-child(even) td{background:#F7F8FC}
+.box{border-radius:3mm;padding:3mm 4mm;margin:.6em 0;break-inside:avoid}
+.tip{background:#DDF8EE;border:1.2px solid #9BE3C2}
+.warn{background:#FFF5D6;border:1.2px solid #F5D77A}
+.rule{background:#EFEBFF;border:1.2px solid #C9BDF8}
+.danger{background:#FFE7E9;border:1.2px solid #F7A9B0}
+.box b.t{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:11pt;margin-bottom:.15em}
+.steps{counter-reset:s;list-style:none;padding:0;margin:.4em 0}
+.steps li{counter-increment:s;position:relative;padding:0 0 .55em 2.4em;break-inside:avoid}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-.05em;width:1.7em;height:1.7em;border-radius:50%;background:#F5821F;color:#fff;font-weight:800;display:grid;place-items:center;font-size:.85em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.card{border:1.2px solid #E4E8F4;border-radius:3mm;padding:3mm 3.5mm;break-inside:avoid;margin:.55em 0}
+.card .hd{display:flex;align-items:center;gap:.5em;margin-bottom:.2em}
+.card .hd .num{width:1.7em;height:1.7em;border-radius:.45em;display:grid;place-items:center;background:#F7F8FC;font-weight:800;font-size:.85em;color:#636D8C}
+.card .hd b{font-family:"Bricolage Grotesque",sans-serif;font-size:11.5pt}
+.badge{display:inline-block;font-size:7pt;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:.15em .5em;border-radius:1.2mm;background:#1F2540;color:#fff;vertical-align:middle}
+.badge.v{background:#EFEBFF;color:#5B3FD9}.badge.m{background:#FFE8DA;color:#B13D0A}
+.small{font-size:9pt;color:#636D8C}
+kbd{font-family:"JetBrains Mono",monospace;font-size:8pt;font-weight:700;background:#fff;border:1px solid #D9DEEC;border-bottom-width:2.5px;border-radius:1.5mm;padding:0 .35em}
+.screen{display:grid;grid-template-columns:1.35fr 1fr;gap:3mm;border:1.5px solid #E4E8F4;border-radius:4mm;padding:3mm;background:#F7F8FC;break-inside:avoid;font-size:8.6pt}
+.screen .z{border-radius:2.5mm;background:#fff;border:1.2px solid #E4E8F4;padding:2mm 2.5mm;position:relative}
+.screen .z>i:first-child{position:absolute;top:-2mm;left:-2mm;width:5.5mm;height:5.5mm;border-radius:50%;background:#FF4F87;color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center;font-size:8pt}
+.screen .z b.zt{display:block;font-size:9pt}
+.flow{display:flex;align-items:stretch;gap:2mm;margin:.6em 0;break-inside:avoid}
+.flow div{flex:1;background:#fff;border:1.2px solid #E4E8F4;border-radius:2.5mm;padding:2mm;font-size:8.8pt;text-align:center}
+.flow div b{display:block;color:#7C5CFF}
+.flow span{align-self:center;color:#B4BBD0;font-weight:800}
+</style></head><body>
+<div class="cover">
+  <div class="k">Cogno AI-Vision Mission · Student guide 2</div>
+  <h1>A <b>10-object</b> mission, coded with functions</h1>
+  <p class="lead">No variables needed. The app already remembers what your robot has seen: you just ask it with functions, and decide with <b>if / elif / else</b>, <b>and / or / not</b> and <b>repeat</b>.</p>
+  <div class="toc">
+    <div><b>1</b>Asking instead of remembering</div><div><b>2</b>Deciding: if, and, or, not</div><div><b>3</b>Repeating: repeat N</div>
+    <div><b>4</b>Six useful patterns</div><div><b>5</b>The 10-object mission</div><div><b>6</b>Card order and why</div>
+    <div><b>7</b>What happens on a run</div><div><b>8</b>Common mistakes</div>
+  </div>
+  <div class="foot"><span>CognoSpace · Experiential Learning</span><span>Objects used: 10 · every example is checked by the app's checker</span></div>
+</div>
+
+<section class="page"><h2><span class="no">1</span>Asking instead of remembering</h2>
+<p>Your rules run about 10 times a second. You never need to store anything yourself: the app keeps track of every object for the whole mission. You <b>ask</b> it with these functions:</p>
+<table><tr><th style="width:36%">You want to know…</th><th style="width:36%">Ask</th><th>Gives</th></tr>
+<tr><td>Is it in view right now?</td><td><code>see("Red signal")</code></td><td>true / false</td></tr>
+<tr><td>Did it <b>just</b> appear?</td><td><code>seen_new("Stop sign")</code></td><td>true on the first tick only</td></tr>
+<tr><td>How many times has it appeared?</td><td><code>count("Turn left")</code></td><td>a number: 0, 1, 2…</td></tr>
+<tr><td>Have I <b>ever</b> seen it?</td><td><code>seen_ever("Speed limit 20")</code></td><td>true / false</td></tr>
+<tr><td>How long ago did I last see it?</td><td><code>last_seen("Hospital")</code></td><td>seconds (9999 if never)</td></tr>
+<tr><td>Am I inside a zone?</td><td><code>between("School zone", "School zone end")</code></td><td>true after the first, until the second</td></tr>
+<tr><td>How long since the start?</td><td><code>timer()</code></td><td>seconds</td></tr>
+<tr><td>A stopwatch</td><td><code>elapsed("lap")</code> · <code>reset_timer("lap")</code></td><td>seconds since the reset</td></tr>
+<tr><td>A distance sensor</td><td><code>sensor("front")</code></td><td>cm</td></tr></table>
+<p class="small"><b>Names in quotes:</b> <code>see("Parking")</code>. Upper/lower case, <code>_</code> or spaces do not matter.</p>
+
+<h2 style="margin-top:1em"><span class="no">2</span>Deciding: if, and, or, not</h2>
+<div class="grid2"><div><pre class="code"><span class="ln">1</span><span class="k">if</span> <span class="f">see</span>(<span class="s">"Red signal"</span>):
+<span class="ln">2</span>    <span class="m">stop</span>()
+<span class="ln">3</span><span class="k">elif</span> <span class="f">see</span>(<span class="s">"School zone"</span>):
+<span class="ln">4</span>    <span class="m">forward</span>(<span class="n">30</span>)
+<span class="ln">5</span><span class="k">else</span>:
+<span class="ln">6</span>    <span class="m">forward</span>(<span class="n">50</span>)</pre><p class="small">The first true branch runs; <code>else</code> runs if none were true.</p></div>
+<div><pre class="code"><span class="ln">1</span><span class="k">if</span> <span class="f">see</span>(<span class="s">"Stop sign"</span>) <span class="k">and</span> <span class="f">confidence</span>(<span class="s">"Stop sign"</span>) &gt; <span class="n">0.8</span>:
+<span class="ln">2</span>    <span class="m">stop</span>(<span class="n">3</span>)
+<span class="ln">3</span><span class="k">if</span> <span class="f">see</span>(<span class="s">"Turn left"</span>) <span class="k">or</span> <span class="f">see</span>(<span class="s">"Turn right"</span>):
+<span class="ln">4</span>    <span class="f">beep</span>(<span class="n">1</span>)
+<span class="ln">5</span><span class="k">if</span> <span class="k">not</span> <span class="f">seen_ever</span>(<span class="s">"Parking"</span>):
+<span class="ln">6</span>    <span class="m">forward</span>(<span class="n">40</span>)</pre><p class="small"><code>and</code>: both true · <code>or</code>: at least one · <code>not</code>: the opposite.</p></div></div>
+<p class="small">Compare with <code>==</code> <code>!=</code> <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code>. Use brackets to group: <code>(see("A") or see("B")) and timer() &gt; 10</code>.</p>
+
+<h2 style="margin-top:1em"><span class="no">3</span>Repeating: repeat N</h2>
+<p>Every card already runs again and again, so you never need a loop to “keep checking”. Use <code>repeat N:</code> (up to 20) to do something a few times in a row:</p>
+<pre class="code"><span class="ln">1</span><span class="k">if</span> <span class="f">seen_new</span>(<span class="s">"Green signal"</span>):
+<span class="ln">2</span>    <span class="k">repeat</span> <span class="n">3</span>:
+<span class="ln">3</span>        <span class="f">beep</span>(<span class="n">1</span>)</pre>
+</section>
+
+<section class="page"><h2><span class="no">4</span>Six useful patterns</h2>
+<div class="grid2">
+<div class="card"><div class="hd"><span class="num">1</span><b>Do it on the Nth time</b></div><p class="small">Act only on the 3rd stop sign.</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
+<span class="ln">2</span>    <span class="f">seen_new</span>(<span class="s">"Stop sign"</span>) <span class="k">and</span> <span class="f">count</span>(<span class="s">"Stop sign"</span>) == <span class="n">3</span>
+<span class="ln">3</span><span class="k">do</span>:
+<span class="ln">4</span>    <span class="m">turn_right</span>(<span class="n">90</span>)</pre></div>
+<div class="card"><div class="hd"><span class="num">2</span><b>Do it once</b></div><p class="small">A photo the first time only.</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
+<span class="ln">2</span>    <span class="f">seen_new</span>(<span class="s">"Parking"</span>) <span class="k">and</span> <span class="f">count</span>(<span class="s">"Parking"</span>) == <span class="n">1</span>
+<span class="ln">3</span><span class="k">do</span>:
+<span class="ln">4</span>    <span class="f">capture</span>()</pre></div>
+<div class="card"><div class="hd"><span class="num">3</span><b>Zone</b></div><p class="small">Slow from one board until another.</p><pre class="code"><span class="ln">1</span><span class="k">if</span> <span class="f">between</span>(<span class="s">"School zone"</span>, <span class="s">"School zone end"</span>):
+<span class="ln">2</span>    <span class="m">forward</span>(<span class="n">30</span>)</pre></div>
+<div class="card"><div class="hd"><span class="num">4</span><b>For a while after</b></div><p class="small">Slow for 5 s after the hospital.</p><pre class="code"><span class="ln">1</span><span class="k">if</span> <span class="f">last_seen</span>(<span class="s">"Hospital"</span>) &lt; <span class="n">5</span>:
+<span class="ln">2</span>    <span class="m">forward</span>(<span class="n">20</span>)</pre></div>
+<div class="card"><div class="hd"><span class="num">5</span><b>From now on</b></div><p class="small">After the board, keep the new speed.</p><pre class="code"><span class="ln">1</span><span class="k">if</span> <span class="f">seen_ever</span>(<span class="s">"Speed limit 20"</span>):
+<span class="ln">2</span>    <span class="m">forward</span>(<span class="n">20</span>)</pre></div>
+<div class="card"><div class="hd"><span class="num">6</span><b>Every N seconds</b></div><p class="small">A honk every 10 s.</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
+<span class="ln">2</span>    <span class="f">elapsed</span>(<span class="s">"honk"</span>) &gt; <span class="n">10</span>
+<span class="ln">3</span><span class="k">do</span>:
+<span class="ln">4</span>    <span class="f">beep</span>(<span class="n">1</span>)
+<span class="ln">5</span>    <span class="f">reset_timer</span>(<span class="s">"honk"</span>)</pre></div>
+</div>
+</section>
+
+<section class="page"><h2><span class="no">5</span>The 10-object mission</h2>
+<p>Train these <b>10 objects</b> in Step 1 (use your own names if different: the editor tells you if a name doesn't match):</p>
+<table><tr><td><b>Red signal</b></td><td><b>Green signal</b></td><td><b>Stop sign</b></td><td><b>School zone</b></td><td><b>School zone end</b></td></tr><tr><td><b>Speed limit 20</b></td><td><b>Turn left</b></td><td><b>Turn right</b></td><td><b>Hospital</b></td><td><b>Parking</b></td></tr></table>
+<h3>Default card (pinned at the bottom)</h3>
+<pre class="code"><span class="ln">1</span><span class="c"># Default: drives when no card above did</span>
+<span class="ln">2</span><span class="m">forward</span>(<span class="n">50</span>)</pre>
+<h3>One card per object (in this order)</h3>
+<div class="grid2"><div class="card"><div class="hd"><span class="num">1</span><b>Red signal</b></div><p class="small">Stop <b>while</b> the red signal is in view. Top card: safety first. A message on each new signal.</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
+<span class="ln">2</span>    <span class="f">see</span>(<span class="s">"Red signal"</span>)
+<span class="ln">3</span><span class="k">do</span>:
+<span class="ln">4</span>    <span class="m">stop</span>()
+<span class="ln">5</span>    <span class="k">if</span> <span class="f">seen_new</span>(<span class="s">"Red signal"</span>):
+<span class="ln">6</span>        <span class="f">print</span>(<span class="s">"Red signals so far: "</span> + <span class="f">count</span>(<span class="s">"Red signal"</span>))</pre></div><div class="card"><div class="hd"><span class="num">2</span><b>Stop sign</b></div><p class="small">Stop for 3 seconds once per sign (<code>seen_new</code> is true only on the first tick).</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
+<span class="ln">2</span>    <span class="f">seen_new</span>(<span class="s">"Stop sign"</span>)
+<span class="ln">3</span><span class="k">do</span>:
+<span class="ln">4</span>    <span class="m">stop</span>(<span class="n">3</span>)
+<span class="ln">5</span>    <span class="f">print</span>(<span class="s">"Stop signs obeyed: "</span> + <span class="f">count</span>(<span class="s">"Stop sign"</span>))</pre></div><div class="card"><div class="hd"><span class="num">3</span><b>Parking</b></div><p class="small">Stop at the parking board. Take the photo only the <b>first</b> time: <code>count() == 1</code> means “first one”.</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
+<span class="ln">2</span>    <span class="f">see</span>(<span class="s">"Parking"</span>)
+<span class="ln">3</span><span class="k">do</span>:
+<span class="ln">4</span>    <span class="m">stop</span>()
+<span class="ln">5</span>    <span class="k">if</span> <span class="f">seen_new</span>(<span class="s">"Parking"</span>) <span class="k">and</span> <span class="f">count</span>(<span class="s">"Parking"</span>) == <span class="n">1</span>:
+<span class="ln">6</span>        <span class="f">capture</span>()
+<span class="ln">7</span>        <span class="f">print</span>(<span class="s">"Parked at "</span> + <span class="f">timer</span>() + <span class="s">" s"</span>)</pre></div><div class="card"><div class="hd"><span class="num">4</span><b>Turn left</b></div><p class="small">Turn once per arrow board. A timed action: it finishes before anything else drives.</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
+<span class="ln">2</span>    <span class="f">seen_new</span>(<span class="s">"Turn left"</span>)
+<span class="ln">3</span><span class="k">do</span>:
+<span class="ln">4</span>    <span class="m">turn_left</span>(<span class="n">90</span>)</pre></div><div class="card"><div class="hd"><span class="num">5</span><b>Turn right</b></div><p class="small">The same for right arrows.</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
+<span class="ln">2</span>    <span class="f">seen_new</span>(<span class="s">"Turn right"</span>)
+<span class="ln">3</span><span class="k">do</span>:
+<span class="ln">4</span>    <span class="m">turn_right</span>(<span class="n">90</span>)</pre></div><div class="card"><div class="hd"><span class="num">6</span><b>Green signal</b></div><p class="small">No motor action, so it never blocks a driving card. It stays quiet within 5 s of the hospital.</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
+<span class="ln">2</span>    <span class="f">seen_new</span>(<span class="s">"Green signal"</span>)
+<span class="ln">3</span><span class="k">do</span>:
+<span class="ln">4</span>    <span class="k">if</span> <span class="f">last_seen</span>(<span class="s">"Hospital"</span>) &gt; <span class="n">5</span>:
+<span class="ln">5</span>        <span class="f">beep</span>(<span class="n">1</span>)
+<span class="ln">6</span>    <span class="f">print</span>(<span class="s">"Green: go!"</span>)</pre></div><div class="card"><div class="hd"><span class="num">7</span><b>School zone</b></div><p class="small"><code>between()</code> is true from the <b>School zone</b> board until the <b>School zone end</b> board.</p><pre class="code"><span class="ln">1</span><span class="k">if</span> <span class="f">between</span>(<span class="s">"School zone"</span>, <span class="s">"School zone end"</span>):
+<span class="ln">2</span>    <span class="m">forward</span>(<span class="n">30</span>)</pre></div><div class="card"><div class="hd"><span class="num">8</span><b>School zone end</b></div><p class="small">Only a message. Card 7 already stops being true when this board is seen.</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
+<span class="ln">2</span>    <span class="f">seen_new</span>(<span class="s">"School zone end"</span>)
+<span class="ln">3</span><span class="k">do</span>:
+<span class="ln">4</span>    <span class="f">print</span>(<span class="s">"School zone over"</span>)</pre></div><div class="card"><div class="hd"><span class="num">9</span><b>Hospital</b></div><p class="small">Drive slowly for 5 seconds after the hospital board was last seen.</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
+<span class="ln">2</span>    <span class="f">last_seen</span>(<span class="s">"Hospital"</span>) &lt; <span class="n">5</span>
+<span class="ln">3</span><span class="k">do</span>:
+<span class="ln">4</span>    <span class="m">forward</span>(<span class="n">20</span>)</pre></div><div class="card"><div class="hd"><span class="num">10</span><b>Speed limit 20</b></div><p class="small"><code>seen_ever()</code> stays true for the rest of the mission once the board was seen.</p><pre class="code"><span class="ln">1</span><span class="k">when</span>:
+<span class="ln">2</span>    <span class="f">seen_ever</span>(<span class="s">"Speed limit 20"</span>)
+<span class="ln">3</span><span class="k">do</span>:
+<span class="ln">4</span>    <span class="m">forward</span>(<span class="n">20</span>)</pre></div></div>
+</section>
+
+<section class="page"><h2><span class="no">6</span>Card order and why</h2>
+<p><b>Top rule wins</b>, so the order is a decision. Put safety first, then actions that must finish (turns), then the slow-down rules, from the most to the least important.</p>
+<table><tr><th style="width:6%">#</th><th style="width:20%">Card</th><th style="width:20%">Motor action?</th><th>Why here</th></tr>
+<tr><td>1</td><td><b>Red signal</b></td><td><code>stop()</code></td><td>Safety: nothing may drive through a red signal</td></tr><tr><td>2</td><td><b>Stop sign</b></td><td><code>stop()</code></td><td>Safety: a full stop before anything else</td></tr><tr><td>3</td><td><b>Parking</b></td><td><code>stop()</code></td><td>Stop at the finish of the parking task</td></tr><tr><td>4</td><td><b>Turn left</b></td><td><code>turn_left()</code></td><td>Must win over the speed cards to finish the turn</td></tr><tr><td>5</td><td><b>Turn right</b></td><td><code>turn_right()</code></td><td>Same as Turn left</td></tr><tr><td>6</td><td><b>Green signal</b></td><td><span class="small">none</span></td><td>Only a beep and a message: never blocks a driving card</td></tr><tr><td>7</td><td><b>School zone</b></td><td><code>forward()</code></td><td>30% in the school zone beats the other speeds</td></tr><tr><td>8</td><td><b>School zone end</b></td><td><span class="small">none</span></td><td>Only a message</td></tr><tr><td>9</td><td><b>Hospital</b></td><td><code>forward()</code></td><td>Slow near the hospital</td></tr><tr><td>10</td><td><b>Speed limit 20</b></td><td><code>forward()</code></td><td>The new speed limit for the rest of the mission</td></tr>
+<tr><td>↓</td><td><b>Default</b></td><td><code>forward()</code></td><td>Drives at 50% when no card above wanted to</td></tr></table>
+<div class="box tip"><b class="t">Try it</b>Drag <b>Turn left</b> above <b>Red signal</b>, Test, and show both boards: now the turn wins. That is why order matters.</div>
+
+<h2 style="margin-top:1em"><span class="no">7</span>What happens on a run</h2>
+<table><tr><th style="width:24%">Camera sees</th><th>Card that drives</th><th>Console</th></tr>
+<tr><td>nothing</td><td>Default → <code>forward(50)</code></td><td>-</td></tr>
+<tr><td>School zone</td><td>Card 7 → <code>forward(30)</code></td><td>-</td></tr>
+<tr><td>Red signal</td><td>Card 1 → <code>stop()</code> while it is seen</td><td>Red signals so far: 1</td></tr>
+<tr><td>(red gone)</td><td>Card 7 → <code>forward(30)</code>, still in the zone</td><td>-</td></tr>
+<tr><td>School zone end</td><td>Default → <code>forward(50)</code></td><td>School zone over</td></tr>
+<tr><td>Speed limit 20</td><td>Card 10 → <code>forward(20)</code> from now on</td><td>-</td></tr>
+<tr><td>Turn left</td><td>Card 4 → <code>turn_left(90)</code> (timed)</td><td>-</td></tr>
+<tr><td>Hospital</td><td>Card 9 → <code>forward(20)</code></td><td>-</td></tr>
+<tr><td>Green signal</td><td>Card 9 still drives (no beep: hospital &lt; 5 s ago)</td><td>Green: go!</td></tr>
+<tr><td>Parking</td><td>Card 3 → <code>stop()</code> + photo once</td><td>Parked at … s</td></tr></table>
+
+<h2 style="margin-top:1em"><span class="no">8</span>Common mistakes</h2>
+<table><tr><th style="width:42%">Wrong</th><th>Right / why</th></tr>
+<tr><td><code>cones = 0</code> · <code>cones += 1</code></td><td>There are no variables. Ask instead: <code>count("cone")</code>.</td></tr>
+<tr><td><code>see(cone)</code></td><td><code>see("cone")</code>: names go in quotes.</td></tr>
+<tr><td><code>forward</code></td><td><code>forward()</code>: every function needs brackets.</td></tr>
+<tr><td>Doing something once with <code>see()</code></td><td><code>see()</code> is true every tick. Use <code>seen_new()</code> for “once per appearance”, and <code>count() == 1</code> for “only the first time ever”.</td></tr>
+<tr><td><code>stop(count("Red signal"))</code></td><td><code>stop()</code> takes seconds. Stop while seen: <code>stop()</code>. For 3 s: <code>stop(3)</code>.</td></tr>
+<tr><td><code>"Cones: " count("cone")</code></td><td>Join with <code>+</code>: <code>"Cones: " + count("cone")</code>.</td></tr></table>
+</section></body></html>

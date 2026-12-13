@@ -9,20 +9,10 @@ const CS = require('../js/cognoscript');
 
 const OUT = path.join(__dirname, '..', 'docs');
 const OBJ = ['Red signal', 'Green signal', 'Stop sign', 'School zone', 'School zone end', 'Speed limit 20', 'Turn left', 'Turn right', 'Hospital', 'Parking'];
-const SETUP10 = `# Variables & setup: runs ONCE when the mission starts
-my_speed = 50            # number: the speed we drive at
-mode = "normal"          # text: "normal" or "school"
-quiet = false            # true/false: are we near the hospital?
-parked = false           # true/false: have we parked yet?
-stops_done = 0           # number: how many stop signs we obeyed
-turns = 0                # number: how many turns we made
-signals = 0              # number: how many red signals we waited at`;
-const VARS10 = new Set(CS.declaredVars(SETUP10));
-
 /* ---------- check every example ---------- */
 const problems = [];
-function code(src, mode = 'rule', vars = VARS10, label = '') {
-  const c = CS.compile(src, mode, { labels: [...OBJ, 'cone'], vars, sensors: ['front', 'back'] });
+function code(src, mode = 'rule', label = '') {
+  const c = CS.compile(src, mode, { labels: [...OBJ, 'cone'], noVars: true, sensors: ['front', 'back'] });
   const bad = c.diags.filter(d => d.sev === 'error');
   if (bad.length) problems.push(`${label || src.split('\n')[0]}: ${bad.map(d => `Line ${d.line}: ${d.msg}`).join('; ')}`);
   return hl(src);
@@ -31,7 +21,7 @@ const bad = src => hl(src);                              // examples of WRONG co
 
 /* ---------- syntax colours ---------- */
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const KW = new Set(['var', 'if', 'elif', 'else', 'and', 'or', 'not', 'loop', 'repeat', 'when', 'do', 'pass']);
+const KW = new Set(['if', 'elif', 'else', 'and', 'or', 'not', 'loop', 'repeat', 'when', 'do', 'pass']);
 function hl(src) {
   const lines = src.split('\n').map((line, i) => {
     let out = '', rest = line;
@@ -134,7 +124,7 @@ const guide = page('CognoScript · How to code your robot', `
     <div><b>7</b>Test, Run and the mission</div><div><b>8</b>Errors and how to fix them</div><div><b>9</b>Saving, backups, converting</div>
     <div><b>10</b>Checklist before the mission</div>
   </div>
-  <div class="foot"><span>CognoSpace · Experiential Learning</span><span>See also: “Variables &amp; 10 objects” guide</span></div>
+  <div class="foot"><span>CognoSpace · Experiential Learning</span><span>See also: “10 objects with functions” guide</span></div>
 </div>
 
 <section class="page"><h2><span class="no">1</span>What Code mode is</h2>
@@ -152,10 +142,10 @@ const guide = page('CognoScript · How to code your robot', `
     <div class="z"><i>B</i><b class="zt">Check · Test · Run · Stop</b>Check finds mistakes. Test runs with motors OFF. Run arms the code for the mission. Stop stops everything. The pill shows the state: <i>Not running / TEST / ARMED / RUNNING / Paused by an error</i>.</div>
     <div class="z"><i>C</i><b class="zt">The editor</b>Type your code here. Colours help you read it. Red wavy lines = a mistake; hover them for the message. Green lines = lines that ran in the last tick while testing.</div>
     <div class="z"><i>D</i><b class="zt">Problems / Now</b>Under the editor: every problem in this card (click to jump to it) and, while testing, what the robot <b>would</b> do.</div>
-    <div class="z"><i>E</i><b class="zt">Console · Variables · Last tick · Reference</b>Messages from <code>print()</code> and errors · the value of every variable · which rule fired · all functions (click one to insert it).</div>
+    <div class="z"><i>E</i><b class="zt">Console · Last tick · Reference</b>Messages from <code>print()</code> and errors · which rule fired · all functions (click one to insert it).</div>
   </div>
   <div style="display:flex;flex-direction:column;gap:3mm">
-    <div class="z"><i>F</i><b class="zt">Variables &amp; setup</b>Pinned at the top. Make your variables here. Runs once at the start.</div>
+    <div class="z"><i>F</i><b class="zt">Top rule wins</b>The note at the top of the list: card 1 has the highest priority, then card 2, and so on.</div>
     <div class="z"><i>G</i><b class="zt">Your rule cards</b>Number = priority (1 is the highest). <b>CODE</b> badge = a code rule, <b>RULE</b> = a Rule Builder condition. Switch = on/off. Pencil = edit, copy = duplicate, bin = delete. An orange dot = not saved yet. A red badge = an error: click it to jump to the line. Drag the ⋮⋮ handle to change the order.</div>
     <div class="z"><i>H</i><b class="zt">Default</b>Pinned at the bottom. Drives only when no rule above did, e.g. <code>forward()</code>.</div>
     <div class="z"><i>I</i><b class="zt">New code rule · Free-form · ⬇ ⬆</b>New card with a <code>when:</code>/<code>do:</code> template, a card for plain <code>if</code> code, export all rules to a .json file, import a .json file.</div>
@@ -186,8 +176,8 @@ do:
 <table><tr><th style="width:30%">Rule</th><th>What it means</th></tr>
 <tr><td><b>Top rule wins</b></td><td>Card 1 beats card 2, card 2 beats card 3… Only rules that called a motor action (<code>forward</code>, <code>backward</code>, <code>turn_left</code>, <code>turn_right</code>, <code>stop</code>, <code>speed</code>) compete. Drag cards to change who wins.</td></tr>
 <tr><td><b>Last action wins (inside a card)</b></td><td>If one card calls <code>forward()</code> and then <code>stop()</code>, it is <code>stop()</code>.</td></tr>
-<tr><td><b>Variables always update</b></td><td>Every rule still runs, even below the winner. A lower card can still do <code>cones += 1</code>.</td></tr>
-<tr><td><b>Timed actions finish first</b></td><td><code>stop(2)</code>, <code>turn_left(90)</code>, <code>forward(50, 1)</code> keep the motors busy until done. New motor actions are ignored meanwhile; variables keep updating.</td></tr>
+<tr><td><b>Every card still runs</b></td><td>Even below the winner, every card runs: its <code>print()</code>, <code>beep()</code> and <code>capture()</code> still happen.</td></tr>
+<tr><td><b>Timed actions finish first</b></td><td><code>stop(2)</code>, <code>turn_left(90)</code>, <code>forward(50, 1)</code> keep the motors busy until done. New motor actions are ignored meanwhile; the other cards keep running.</td></tr>
 <tr><td><b>Default</b></td><td>Drives only when no card called a motor action this tick.</td></tr>
 <tr><td><b>Your keys win</b></td><td>While you hold a drive key, you drive. Let go and the code drives again.</td></tr>
 <tr><td><b>Autonomous zone</b></td><td>After the robot scans the <b>AUTO ZONE</b> QR card, the keyboard is locked and only your code drives, until <b>ZONE EXIT</b>. A banner shows on screen.</td></tr>
@@ -201,7 +191,7 @@ do:
     seen_new("Stop sign")
 do:
     stop(3)
-    stops_done += 1`)}<p class="small"><code>when:</code> holds <b>one</b> condition (join more with <code>and</code> / <code>or</code>). <code>do:</code> holds the actions.</p></div>
+    beep(1)`)}<p class="small"><code>when:</code> holds <b>one</b> condition (join more with <code>and</code> / <code>or</code>). <code>do:</code> holds the actions.</p></div>
 <div><p><b>Free-form</b> (plain if / elif / else)</p>${code(`if see("School zone"):
     speed(30)
 elif see("Speed limit 20"):
@@ -213,18 +203,19 @@ else:
 <p>Lines inside <code>do:</code>, <code>if</code>, <code>elif</code>, <code>else</code> and <code>repeat</code> must be moved right by <b>4 spaces</b> (press <kbd>Tab</kbd>). After a line ending in <code>:</code>, <kbd>Enter</kbd> indents for you.</p>
 <h3>Cheat sheet</h3>
 <table><tr><th style="width:32%">You want to…</th><th>Write</th></tr>
-<tr><td>Make a variable (setup card)</td><td><code>cones = 0</code> · <code>mode = "normal"</code> · <code>done = false</code> (or the <b>Add variable</b> button)</td></tr>
-<tr><td>Change a variable</td><td><code>cones = 5</code> · <code>cones += 1</code> · <code>cones -= 1</code></td></tr>
+<tr><td>Count something</td><td><code>count("cone") == 3</code></td></tr>
+<tr><td>Be inside a zone</td><td><code>between("School zone", "School zone end")</code></td></tr>
+<tr><td>Recently / ever</td><td><code>last_seen("Hospital") &lt; 5</code> · <code>seen_ever("Speed limit 20")</code></td></tr>
 <tr><td>Choose</td><td><code>if …:</code> · <code>elif …:</code> · <code>else:</code></td></tr>
 <tr><td>Repeat a few times (max 20)</td><td><code>repeat 3:</code></td></tr>
 <tr><td>Compare</td><td><code>==</code> equal · <code>!=</code> not equal · <code>&lt;</code> · <code>&gt;</code> · <code>&lt;=</code> · <code>&gt;=</code></td></tr>
 <tr><td>Maths</td><td><code>+ - * / %</code> and brackets <code>( )</code></td></tr>
-<tr><td>Join text</td><td><code>"Cones: " + cones</code></td></tr>
+<tr><td>Join text</td><td><code>"Cones: " + count("cone")</code></td></tr>
 <tr><td>Combine conditions</td><td><code>and</code> · <code>or</code> · <code>not</code></td></tr>
 <tr><td>Write a note</td><td><code># anything after # is ignored</code></td></tr>
 <tr><td>Do nothing</td><td><code>pass</code></td></tr></table>
-<div class="box warn"><b class="t">Not allowed (on purpose)</b><code>while</code> loops, <code>for</code> loops, <code>def</code> functions and <code>import</code>. Your rules already repeat 10 times a second, so you never need a loop to “keep checking”.</div>
-<div class="box tip"><b class="t">Labels are friendly</b><code>"Red signal"</code>, <code>"red signal"</code> and <code>"red_signal"</code> all mean the same object. Spelling still matters: the editor tells you if it doesn't match one of your objects.</div>
+<div class="box rule"><b class="t">No variables: functions remember for you</b>You never make or change variables. The app already remembers what the robot saw: <code>count()</code> how many times, <code>seen_ever()</code> if at all, <code>last_seen()</code> how long ago, <code>between()</code> if you are inside a zone, <code>elapsed()</code> a stopwatch.</div>
+<p class="small"><b>Not allowed (on purpose):</b> variables, <code>while</code> loops, <code>for</code> loops, <code>def</code> functions and <code>import</code>. Your rules already repeat 10 times a second, so you never need a loop to “keep checking”. <code>"Red signal"</code>, <code>"red signal"</code> and <code>"red_signal"</code> are the same object.</p>
 </section>
 
 <section class="page"><h2><span class="no">6</span>Every built-in function</h2>
@@ -238,30 +229,30 @@ else:
 <section class="page"><h2><span class="no">7</span>Test, Run and the mission</h2>
 <table><tr><th style="width:18%">Button</th><th>What happens</th></tr>
 <tr><td><b>Check</b></td><td>Reads every card for mistakes, without running anything. The Console shows a summary and jumps to the first problem.</td></tr>
-<tr><td><b>Test</b></td><td>Runs your <b>saved</b> cards on the live camera with the <b>motors off</b>. You see what the robot <i>would</i> do, which card drives (thick green outline), which lines ran (green in the editor) and your variables (Variables tab).</td></tr>
+<tr><td><b>Test</b></td><td>Runs your <b>saved</b> cards on the live camera with the <b>motors off</b>. You see what the robot <i>would</i> do, which card drives (thick green outline), and which lines ran (green in the editor).</td></tr>
 <tr><td><b>Run</b></td><td>Arms your saved code and opens the Mission page. The code drives while the mission is on, or while <b>Practise now</b> is switched on.</td></tr>
 <tr><td><b>Stop</b> / <kbd>Space</kbd></td><td>Stops the code and the motors. Press Run again to re-arm.</td></tr></table>
 <h3>The tabs under the editor</h3>
 <table><tr><th style="width:18%">Tab</th><th>Use it to</th></tr>
 <tr><td><b>Console</b></td><td>Read <code>print()</code> messages, warnings and errors. Click a card name to jump to that line.</td></tr>
-<tr><td><b>Variables</b></td><td>Watch every variable change live while testing or running.</td></tr>
 <tr><td><b>Last tick</b></td><td>See every card: <i>drives</i>, <i>wanted to drive but a higher rule wins</i>, <i>condition true</i> or <i>not true</i>, and the lines that ran.</td></tr>
 <tr><td><b>Reference</b></td><td>Look up any function. Click it to insert it into your code.</td></tr></table>
 <h3>On the Mission page</h3>
-<p>The bar above the drive keys shows <b>CODE · forward at 50% · by Default</b>, <b>MANUAL · you drive</b> (while you hold a key), or <b>AUTONOMOUS ZONE</b> (keyboard locked). Your variables are listed under it. The red <b>STOP</b> button is always there.</p>
+<p>The bar above the drive keys shows <b>CODE · forward at 50% · by Default</b>, <b>MANUAL · you drive</b> (while you hold a key), or <b>AUTONOMOUS ZONE</b> (keyboard locked). The red <b>STOP</b> button is always there.</p>
 <div class="box warn"><b class="t">Test before you Run</b>Always Test with the camera first. A rule that turns forever or never stops is easy to spot when the motors are off.</div>
 
 <h2 style="margin-top:1em"><span class="no">8</span>Errors and how to fix them</h2>
 <table><tr><th style="width:46%">Message</th><th>Fix</th></tr>
 <tr><td><code>"red_lite" is not one of your objects. Did you mean "red_light"?</code></td><td>Fix the spelling. Use autocomplete inside the quotes.</td></tr>
 <tr><td><code>expected ':' after elif</code></td><td>Add <code>:</code> at the end of the <code>if</code> / <code>elif</code> / <code>else</code> / <code>repeat</code> line.</td></tr>
-<tr><td><code>"cones" is not a variable yet</code></td><td>Click <b>Create “cones”</b> under the error (or write <code>cones = 0</code> in <b>Variables &amp; setup</b>).</td></tr>
+<tr><td><code>CognoScript has no variables</code></td><td>Use a function instead: <code>count("cone") == 3</code>, <code>between(…)</code>, <code>last_seen(…)</code>.</td></tr>
+<tr><td><code>put the name in quotes: see("cone")</code></td><td>Object names always go in quotes.</td></tr>
 <tr><td><code>this line is indented differently…</code></td><td>Use exactly 4 spaces per level. Line it up with the lines of its block.</td></tr>
 <tr><td><code>expected an indented block after do:</code></td><td>Put at least one line under <code>do:</code>, moved right by 4 spaces.</td></tr>
 <tr><td><code>count() needs a name in quotes</code></td><td>Write <code>count("cone")</code>, not <code>count(70)</code>. To stop for 7 seconds write <code>stop(7)</code>.</td></tr>
-<tr><td><code>use == to compare</code></td><td>In conditions write <code>cones == 3</code>, not <code>cones = 3</code>.</td></tr>
+<tr><td><code>write forward() with brackets</code></td><td>Every function needs <code>( )</code>, even with nothing inside.</td></tr>
 <tr><td><code>stop() is an action. Put it under do:</code></td><td><code>when:</code> only holds a condition (true/false). Actions go under <code>do:</code>.</td></tr>
-<tr><td><code>cannot divide by zero</code> (while running)</td><td>Check the number before dividing: <code>if laps &gt; 0:</code></td></tr>
+<tr><td><code>cannot divide by zero</code> (while running)</td><td>Check the number before dividing: <code>if count("cone") &gt; 0:</code></td></tr>
 <tr><td><code>too much work in one tick</code></td><td>Your <code>repeat</code> blocks are too big. Use fewer or smaller repeats.</td></tr>
 <tr><td><code>sensor("front") has no reading</code> (warning)</td><td>Add the ultrasonic block in Step 2 · Code, upload it, and connect the robot.</td></tr></table>
 <p>Wrong:</p>${bad(`if see("Red signal")
@@ -277,25 +268,19 @@ else:
 <li><b>Templates…</b> adds example cards: <i>Traffic rules</i>, <i>Counter example</i>, <i>Timers example</i>. Change the object names to your own.</li>
 </ul>
 <h3>Three complete examples</h3>
-<div class="grid2"><div class="card"><div class="hd"><b>A · Count cones, turn at the 3rd</b></div><p class="small">Setup: <code>cones = 0</code> · Default: <code>forward()</code></p>${code(`# card 1: Count
-when:
-    seen_new("cone")
-do:
-    cones += 1
-    print("Cones: " + cones)`, 'rule', new Set(['cones']), 'cones1').replace(/"cone"/g, '"cone"')}${code(`# card 2: Turn (BELOW Count)
-when:
-    seen_new("cone") and cones == 3
+<div class="grid2"><div class="card"><div class="hd"><b>A · Count cones, turn at the 3rd</b></div><p class="small">Default: <code>forward()</code></p>${code(`when:
+    seen_new("cone") and count("cone") == 3
 do:
     beep(2)
-    turn_left(90)`, 'rule', new Set(['cones']), 'cones2')}</div>
+    turn_left(90)`, 'rule', 'cones1')}</div>
 <div class="card"><div class="hd"><b>B · Keep a safe distance</b></div><p class="small">Default: <code>forward(50)</code></p>${code(`when:
     sensor("front") < 15
 do:
-    backward(40, 0.5)`, 'rule', new Set(), 'us')}<div class="hd" style="margin-top:3mm"><b>C · Honk every 10 seconds</b></div><p class="small">Setup: <code>reset_timer("lap")</code></p>${code(`when:
+    backward(40, 0.5)`, 'rule', 'us')}<div class="hd" style="margin-top:3mm"><b>C · Honk every 10 seconds</b></div><p class="small"><code>elapsed("lap")</code> counts from the start until you reset it.</p>${code(`when:
     elapsed("lap") > 10
 do:
     beep(1)
-    reset_timer("lap")`, 'rule', new Set(), 'lap')}</div></div>
+    reset_timer("lap")`, 'rule', 'lap')}</div></div>
 
 <h2 style="margin-top:1em"><span class="no">10</span>Checklist before the mission</h2>
 <table><tr><th style="width:8%">✓</th><th>Check</th></tr>
@@ -305,203 +290,179 @@ do:
 <tr><td>☐</td><td>Cards are in the right order: the most important (stop!) at the top.</td></tr>
 <tr><td>☐</td><td>You tested with the camera (<b>Test</b>) and the robot did what you expected.</td></tr>
 <tr><td>☐</td><td>Turns are calibrated in Step 3 (<code>turn_left(90)</code> uses your Q/E turn time).</td></tr>
-<tr><td>☐</td><td>You exported a backup <code>.json</code>.</td></tr>
-<tr><td>☐</td><td>You pressed <b>Run</b> and the Mission bar says <b>CODE ARMED</b>. You know <kbd>Space</kbd> = STOP.</td></tr></table>
+<tr><td>☐</td><td>You exported a backup <code>.json</code>, then pressed <b>Run</b> and the Mission bar says <b>CODE ARMED</b>. You know <kbd>Space</kbd> = STOP.</td></tr></table>
 </section>`);
 
 /* =====================================================================
-   GUIDE 2 · Variables, with a 10-object mission
+   GUIDE 2 · A 10-object mission, coded with functions only (no variables)
    ===================================================================== */
 const CARDS = [
-  {o:'Red signal', why:'Stop <b>while</b> the red signal is in view and count each new one. Top card: safety first.', v:['signals'], src:`when:
+  {o:'Red signal', why:'Stop <b>while</b> the red signal is in view. Top card: safety first. A message on each new signal.', src:`when:
     see("Red signal")
 do:
     stop()
     if seen_new("Red signal"):
-        signals += 1
-        print("Red signals waited at: " + signals)`},
-  {o:'Stop sign', why:'Stop for 3 seconds once per sign, and remember how many we obeyed.', v:['stops_done'], src:`when:
+        print("Red signals so far: " + count("Red signal"))`},
+  {o:'Stop sign', why:'Stop for 3 seconds once per sign (<code>seen_new</code> is true only on the first tick).', src:`when:
     seen_new("Stop sign")
 do:
     stop(3)
-    stops_done += 1`},
-  {o:'Parking', why:'Stop at the parking board, take the photo once, and remember that we parked.', v:['parked'], src:`when:
+    print("Stop signs obeyed: " + count("Stop sign"))`},
+  {o:'Parking', why:'Stop at the parking board. Take the photo only the <b>first</b> time: <code>count() == 1</code> means “first one”.', src:`when:
     see("Parking")
 do:
     stop()
-    if not parked:
-        parked = true
+    if seen_new("Parking") and count("Parking") == 1:
         capture()
         print("Parked at " + timer() + " s")`},
-  {o:'Turn left', why:'Turn once per arrow board and count the turns.', v:['turns'], src:`when:
+  {o:'Turn left', why:'Turn once per arrow board. A timed action: it finishes before anything else drives.', src:`when:
     seen_new("Turn left")
 do:
-    turn_left(90)
-    turns += 1`},
-  {o:'Turn right', why:'The same for right arrows.', v:['turns'], src:`when:
+    turn_left(90)`},
+  {o:'Turn right', why:'The same for right arrows.', src:`when:
     seen_new("Turn right")
 do:
-    turn_right(90)
-    turns += 1`},
-  {o:'Green signal', why:'No motor action: just a beep and a message. The Default card drives on.', v:[], src:`when:
+    turn_right(90)`},
+  {o:'Green signal', why:'No motor action, so it never blocks a driving card. It stays quiet within 5 s of the hospital.', src:`when:
     seen_new("Green signal")
 do:
-    if not quiet:
+    if last_seen("Hospital") > 5:
         beep(1)
     print("Green: go!")`},
-  {o:'School zone', why:'Switch the <b>mode</b> text variable. The Default card reads it and slows down.', v:['mode'], src:`when:
-    seen_new("School zone")
-do:
-    mode = "school"
-    print("School zone: slow")`},
-  {o:'School zone end', why:'Switch the mode back.', v:['mode'], src:`when:
+  {o:'School zone', why:'<code>between()</code> is true from the <b>School zone</b> board until the <b>School zone end</b> board.', src:`if between("School zone", "School zone end"):
+    forward(30)`},
+  {o:'School zone end', why:'Only a message. Card 7 already stops being true when this board is seen.', src:`when:
     seen_new("School zone end")
 do:
-    mode = "normal"`},
-  {o:'Speed limit 20', why:'Save the new speed in a number variable. Default uses it.', v:['my_speed'], src:`when:
-    seen_new("Speed limit 20")
+    print("School zone over")`},
+  {o:'Hospital', why:'Drive slowly for 5 seconds after the hospital board was last seen.', src:`when:
+    last_seen("Hospital") < 5
 do:
-    my_speed = 20`},
-  {o:'Hospital', why:'A true/false <b>flag</b>: true near the hospital (no beeping), false again 5 s after it is gone.', v:['quiet'], src:`if see("Hospital"):
-    quiet = true
-elif quiet and last_seen("Hospital") > 5:
-    quiet = false`},
+    forward(20)`},
+  {o:'Speed limit 20', why:'<code>seen_ever()</code> stays true for the rest of the mission once the board was seen.', src:`when:
+    seen_ever("Speed limit 20")
+do:
+    forward(20)`},
 ];
 const DEF10 = `# Default: drives when no card above did
-if mode == "school":
-    forward(30)
-else:
-    forward(my_speed)`;
+forward(50)`;
+const MOTOR = /\b(stop|forward|backward|turn_left|turn_right|speed)\(/;
 
-const vguide = page('CognoScript · Variables and a 10-object mission', `
+const vguide = page('CognoScript · A 10-object mission with functions', `
 <div class="cover">
   <div class="k">Cogno AI-Vision Mission · Student guide 2</div>
-  <h1>Variables and a <b>10-object</b> mission</h1>
-  <p class="lead">How to make variables, change them and use them to make smarter rules. Then a full worked example: 10 trained objects, one code card each, all sharing variables.</p>
+  <h1>A <b>10-object</b> mission, coded with functions</h1>
+  <p class="lead">No variables needed. The app already remembers what your robot has seen: you just ask it with functions, and decide with <b>if / elif / else</b>, <b>and / or / not</b> and <b>repeat</b>.</p>
   <div class="toc">
-    <div><b>1</b>What a variable is</div><div><b>2</b>The three kinds of value</div><div><b>3</b>Making variables</div>
-    <div><b>4</b>Changing and using them</div><div><b>5</b>Watching them live</div><div><b>6</b>Five useful patterns</div>
-    <div><b>7</b>The 10-object mission</div><div><b>8</b>Card order and why</div><div><b>9</b>Common mistakes</div>
+    <div><b>1</b>Asking instead of remembering</div><div><b>2</b>Deciding: if, and, or, not</div><div><b>3</b>Repeating: repeat N</div>
+    <div><b>4</b>Six useful patterns</div><div><b>5</b>The 10-object mission</div><div><b>6</b>Card order and why</div>
+    <div><b>7</b>What happens on a run</div><div><b>8</b>Common mistakes</div>
   </div>
   <div class="foot"><span>CognoSpace · Experiential Learning</span><span>Objects used: ${OBJ.length} · every example is checked by the app's checker</span></div>
 </div>
 
-<section class="page"><h2><span class="no">1</span>What a variable is</h2>
-<p>A variable is a <b>labelled box</b> that remembers a value. The robot forgets everything between ticks except your variables. They keep their value for the whole mission, and every rule card can read and change them.</p>
-<div class="flow"><div><b>cones</b>3</div><div><b>mode</b>"school"</div><div><b>quiet</b>true</div><div><b>my_speed</b>20</div></div>
-<p>Without variables a rule only knows what the camera sees <i>right now</i>. With variables it can know: <i>how many cones have I passed? am I in a school zone? have I parked already?</i></p>
+<section class="page"><h2><span class="no">1</span>Asking instead of remembering</h2>
+<p>Your rules run about 10 times a second. You never need to store anything yourself: the app keeps track of every object for the whole mission. You <b>ask</b> it with these functions:</p>
+<table><tr><th style="width:36%">You want to know…</th><th style="width:36%">Ask</th><th>Gives</th></tr>
+<tr><td>Is it in view right now?</td><td><code>see("Red signal")</code></td><td>true / false</td></tr>
+<tr><td>Did it <b>just</b> appear?</td><td><code>seen_new("Stop sign")</code></td><td>true on the first tick only</td></tr>
+<tr><td>How many times has it appeared?</td><td><code>count("Turn left")</code></td><td>a number: 0, 1, 2…</td></tr>
+<tr><td>Have I <b>ever</b> seen it?</td><td><code>seen_ever("Speed limit 20")</code></td><td>true / false</td></tr>
+<tr><td>How long ago did I last see it?</td><td><code>last_seen("Hospital")</code></td><td>seconds (9999 if never)</td></tr>
+<tr><td>Am I inside a zone?</td><td><code>between("School zone", "School zone end")</code></td><td>true after the first, until the second</td></tr>
+<tr><td>How long since the start?</td><td><code>timer()</code></td><td>seconds</td></tr>
+<tr><td>A stopwatch</td><td><code>elapsed("lap")</code> · <code>reset_timer("lap")</code></td><td>seconds since the reset</td></tr>
+<tr><td>A distance sensor</td><td><code>sensor("front")</code></td><td>cm</td></tr></table>
+<p class="small"><b>Names in quotes:</b> <code>see("Parking")</code>. Upper/lower case, <code>_</code> or spaces do not matter.</p>
 
-<h2 style="margin-top:1em"><span class="no">2</span>The three kinds of value</h2>
-<table><tr><th style="width:20%">Kind</th><th style="width:34%">Examples</th><th>Use it for</th></tr>
-<tr><td><b>Number</b></td><td><code>0</code> · <code>3</code> · <code>-1</code> · <code>0.85</code> · <code>50</code></td><td>Counting, speeds, distances, seconds</td></tr>
-<tr><td><b>Text</b></td><td><code>"normal"</code> · <code>"school"</code> · <code>"left"</code></td><td>Remembering a <i>mode</i> or a state by name. Always in quotes.</td></tr>
-<tr><td><b>True / false</b></td><td><code>true</code> · <code>false</code></td><td>Yes/no facts: <i>parked?</i> <i>quiet?</i> <i>done?</i> (called a <b>flag</b>)</td></tr></table>
+<h2 style="margin-top:1em"><span class="no">2</span>Deciding: if, and, or, not</h2>
+<div class="grid2"><div>${code(`if see("Red signal"):
+    stop()
+elif see("School zone"):
+    forward(30)
+else:
+    forward(50)`, 'rule', 'dec1')}<p class="small">The first true branch runs; <code>else</code> runs if none were true.</p></div>
+<div>${code(`if see("Stop sign") and confidence("Stop sign") > 0.8:
+    stop(3)
+if see("Turn left") or see("Turn right"):
+    beep(1)
+if not seen_ever("Parking"):
+    forward(40)`, 'rule', 'dec2')}<p class="small"><code>and</code>: both true · <code>or</code>: at least one · <code>not</code>: the opposite.</p></div></div>
+<p class="small">Compare with <code>==</code> <code>!=</code> <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code>. Use brackets to group: <code>(see("A") or see("B")) and timer() &gt; 10</code>.</p>
 
-<h2 style="margin-top:1em"><span class="no">3</span>Making variables</h2>
-<p>Variables live in the pinned <b>Variables &amp; setup</b> card at the top of the list. It runs <b>once</b> when the mission starts, so every variable starts fresh each run. There are three easy ways to make one:</p>
-<table><tr><th style="width:30%">Way</th><th>How</th></tr>
-<tr><td><b>1 · Add variable button</b></td><td>Open the <b>Variables</b> tab under the editor, type a name (<code>cones</code>) and a starting value (<code>0</code>), click <b>Add variable</b>. Done: it is written into setup and saved for you.</td></tr>
-<tr><td><b>2 · Type it in setup</b></td><td>Open <b>Variables &amp; setup</b> and write a name, <code>=</code> and a starting value, one per line. (<code>var</code> in front is allowed but not needed.)</td></tr>
-<tr><td><b>3 · Create it from an error</b></td><td>Just use a new name in a rule, e.g. <code>cones += 1</code>. Click <b>Create “cones”</b> under the error: it is made in setup, starting at 0. (A <code>var</code> line in a rule card moves to setup the same way.)</td></tr></table>
-${code('cones = 0\nmode = "normal"\nparked = false\nmy_speed = 50', 'setup', null, 'setup-small')}
-<h3>Naming rules</h3>
-<table><tr><th>Allowed</th><th>Not allowed</th></tr>
-<tr><td><code>cones</code> · <code>my_speed</code> · <code>turn2</code> · <code>stopsDone</code></td><td><code>2turns</code> (starts with a number) · <code>my speed</code> (space) · <code>if</code>, <code>var</code>, <code>when</code>… (CognoScript words) · <code>stop</code>, <code>see</code>… (built-in names)</td></tr></table>
-<p class="small"><b>UPPER / lower case does not matter:</b> <code>Cones</code>, <code>CONES</code> and <code>cones</code> are the same box. In the <b>Add variable</b> box a space is fine too: <code>my speed</code> becomes <code>my_speed</code>. A word value like <code>school</code> gets its quotes added for you.</p>
+<h2 style="margin-top:1em"><span class="no">3</span>Repeating: repeat N</h2>
+<p>Every card already runs again and again, so you never need a loop to “keep checking”. Use <code>repeat N:</code> (up to 20) to do something a few times in a row:</p>
+${code(`if seen_new("Green signal"):
+    repeat 3:
+        beep(1)`, 'rule', 'rep')}
 </section>
 
-<section class="page"><h2><span class="no">4</span>Changing and using variables</h2>
-<table><tr><th style="width:30%">Write</th><th>Meaning</th></tr>
-<tr><td><code>cones = 5</code></td><td>Put 5 in the box (forget the old value)</td></tr>
-<tr><td><code>cones += 1</code></td><td>Add 1 (count up)</td></tr>
-<tr><td><code>cones -= 1</code></td><td>Take 1 away (count down)</td></tr>
-<tr><td><code>mode = "school"</code></td><td>Change the text</td></tr>
-<tr><td><code>parked = true</code></td><td>Set the flag</td></tr>
-<tr><td><code>my_speed = my_speed + 10</code></td><td>Use the old value to make the new one</td></tr></table>
-<p><b>Use</b> a variable anywhere a value can go: in conditions, in actions and in <code>print</code>.</p>
-${code(`when:
-    cones >= 3 and mode == "normal"
-do:
-    forward(my_speed)
-    print("Cones: " + cones)`, 'rule', new Set(['cones', 'mode', 'my_speed']), 'use')}
-<div class="box rule"><b class="t">= or == ?</b><code>=</code> <b>sets</b> a variable (<code>cones = 3</code>). <code>==</code> <b>asks</b> “is it equal?” (<code>if cones == 3:</code>).</div>
-
-<h2 style="margin-top:1em"><span class="no">5</span>Watching variables live</h2>
-<ul><li>Press <b>Test</b> and open the <b>Variables</b> tab under the editor: every variable and its value, updated live.</li>
-<li>Add <code>print("cones = " + cones)</code> to see changes in the <b>Console</b>.</li>
-<li>On the Mission page the bar lists your variables while the code runs.</li></ul>
-
-<h2 style="margin-top:1em"><span class="no">6</span>Five useful patterns</h2>
+<section class="page"><h2><span class="no">4</span>Six useful patterns</h2>
 <div class="grid2">
-<div class="card"><div class="hd"><span class="num">1</span><b>Counter</b></div><p class="small">How many times something happened.</p>${code(`when:
-    seen_new("Stop sign")
+<div class="card"><div class="hd"><span class="num">1</span><b>Do it on the Nth time</b></div><p class="small">Act only on the 3rd stop sign.</p>${code(`when:
+    seen_new("Stop sign") and count("Stop sign") == 3
 do:
-    stops_done += 1`, 'rule', VARS10, 'p1')}</div>
-<div class="card"><div class="hd"><span class="num">2</span><b>Flag (do it once)</b></div><p class="small">A true/false that stops a rule repeating.</p>${code(`when:
-    see("Parking") and not parked
+    turn_right(90)`, 'rule', 'p1')}</div>
+<div class="card"><div class="hd"><span class="num">2</span><b>Do it once</b></div><p class="small">A photo the first time only.</p>${code(`when:
+    seen_new("Parking") and count("Parking") == 1
 do:
-    parked = true
-    capture()`, 'rule', VARS10, 'p2')}</div>
-<div class="card"><div class="hd"><span class="num">3</span><b>Mode (state)</b></div><p class="small">A text that changes how other rules behave.</p>${code(`if see("School zone"):
-    mode = "school"
-elif see("School zone end"):
-    mode = "normal"`, 'rule', VARS10, 'p3')}</div>
-<div class="card"><div class="hd"><span class="num">4</span><b>Remembered setting</b></div><p class="small">Save a number now, use it later.</p>${code(`when:
-    seen_new("Speed limit 20")
+    capture()`, 'rule', 'p2')}</div>
+<div class="card"><div class="hd"><span class="num">3</span><b>Zone</b></div><p class="small">Slow from one board until another.</p>${code(`if between("School zone", "School zone end"):
+    forward(30)`, 'rule', 'p3')}</div>
+<div class="card"><div class="hd"><span class="num">4</span><b>For a while after</b></div><p class="small">Slow for 5 s after the hospital.</p>${code(`if last_seen("Hospital") < 5:
+    forward(20)`, 'rule', 'p4')}</div>
+<div class="card"><div class="hd"><span class="num">5</span><b>From now on</b></div><p class="small">After the board, keep the new speed.</p>${code(`if seen_ever("Speed limit 20"):
+    forward(20)`, 'rule', 'p5')}</div>
+<div class="card"><div class="hd"><span class="num">6</span><b>Every N seconds</b></div><p class="small">A honk every 10 s.</p>${code(`when:
+    elapsed("honk") > 10
 do:
-    my_speed = 20`, 'rule', VARS10, 'p4')}</div>
-<div class="card" style="grid-column:1/-1"><div class="hd"><span class="num">5</span><b>Timer + variable</b></div><p class="small">Named stopwatches are not variables, but they work well with them. Setup: <code>laps = 0</code> and <code>reset_timer("lap")</code>.</p>${code(`when:
-    elapsed("lap") > 10
-do:
-    laps += 1
-    reset_timer("lap")
-    print("Lap " + laps)`, 'rule', new Set(['laps']), 'p5')}</div>
+    beep(1)
+    reset_timer("honk")`, 'rule', 'p6')}</div>
 </div>
 </section>
 
-<section class="page"><h2><span class="no">7</span>The 10-object mission</h2>
-<p>Train these <b>10 objects</b> in Step 1 (use your own names if different: the editor will tell you if a name doesn't match):</p>
+<section class="page"><h2><span class="no">5</span>The 10-object mission</h2>
+<p>Train these <b>10 objects</b> in Step 1 (use your own names if different: the editor tells you if a name doesn't match):</p>
 <table><tr>${OBJ.slice(0, 5).map(o => `<td><b>${o}</b></td>`).join('')}</tr><tr>${OBJ.slice(5).map(o => `<td><b>${o}</b></td>`).join('')}</tr></table>
-<h3>Variables &amp; setup card</h3>
-${code(SETUP10, 'setup', null, 'setup10')}
-<h3>Default card (at the bottom)</h3>
-${code(DEF10, 'default', VARS10, 'default10')}
-<p class="small">Default reads two variables: in a school zone it drives at 30%, otherwise at <code>my_speed</code> (50, or 20 after the speed limit board).</p>
+<h3>Default card (pinned at the bottom)</h3>
+${code(DEF10, 'default', 'default10')}
 <h3>One card per object (in this order)</h3>
-${CARDS.map((c, i) => `<div class="card"><div class="hd"><span class="num">${i + 1}</span><b>${c.o}</b>${c.v.map(v => ` <span class="badge v">${v}</span>`).join('')}</div><p class="small">${c.why}</p>${code(c.src, 'rule', VARS10, c.o)}</div>`).join('')}
+<div class="grid2">${CARDS.map((c, i) => `<div class="card"><div class="hd"><span class="num">${i + 1}</span><b>${c.o}</b></div><p class="small">${c.why}</p>${code(c.src, 'rule', c.o)}</div>`).join('')}</div>
 </section>
 
-<section class="page"><h2><span class="no">8</span>Card order and why</h2>
-<p><b>Top rule wins</b>, so the order is a decision. Put safety first, then the actions that must finish (turns), then the ones that only change variables (they never block anyone because they call no motor action).</p>
-<table><tr><th style="width:6%">#</th><th style="width:20%">Card</th><th style="width:22%">Motor action?</th><th>Why here</th></tr>
-${CARDS.map((c, i) => { const m = /\b(stop|forward|backward|turn_left|turn_right|speed)\(/.exec(c.src); return `<tr><td>${i + 1}</td><td><b>${c.o}</b></td><td>${m ? `<code>${m[1]}()</code>` : '<span class="small">none, variables only</span>'}</td><td>${['Safety: nothing may drive through a red signal', 'Safety: a full stop before anything else', 'Stop at the finish of the parking task', 'Must win over Default to finish the turn', 'Same as Turn left', 'Only a beep: never blocks a driving rule', 'Only changes mode', 'Only changes mode', 'Only changes my_speed', 'Only changes quiet'][i]}</td></tr>`; }).join('')}
-<tr><td>↓</td><td><b>Default</b></td><td><code>forward()</code></td><td>Drives when no card above wanted to</td></tr></table>
+<section class="page"><h2><span class="no">6</span>Card order and why</h2>
+<p><b>Top rule wins</b>, so the order is a decision. Put safety first, then actions that must finish (turns), then the slow-down rules, from the most to the least important.</p>
+<table><tr><th style="width:6%">#</th><th style="width:20%">Card</th><th style="width:20%">Motor action?</th><th>Why here</th></tr>
+${CARDS.map((c, i) => { const m = MOTOR.exec(c.src); return `<tr><td>${i + 1}</td><td><b>${c.o}</b></td><td>${m ? `<code>${m[1]}()</code>` : '<span class="small">none</span>'}</td><td>${['Safety: nothing may drive through a red signal', 'Safety: a full stop before anything else', 'Stop at the finish of the parking task', 'Must win over the speed cards to finish the turn', 'Same as Turn left', 'Only a beep and a message: never blocks a driving card', '30% in the school zone beats the other speeds', 'Only a message', 'Slow near the hospital', 'The new speed limit for the rest of the mission'][i]}</td></tr>`; }).join('')}
+<tr><td>↓</td><td><b>Default</b></td><td><code>forward()</code></td><td>Drives at 50% when no card above wanted to</td></tr></table>
 <div class="box tip"><b class="t">Try it</b>Drag <b>Turn left</b> above <b>Red signal</b>, Test, and show both boards: now the turn wins. That is why order matters.</div>
-<h3>What happens on a run (example)</h3>
-<table><tr><th style="width:24%">Camera sees</th><th>Card that drives</th><th>Variables after</th></tr>
-<tr><td>nothing</td><td>Default → <code>forward(50)</code></td><td><code>mode = "normal"</code>, <code>my_speed = 50</code></td></tr>
-<tr><td>School zone</td><td>Default → <code>forward(30)</code> (card 7 only changed mode)</td><td><code>mode = "school"</code></td></tr>
-<tr><td>Red signal</td><td>Card 1 → <code>stop()</code> while it is seen</td><td><code>signals = 1</code></td></tr>
-<tr><td>School zone end</td><td>Default → <code>forward(50)</code></td><td><code>mode = "normal"</code></td></tr>
-<tr><td>Speed limit 20</td><td>Default → <code>forward(20)</code></td><td><code>my_speed = 20</code></td></tr>
-<tr><td>Turn left</td><td>Card 4 → <code>turn_left(90)</code> (timed)</td><td><code>turns = 1</code></td></tr>
-<tr><td>Hospital</td><td>Default → <code>forward(20)</code></td><td><code>quiet = true</code></td></tr>
-<tr><td>Green signal</td><td>Default (card 6 does not beep: quiet)</td><td>-</td></tr>
-<tr><td>Parking</td><td>Card 3 → <code>stop()</code> + photo once</td><td><code>parked = true</code></td></tr></table>
 
-<h2 style="margin-top:1em"><span class="no">9</span>Common mistakes</h2>
+<h2 style="margin-top:1em"><span class="no">7</span>What happens on a run</h2>
+<table><tr><th style="width:24%">Camera sees</th><th>Card that drives</th><th>Console</th></tr>
+<tr><td>nothing</td><td>Default → <code>forward(50)</code></td><td>-</td></tr>
+<tr><td>School zone</td><td>Card 7 → <code>forward(30)</code></td><td>-</td></tr>
+<tr><td>Red signal</td><td>Card 1 → <code>stop()</code> while it is seen</td><td>Red signals so far: 1</td></tr>
+<tr><td>(red gone)</td><td>Card 7 → <code>forward(30)</code>, still in the zone</td><td>-</td></tr>
+<tr><td>School zone end</td><td>Default → <code>forward(50)</code></td><td>School zone over</td></tr>
+<tr><td>Speed limit 20</td><td>Card 10 → <code>forward(20)</code> from now on</td><td>-</td></tr>
+<tr><td>Turn left</td><td>Card 4 → <code>turn_left(90)</code> (timed)</td><td>-</td></tr>
+<tr><td>Hospital</td><td>Card 9 → <code>forward(20)</code></td><td>-</td></tr>
+<tr><td>Green signal</td><td>Card 9 still drives (no beep: hospital &lt; 5 s ago)</td><td>Green: go!</td></tr>
+<tr><td>Parking</td><td>Card 3 → <code>stop()</code> + photo once</td><td>Parked at … s</td></tr></table>
+
+<h2 style="margin-top:1em"><span class="no">8</span>Common mistakes</h2>
 <table><tr><th style="width:42%">Wrong</th><th>Right / why</th></tr>
-<tr><td><code>cones += 1</code> but cones was never made</td><td>Click <b>Create “cones”</b> under the error. It adds <code>cones = 0</code> to Variables &amp; setup.</td></tr>
-<tr><td><code>var cones = 0</code> inside a rule card</td><td>Click <b>Create “cones”</b>: the line moves to Variables &amp; setup.</td></tr>
-<tr><td><code>mode = school</code> in code</td><td><code>mode = "school"</code> (text in code needs quotes; the Add variable box adds them for you)</td></tr>
-<tr><td>Counting with <code>see()</code>: <code>cones += 1</code> every tick</td><td>Use <code>seen_new("cone")</code>, or <code>count("cone")</code>, so each cone counts once.</td></tr>
-<tr><td><code>"Cones: " + cones</code> written as <code>"Cones: " cones</code></td><td>Join with <code>+</code>.</td></tr>
-<tr><td>Expecting a variable to keep its value into the next mission</td><td>Setup runs again at every mission start: variables reset. That is on purpose.</td></tr></table>
+<tr><td><code>cones = 0</code> · <code>cones += 1</code></td><td>There are no variables. Ask instead: <code>count("cone")</code>.</td></tr>
+<tr><td><code>see(cone)</code></td><td><code>see("cone")</code>: names go in quotes.</td></tr>
+<tr><td><code>forward</code></td><td><code>forward()</code>: every function needs brackets.</td></tr>
+<tr><td>Doing something once with <code>see()</code></td><td><code>see()</code> is true every tick. Use <code>seen_new()</code> for “once per appearance”, and <code>count() == 1</code> for “only the first time ever”.</td></tr>
+<tr><td><code>stop(count("Red signal"))</code></td><td><code>stop()</code> takes seconds. Stop while seen: <code>stop()</code>. For 3 s: <code>stop(3)</code>.</td></tr>
+<tr><td><code>"Cones: " count("cone")</code></td><td>Join with <code>+</code>: <code>"Cones: " + count("cone")</code>.</td></tr></table>
 </section>`);
 
 /* ---------- write + print ---------- */
 if (problems.length) { console.error('Examples with errors:\n  ' + problems.join('\n  ')); process.exit(1); }
-const files = [['CognoScript-Guide', guide], ['CognoScript-Variables-10-Objects', vguide]];
+const files = [['CognoScript-Guide', guide], ['CognoScript-10-Objects', vguide]];
 const browsers = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'];
 const browser = browsers.find(b => fs.existsSync(b));
 for (const [name, html] of files) {

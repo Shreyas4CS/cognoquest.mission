@@ -89,6 +89,7 @@
       const e = expr();
       if (is('OP', '=') && e.type !== 'Name') fail('you can only set a variable, e.g. cones = 3');
       expectEnd();
+      if (e.type === 'Name' && BUILTINS[e.name]) throw new CSError(`write ${e.name}() with brackets`, tk.line, tk.col, e.end || tk.end);
       if (e.type !== 'Call') throw new CSError('this line does not do anything. Did you mean to put it in an if, or call a function?', tk.line, tk.col, e.end || tk.end);
       return { type: 'Expr', expr: e, line: tk.line };
     }
@@ -193,10 +194,17 @@
     const diags = [], vars = new Set(opts.vars || []), labels = opts.labels || [], mode = prog.mode;
     const labelSet = new Set(labels.map(normLabel)), fnNames = Object.keys(BUILTINS);
     const add = (n, msg, sev = 'error', col, end, fix) => diags.push({ line: n.line, col: col || n.col || 1, endCol: end || n.end || (n.col || 1) + 1, msg, sev, ...(fix ? { fix } : {}) });
-    const inSetup = mode === 'setup' || mode === 'script';
+    const inSetup = mode === 'setup' || mode === 'script', noVars = !!opts.noVars;
+    const NOVAR = 'CognoScript has no variables: use a function instead, e.g. count("cone") == 3 to count, between("School zone", "School zone end") for a zone, last_seen("Hospital") < 10 for "recently".';
     const declared = new Set(vars);
     const visitE = (e, where) => walkE(e, n => {
       if (n.type === 'Name') {
+        if (n.quoted) return;
+        if (noVars) {
+          if (BUILTINS[n.name]) add(n, `write ${n.name}() with brackets`);
+          else { const dm = didYouMean(n.name, fnNames); add(n, dm ? `"${n.name}" is not a CognoScript word. Did you mean ${dm}()?` : `"${n.name}" is not a CognoScript word. Object names go in quotes, e.g. see("${n.name}"). ${NOVAR.split(':')[0]}.`); }
+          return;
+        }
         if (!declared.has(n.name)) {
           const dm = didYouMean(n.name, [...declared]);
           add(n, `"${n.name}" is not a variable yet.${dm ? ` Did you mean "${dm}"?` : inSetup ? ` Make it first: ${n.name} = 0` : ' Click "Create it" to add it to Variables & setup.'}`, 'error', 0, 0, !dm && !inSetup ? { create: n.name } : null);
@@ -208,6 +216,8 @@
         if (B.motor && (mode === 'setup') && n.name !== 'speed') add(n, `${n.name}() drives the robot, so it cannot go in Variables & setup. Put it in a rule.`, 'error', n.col, n.nameEnd);
         if (where === 'cond' && (B.motor || ['beep', 'capture', 'print', 'reset_timer'].includes(n.name))) add(n, `${n.name}() is an action. Put it under do:, not in when:`, 'error', n.col, n.nameEnd);
         const a = n.args[0];
+        if (B.label || ['key', 'sensor', 'elapsed', 'reset_timer'].includes(n.name)) for (const x of n.args) if (x.type === 'Name' && !declared.has(x.name)) { x.quoted = true; add(x, `put the name in quotes: ${n.name}("${x.name}"${n.args.length > 1 ? ', …' : ''})`); }
+        if (B.label === 2) for (const x of n.args.slice(1)) if (x.type === 'Lit' && typeof x.v === 'string' && labelSet.size && !labelSet.has(normLabel(x.v))) { const dm = didYouMean(x.v, labels, normLabel); add(x, `"${x.v}" is not one of your objects.${dm ? ` Did you mean "${dm}"?` : ''}`); }
         if ((B.label || ['key', 'sensor', 'elapsed', 'reset_timer'].includes(n.name)) && a?.type === 'Lit' && typeof a.v !== 'string') add(a, `${n.name}() needs a name in quotes, e.g. ${B.sig}${B.label ? '. To stop for some seconds write stop(3)' : ''}`);
         if (B.label && a?.type === 'Lit' && typeof a.v === 'string' && labelSet.size && !labelSet.has(normLabel(a.v))) {
           const dm = didYouMean(a.v, labels, normLabel);
@@ -222,6 +232,7 @@
     });
     const visit = (nodes, depth) => {
       for (const n of nodes || []) {
+        if (noVars && (n.type === 'Var' || n.type === 'Assign')) { add(n, NOVAR); visitE(n.expr); continue; }
         if (n.type === 'Var') {
           visitE(n.expr);
           if (!inSetup) add(n, `make variables in the Variables & setup card, so every rule can use them. Click "Create it" to move it there.`, 'error', 0, 0, { create: n.name, line: n.line });

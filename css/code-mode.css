@@ -184,9 +184,3 @@
   #csConvAll{margin-left:0}
 }
 
-/* easy variables */
-.csnewvar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;margin:0 0 8px;border:1px dashed var(--line,#d0d5dd);border-radius:10px}
-.csnewvar .inp{flex:1 1 120px;min-width:0;height:32px}
-.csnewvar span{font-weight:700;opacity:.7}
-.csnewvar small{flex-basis:100%}
-.csdiags .cscreate{margin:2px 0 6px 26px}
