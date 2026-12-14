@@ -73,14 +73,14 @@ const Calib = {
    driving: arrow keys, on-screen buttons, Q/E turns, conditions (Rule Builder), Code mode and these tests.
    (The robot's own obstacle rules from Step 2 run on the robot: for those, fix the wires.) */
 const CAL_DIR = [
-  {k:'swapLR', t:'Swap left and right wheels', d:'Use this when “Left wheel forward” turns the RIGHT wheel. Left goes left again.'},
-  {k:'invL', t:'Reverse the left wheel', d:'Use this when the left wheel rolls backward in “Left wheel forward”.'},
-  {k:'invR', t:'Reverse the right wheel', d:'Use this when the right wheel rolls backward in “Right wheel forward”.'},
+  {k:'swapLR', t:'Swap left and right wheels', d:'Use this when “Left wheel forward” turns the RIGHT wheel. Left goes left again, also in the obstacle rules (the program is uploaded again).'},
+  {k:'invL', t:'Reverse the left wheel', d:'Use this when the left wheel rolls backward in “Left wheel forward”. The obstacle rules on the robot still need the wires swapped (OUT1 ↔ OUT2).'},
+  {k:'invR', t:'Reverse the right wheel', d:'Use this when the right wheel rolls backward in “Right wheel forward”. The obstacle rules on the robot still need the wires swapped (OUT3 ↔ OUT4).'},
   {k:'backSteer', t:'Reversing: Left turns the front left', d:'Off = like a car: reversing with Left swings the back of the robot to the left, so the front goes right. On = the front of the robot turns the way you press, also when reversing.'}
 ];
 function calDirCard(){
   const n = CAL_DIR.filter(o => S[o.k]).length;
-  return `<div class="calc caldir ${n ? 'ok' : ''}"><div class="calh"><span class="cali">${icon('i-turnr')}</span><div class="grow"><b>Fix the wheel directions</b><small>Left goes right, or a wheel turns the wrong way? Switch the fix on here, then press “Test again” above. It works everywhere: keys, conditions and Code.</small></div>${n ? `<span class="calr ok">${icon('i-check')}${n} on</span>` : ''}</div>
+  return `<div class="calc caldir ${n ? 'ok' : ''}"><div class="calh"><span class="cali">${icon('i-turnr')}</span><div class="grow"><b>Fix the wheel directions</b><small>Left goes right, or a wheel turns the wrong way? Switch the fix on here, then press “Test again” above. It works everywhere: keys, conditions, Code mode and the obstacle rules.</small></div>${n ? `<span class="calr ok">${icon('i-check')}${n} on</span>` : ''}</div>
     <div class="caldirs">${CAL_DIR.map(o => `<label class="caldo"><input type="checkbox" data-cal="dir" data-k="${o.k}" ${S[o.k] ? 'checked' : ''}><span><b>${o.t}</b><small>${o.d}</small></span></label>`).join('')}</div></div>`;
 }
 function calQuick(m, r){
@@ -88,8 +88,14 @@ function calQuick(m, r){
   return k ? `<button class="btn btn--sm btn--grad" data-cal="qfix" data-k="${k}">${S[k] ? 'Fix is ON · test again' : 'Or fix it in the app'}</button>` : '';
 }
 function calDir(k, on){
+  const wasSynced = k === 'swapLR' && Prog.synced();
   S[k] = on; saveS(); Drive.update();
   toast(`${CAL_DIR.find(o => o.k === k).t}: ${on ? 'ON' : 'OFF'}. Press Test again to check.`, 'ok');
+  /* the robot's own obstacle rules (steer left / right) need the new program: send it now if the robot had the old one */
+  if (k === 'swapLR' && Prog.d.obs.some(o => o.on && (o.act === 'LEFT' || o.act === 'RIGHT'))){
+    if (wasSynced && BLE.connected && BLE.canProg && !Prog.busy) Prog.upload();
+    else toast('Upload your program again in Step 2 · Code, so the robot’s obstacle rules steer the right way too.', 'warn');
+  }
   renderCalib();
 }
 

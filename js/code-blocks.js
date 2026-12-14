@@ -26,6 +26,9 @@ const OACT = {
   RIGHT:{t:'Steer right', d:'Spins right for the seconds you set, then drives on.', ic:'i-turnr', c:'#10C08A', speed:1, secs:1},
   BACK: {t:'Back up', d:'Reverses for the seconds you set, then drives on.', ic:'i-arrowdown', c:'#0B74CF', speed:1, secs:1}
 };
+/* Calibrate → "Swap left and right wheels": the obstacle rules run on the robot, so the swap is written into
+   the program we upload (steer left ↔ steer right). The page always shows what you chose. */
+const oMirror = act => S.swapLR ? ({LEFT:'RIGHT', RIGHT:'LEFT'}[act] || act) : act;
 const ODEF = {s:'F', cm:20, act:'STOP', secs:.6, speed:50, always:false, on:true};
 const PROG_DEF = () => ({name:'CognoAIV-Car-01', sensors:[], keys:[], obs:[]});   // empty: only the fixed motor driver pins
 /* one-time reset: older versions started with key blocks. Every device starts again with an empty
@@ -47,7 +50,7 @@ const Prog = {
   lines(){
     const L = [`N,${this.d.name}`];
     for (const s of this.d.sensors) L.push(`U,${s.id},${s.trig},${s.echo}`);
-    for (const o of this.d.obs) if (o.on && this.sensor(o.s)) L.push(`R,${o.s},${o.cm},${o.act},${Math.round((o.secs || .5)*1000)},${o.speed},${o.always ? 1 : 0},0`);
+    for (const o of this.d.obs) if (o.on && this.sensor(o.s)) L.push(`R,${o.s},${o.cm},${oMirror(o.act)},${Math.round((o.secs || .5)*1000)},${o.speed},${o.always ? 1 : 0},0`);
     for (const k of this.d.keys) L.push(`K,${k.k},${k.m}`);
     return L;
   },
@@ -76,7 +79,7 @@ const Prog = {
     const now = performance.now(); if (now - this.distAt < 120) return; this.distAt = now; renderDist();
   },
   onObstacle(p){
-    const o = {s:p[2], cm:+p[3], act:p[4]}, A = OACT[o.act];
+    const o = {s:p[2], cm:+p[3], act:oMirror(p[4])}, A = OACT[o.act];
     const msg = `Obstacle! ${SENS[o.s] || o.s} sensor ${o.cm} cm → ${A ? A.t.toLowerCase() : o.act}`;
     toast(msg, o.act === 'STOP' ? 'bad' : 'warn'); Rules.log('Ultrasonic', msg);
   },
@@ -88,7 +91,7 @@ const Prog = {
       else if (p[0] === 'U') d.sensors.push({id:p[1], trig:+p[2], echo:+p[3]});
       else if (p[0] === 'K' && PMOVES[p[2]]) d.keys.push({k:p[1], m:p[2]});
       else if (p[0] === 'R'){
-        const o = {s:p[1], cm:+p[2], act:p[3], secs:+p[4]/1000, speed:+p[5], always:p[6] === '1', on:true};
+        const o = {s:p[1], cm:+p[2], act:oMirror(p[3]), secs:+p[4]/1000, speed:+p[5], always:p[6] === '1', on:true};
         const same = d.obs.find(x => !x.on && x.s === o.s && x.cm === o.cm && x.act === o.act && x.secs === o.secs && x.speed === o.speed && x.always === o.always);
         if (same) same.on = true; else d.obs.push({...o, id:'o' + Math.random().toString(36).slice(2, 8)});
       }
