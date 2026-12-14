@@ -69,6 +69,30 @@ const Calib = {
   }
 };
 
+/* "Fix the wheel directions" without touching the wires. Saved in the settings and used by EVERY way of
+   driving: arrow keys, on-screen buttons, Q/E turns, conditions (Rule Builder), Code mode and these tests.
+   (The robot's own obstacle rules from Step 2 run on the robot: for those, fix the wires.) */
+const CAL_DIR = [
+  {k:'swapLR', t:'Swap left and right wheels', d:'Use this when “Left wheel forward” turns the RIGHT wheel. Left goes left again.'},
+  {k:'invL', t:'Reverse the left wheel', d:'Use this when the left wheel rolls backward in “Left wheel forward”.'},
+  {k:'invR', t:'Reverse the right wheel', d:'Use this when the right wheel rolls backward in “Right wheel forward”.'},
+  {k:'backSteer', t:'Reversing: Left turns the front left', d:'Off = like a car: reversing with Left swings the back of the robot to the left, so the front goes right. On = the front of the robot turns the way you press, also when reversing.'}
+];
+function calDirCard(){
+  const n = CAL_DIR.filter(o => S[o.k]).length;
+  return `<div class="calc caldir ${n ? 'ok' : ''}"><div class="calh"><span class="cali">${icon('i-turnr')}</span><div class="grow"><b>Fix the wheel directions</b><small>Left goes right, or a wheel turns the wrong way? Switch the fix on here, then press “Test again” above. It works everywhere: keys, conditions and Code.</small></div>${n ? `<span class="calr ok">${icon('i-check')}${n} on</span>` : ''}</div>
+    <div class="caldirs">${CAL_DIR.map(o => `<label class="caldo"><input type="checkbox" data-cal="dir" data-k="${o.k}" ${S[o.k] ? 'checked' : ''}><span><b>${o.t}</b><small>${o.d}</small></span></label>`).join('')}</div></div>`;
+}
+function calQuick(m, r){
+  const k = r === 'swap' ? 'swapLR' : r === 'way' && m.side ? (m.side === 'left' ? 'invL' : 'invR') : null;
+  return k ? `<button class="btn btn--sm btn--grad" data-cal="qfix" data-k="${k}">${S[k] ? 'Fix is ON · test again' : 'Or fix it in the app'}</button>` : '';
+}
+function calDir(k, on){
+  S[k] = on; saveS(); Drive.update();
+  toast(`${CAL_DIR.find(o => o.k === k).t}: ${on ? 'ON' : 'OFF'}. Press Test again to check.`, 'ok');
+  renderCalib();
+}
+
 /* only rewrite a panel when its content changed (keeps clicks and slider drags working) */
 function calSet(sel, html){ const el = $(sel); if (!el || el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html; el.querySelectorAll('input[type=range]').forEach(setRange); }
 function renderCalib(){
@@ -90,13 +114,14 @@ function renderCalib(){
         ${r ? `<span class="calr ${A.c}">${icon(r === 'ok' ? 'i-check' : 'i-x')}${A.t}</span>` : ''}
         <button class="btn btn--sm ${run?.id === m.id ? 'btn--dark' : ''}" data-cal="motor" data-id="${m.id}" ${live ? '' : 'disabled'}>${icon(run?.id === m.id ? 'i-stop' : 'i-play')}${run?.id === m.id ? 'Running…' : r ? 'Test again' : 'Test'}</button></div>
       ${ask || (r && r !== 'ok') ? `<div class="calq"><span>What happened?</span>${['ok', 'way', ...(m.side ? ['swap'] : []), 'none'].map(k => `<button class="${r === k ? 'on' : ''} ${CAL_ANS[k].c}" data-cal="ans" data-id="${m.id}" data-v="${k}">${CAL_ANS[k].t}</button>`).join('')}</div>` : ''}
-      ${r && r !== 'ok' ? `<p class="calfix">${icon('i-warn')}${A.fix(m)}</p>` : ''}
+      ${r && r !== 'ok' ? `<p class="calfix">${icon('i-warn')}<span>${A.fix(m)}${calQuick(m, r)}</span></p>` : ''}
     </div>`;
   };
   calSet('#calMotors', `
     <div class="calset"><label class="field"><span>Test speed <output class="mono">${sp}%</output></span><input type="range" data-cal="speed" min="30" max="100" step="5" value="${sp}"></label>
       <label class="field"><span>Each test runs <output class="mono">${fmtS(secs)}</output></span><input type="range" data-cal="secs" min=".5" max="3" step=".5" value="${secs}"></label></div>
     ${CAL_MOTORS.map(card).join('')}
+    ${calDirCard()}
     <button class="btn btn--dark calstop" data-cal="stop">${icon('i-stop')}STOP <kbd>Space</kbd></button>`);
   /* drive straight + turn time */
   const st = Calib.res.straight, tu = Calib.res.turn;
@@ -143,6 +168,7 @@ function calibEvents(){
     else if (k === 'stop') Calib.stop(true);
     else if (k === 'motor'){ if (Calib.run?.id === id) Calib.stop(); else Calib.motor(id); }
     else if (k === 'ans'){ Calib.res[id] = v; Calib.asked = v === 'ok' ? null : id; Calib.save(); renderCalib(); }
+    else if (k === 'qfix'){ if (!S[b.dataset.k]) calDir(b.dataset.k, true); }
     else if (k === 'straight') Calib.straight();
     else if (k === 'turn') Calib.turn();
     else if (k === 'drift'){
@@ -160,6 +186,7 @@ function calibEvents(){
   document.addEventListener('pointerup', () => { Calib.dragging = false; });
   P.addEventListener('input', e => {
     const el = e.target, k = el.dataset.cal; if (!k) return;
+    if (k === 'dir'){ calDir(el.dataset.k, el.checked); return; }
     const out = el.parentElement.querySelector('output'), v = +el.value;
     if (k === 'speed'){ LS.set('calSpeed', v); out.textContent = v + '%'; }
     else if (k === 'secs'){ LS.set('calSecs', v); out.textContent = fmtS(v); }

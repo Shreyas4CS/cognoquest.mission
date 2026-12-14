@@ -361,7 +361,7 @@ const CodeMode = {
     if (this.manual) { this.sent = ''; return; }
     const [l, rr] = this.wheels(r.cmd);
     if (!l && !rr){ if (this.sent !== 'S') this.sendStop(); }
-    else { this.sent = `D,${l},${rr}`; if (BLE.connected) BLE.setLatest(this.sent); }
+    else { const d = `D,${l},${rr}`, now = performance.now(); if (d !== this.sent || now - (this.sentT || 0) > 190){ this.sent = d; this.sentT = now; if (BLE.connected) BLE.setLatest(d); } }   // a new move at once, the same move again every 0.2 s (keeps the robot's safety timer happy)
     Drive.l = l; Drive.r = rr; renderDrive();
   },
   sendStop(){ this.sent = 'S'; BLE.latest = null; if (BLE.connected) BLE.send('S'); Drive.l = Drive.r = 0; if (typeof renderDrive === 'function') renderDrive(); },

@@ -54,3 +54,12 @@
   #pCalib #calRobot .crobot{padding:.7rem 1rem}
 }
 @media (max-width:760px){.calset,.calsl2{grid-template-columns:1fr}.calq,.calfix,.calsl,.calsl2,.calc>small.hint{margin-left:0}}
+/* fix the wheel directions */
+.calfix .btn{display:flex;width:max-content;margin-top:.45rem}
+.caldirs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.5rem;margin:.6rem 0 0 2.6rem}
+.caldo{display:flex;gap:.55rem;align-items:flex-start;padding:.55rem .65rem;border:1px solid var(--line, #E3E7F2);border-radius:12px;cursor:pointer;background:#fff}
+.caldo:has(input:checked){border-color:#08946A;background:#ECFBF4}
+.caldo input{margin-top:.2rem;width:17px;height:17px;accent-color:#08946A;flex:none}
+.caldo b{display:block;font-size:.85rem}
+.caldo small{display:block;font-size:.74rem;line-height:1.35;opacity:.75;margin-top:.15rem}
+@media (max-width:600px){.caldirs{margin-left:0}}

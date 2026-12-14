@@ -43,15 +43,32 @@ const BLE = {
     else if (k === 'L') Rules.lift();
     else if (k === 'F') Rules.flip();
   },
-  setLatest(s){ this.latest = s + '\n'; this.pump(); },
-  send(s){ this.q.push(s + '\n'); if (this.q.length > 20) this.q.splice(0, this.q.length - 20); this.pump(); },
+  /* Calibrate → "Fix the wheel directions": every drive line to the robot passes here, so the fix works
+     everywhere (keys, conditions, Code mode, calibration tests). The page always thinks in "left wheel, right wheel". */
+  fixD(s){
+    if (!/^D,/.test(s) || !(S.swapLR || S.invL || S.invR)) return s;
+    let [, l, r] = s.split(','); l = +l; r = +r;
+    if (S.invL) l = -l; if (S.invR) r = -r; if (S.swapLR) [l, r] = [r, l];
+    return `D,${l},${r}`;
+  },
+  setLatest(s){ this.latest = this.fixD(s) + '\n'; this.pump(); },
+  send(s){ s = this.fixD(s); this.q.push(s + '\n'); if (this.q.length > 20) this.q.splice(0, this.q.length - 20); this.pump(); },
   sendBulk(lines){ this.q.push(...lines.map(s => s + '\n')); this.pump(); },
   async pump(){
     if (this.busy || !this.connected || !this.rx) return;
     let msg; if (this.q.length) msg = this.q.shift(); else if (this.latest){ msg = this.latest; this.latest = null; } else return;
     this.busy = true;
-    try { const b = new TextEncoder().encode(msg); for (let i = 0; i < b.length; i += 20){ const ch = b.slice(i, i + 20); if (this.rx.writeValueWithoutResponse) await this.rx.writeValueWithoutResponse(ch); else await this.rx.writeValue(ch); } }
-    catch (e) { console.warn('BLE write', e); }
+    /* drive commands (D, S) wait for the robot's "got it": then the computer can never pile up old commands,
+       so a key press reaches the wheels at once and a stop is never stuck behind seconds of old "go" lines.
+       Big uploads (G lines) still go without waiting, they are not time critical. */
+    const sendOne = async (ch, sure) => {
+      const rx = this.rx; if (!rx) return;
+      const w = sure && rx.writeValueWithResponse && rx.properties?.write !== false ? rx.writeValueWithResponse(ch) : rx.writeValueWithoutResponse ? rx.writeValueWithoutResponse(ch) : rx.writeValue(ch);
+      w?.catch?.(() => {}); await Promise.race([w, sleep(400)]);                                  // never hang the queue on a bad link
+    };
+    const sure = /^[DS]/.test(msg);
+    try { const b = new TextEncoder().encode(msg); for (let i = 0; i < b.length; i += 20) await sendOne(b.slice(i, i + 20), sure); if (msg === 'S\n') this.retryS = 0; }
+    catch (e) { console.warn('BLE write', e); if (msg === 'S\n' && !this.q.includes(msg) && (this.retryS = (this.retryS || 0) + 1) <= 2) this.q.unshift(msg); }   // a stop must arrive
     this.busy = false; if (this.q.length || this.latest) this.pump();
   }
 };
@@ -75,6 +92,7 @@ const Drive = {
   moving(){ return this.l !== 0 || this.r !== 0; },
   compute(){
     let f = 0, t = 0; for (const k of this.keys){ const v = HOLD[Prog.move(k)]; if (v){ f += v[0]; t += v[1]; } } f = Math.sign(f); t = Math.sign(t);
+    if (f < 0 && S.backSteer) t = -t;                                            // Calibrate: reversing, Left turns the robot's nose left
     let l = 0, r = 0;
     if (f){ l = r = f; if (t > 0) r = f*.35; if (t < 0) l = f*.35; } else if (t){ l = t*S.turn/100; r = -t*S.turn/100; }
     const sp = S.speed*(this.shift ? .45 : 1); l *= sp*(1 + S.trim/100); r *= sp*(1 - S.trim/100);
