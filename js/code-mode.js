@@ -253,7 +253,7 @@ const CSEditor = {
    CODE MODE
    ===================================================================== */
 const CodeMode = {
-  sel:'default', cap:100, drafts:{}, rt:null, testing:false, armed:false, t0:0, last:null, log:[], tab:'console', event:null, zoneLock:null, sent:'', rtErr:null, renderT:0, timer:0, manual:false,
+  sel:'default', cap:100, holdStop:false, lastCap:100, drafts:{}, rt:null, testing:false, armed:false, t0:0, last:null, log:[], tab:'console', event:null, zoneLock:null, sent:'', rtErr:null, renderT:0, timer:0, manual:false,
   on(){ return CodeStore.d.mode === 'code' && csCfg().enabled; },
   labels(){ return Data.real().map(c => c.name); },
   vars(){ return []; },                                   // CognoScript is used without variables
@@ -283,7 +283,7 @@ const CodeMode = {
     return true;
   },
   reboot(){ if (this.rt){ this.rt = null; this.boot(); } },
-  halt(){ this.cap = 100; if (this.zoneLock?.src === 'code') this.zone(false, true); if (!this.rt && !this.sent) return; this.rt = null; this.last = null; if (!this.testing) this.sendStop(); this.sent = ''; this.renderLive(); },
+  halt(){ this.cap = 100; if (this.holdStop){ this.holdStop = false; setTimeout(() => Drive.update()); } if (this.zoneLock?.src === 'code') this.zone(false, true); if (!this.rt && !this.sent) return; this.rt = null; this.last = null; if (!this.testing) this.sendStop(); this.sent = ''; this.renderLive(); },
   kill(why = 'Stopped'){
     const was = this.rt || this.armed || this.testing; this.armed = false; this.testing = false; this.zone(false, true); this.rt = null; this.last = null;
     this.sendStop(); this.sent = '';
@@ -350,7 +350,11 @@ const CodeMode = {
     return c.kind === 'left' ? [-c.speed, c.speed] : [c.speed, -c.speed];
   },
   drive(r){
-    this.manual = !this.zoneLock && (Drive.keys.size > 0 || !!Rules.seq?.manual);     // your keys always win (unless in an autonomous zone)
+    /* a stop from a rule card (stop(), stop_until…, parked()) beats your keys: it is a safety rule. Any other move: your keys win */
+    const hold = r.cmd?.kind === 'stop' && !!r.controller && r.controller !== 'default';
+    if (hold !== this.holdStop){ this.holdStop = hold; if (hold && Drive.keys.size) toast(`${this.cardName(r.controller)}: STOP (your keys are paused)`, 'warn'); Drive.update(); }
+    if ((r.cap ?? 100) !== this.lastCap){ this.lastCap = r.cap ?? 100; if (!hold) Drive.update(); }   // speed_zone / slow_for cap your keys too
+    this.manual = !this.zoneLock && !hold && (Drive.keys.size > 0 || !!Rules.seq?.manual);   // otherwise your keys win (unless in an autonomous zone)
     if (this.manual) { this.sent = ''; return; }
     const [l, rr] = this.wheels(r.cmd);
     if (!l && !rr){ if (this.sent !== 'S') this.sendStop(); }

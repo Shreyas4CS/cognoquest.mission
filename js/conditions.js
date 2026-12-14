@@ -145,6 +145,7 @@ const Rules = {
   active(){ return !(typeof CodeMode !== 'undefined' && CodeMode.on()) && View.cur === 'app' && Page.cur === 'mission' && (Mission.state === 'search' || Mission.state === 'run' || (Mission.state === 'idle' && (S.practice || this.testing))); },
   inRun(){ return Mission.state === 'run' && !!this.stats; },
   lock(){
+    if (typeof CodeMode !== 'undefined' && CodeMode.on() && CodeMode.rt && CodeMode.holdStop) return {kind:'stop'};   // a code stop() beats the keys
     const c = this.seq?.cur;
     if (c && c.kind !== 'rep' && c.kind !== 'wait') return {kind:c.kind === 'move' ? 'move' : 'stop'};
     if (this.zone?.k === 'auto') return {kind:'auto', speed:this.zone.speed};
