@@ -102,7 +102,7 @@
         }
         const z = this.zone;
         if (z && this.now > z.until + 1e-9) this.endZone(z.timed ? 'time is up' : 'safety limit (60 s)');
-        else if (z && !z.timed && z.calls >= 2 && this.now - z.lastCall > Math.max(0.35, this.dt * 2.5)) this.endZone('its condition is no longer true');
+        else if (z && !z.timed && (z.free || z.calls >= 2) && this.now - z.lastCall > Math.max(0.35, this.dt * 2.5)) this.endZone('its condition is no longer true');
         if (this.defCard) { def = this.runCard(this.defCard); ran.push(def); }
       } catch (e) { this.catch(e, this.ctx?.id); return this.result({ kind: 'stop', speed: 0 }, ran); }
       this.ctx = null;
@@ -160,8 +160,8 @@
     /* zones: auto (keys off, drives itself) · park (keys off, creeps) · limit (keys on, speed capped) */
     /* How long a zone lasts:
          with seconds                → that long (or until end_zone() / parked())
-         called once (e.g. seen_new) → until end_zone() / parked() (safety: 60 s)
-         called every tick (e.g. inside if between(...)) → while its card keeps calling it */
+         in a when: card, called once (e.g. seen_new) → until end_zone() / parked() (safety: 60 s)
+         in a plain if card, or called every tick → while that line keeps running */
     setZone(kind, o) {
       const z = this.zone, by = this.ctx?.id || 'setup', same = z && z.kind === kind && z.by === by;
       if (same) {
@@ -172,7 +172,7 @@
       }
       if (z) this.endZone('a new zone started');
       const timed = o.secs > 0;
-      this.zone = { kind, speed: o.speed, dir: o.dir || 'forward', until: this.now + (timed ? o.secs : 60), timed, by, name: this.ctx?.name || 'Zone', t0: this.now, lastCall: this.now, calls: 1 };
+      this.zone = { kind, speed: o.speed, dir: o.dir || 'forward', until: this.now + (timed ? o.secs : 60), timed, by, name: this.ctx?.name || 'Zone', t0: this.now, lastCall: this.now, calls: 1, free: !!this.ctx?.free };
       this.event({ type: 'zone', on: true, kind, speed: o.speed, dir: o.dir, name: this.zone.name });
     }
     endZone(why) {
@@ -183,7 +183,7 @@
     }
 
     runCard(c) {
-      const ctx = this.ctx = { id: c.id, name: c.name, motor: null, motors: [], fired: false, lines: [], ignored: false };
+      const ctx = this.ctx = { id: c.id, name: c.name, motor: null, motors: [], fired: false, lines: [], ignored: false, free: !c.ast?.when };
       if ((this.cool.get(c.id) || 0) > this.now + 1e-9) { ctx.cooling = true; return ctx; }      // ignore_for(): resting
       const a = c.ast;
       if (a.when) {

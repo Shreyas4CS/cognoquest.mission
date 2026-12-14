@@ -265,7 +265,7 @@ when:
     seen_new("Parking")
 do:
     parking_mode(25, "backward")`, 'rule', 'z2')}</div></div>
-<p class="small">Called once (with <code>seen_new</code>): stays ON until <code>end_zone()</code> or <code>parked()</code> (safety: 60 s). With seconds, e.g. <code>auto_zone(30, 8)</code>: ON for 8 s. Rules <b>inside</b> the zone are cards <b>above</b> the zone card: <code>when: between("School zone", "School zone end") and seen_new("Turn left")</code> <code>do: turn_left()</code>.</p>
+<p class="small">In a plain <code>if</code> card: ON only while that line runs. In a <code>when:</code> card called once (with <code>seen_new</code>): stays ON until <code>end_zone()</code> or <code>parked()</code> (safety: 60 s). With seconds, e.g. <code>auto_zone(30, 8)</code>: ON for 8 s. Rules <b>inside</b> the zone are cards <b>above</b> the zone card: <code>when: between("School zone", "School zone end") and seen_new("Turn left")</code> <code>do: turn_left()</code>.</p>
 ${code(`when:
     seen_new("Turn left")
 do:

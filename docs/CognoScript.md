@@ -115,7 +115,7 @@ Put these under `do:`. Timed actions in one card run **one after another**.
 | Honk · Say it · Play a sound · Show on screen | `honk(2)` · `say("Stop!")` · `play_sound("siren")` · `show("STOP")` |
 | Take a photo · Mark a checkpoint · Count it | `take_photo()` · `checkpoint()` · `count_it("Stop sign")` |
 
-**How long a zone lasts:** inside `if between("A", "B"):` it is ON while that is true. Called once (e.g. with `seen_new`) it stays ON until `end_zone()` or `parked()` (safety: 60 s). With seconds, e.g. `auto_zone(30, 8)`, it is ON for 8 s. `Space` always stops everything.
+**How long a zone lasts:** inside `if between("A", "B"):` it is ON while that is true. In a plain `if` card it is ON only while that line runs. In a `when:` card called once (e.g. with `seen_new`) it stays ON until `end_zone()` or `parked()` (safety: 60 s). With seconds, e.g. `auto_zone(30, 8)`, it is ON for 8 s. `Space` always stops everything.
 
 ## Buttons
 
