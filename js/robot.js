@@ -46,8 +46,10 @@ const BLE = {
   /* Calibrate → "Fix the wheel directions": every drive line to the robot passes here, so the fix works
      everywhere (keys, conditions, Code mode, calibration tests). The page always thinks in "left wheel, right wheel". */
   fixD(s){
-    if (!/^D,/.test(s) || !(S.swapLR || S.invL || S.invR)) return s;
+    const pl = S.pwmL ?? 100, pr = S.pwmR ?? 100;
+    if (!/^D,/.test(s) || !(S.swapLR || S.invL || S.invR || pl !== 100 || pr !== 100)) return s;
     let [, l, r] = s.split(','); l = +l; r = +r;
+    l = Math.round(clamp(l*pl/100, -100, 100)); r = Math.round(clamp(r*pr/100, -100, 100));   // Tuning: power of each side of the motor driver
     if (S.invL) l = -l; if (S.invR) r = -r; if (S.swapLR) [l, r] = [r, l];
     return `D,${l},${r}`;
   },

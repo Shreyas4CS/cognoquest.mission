@@ -212,7 +212,7 @@ function classifyWith(M, e, strict=1, eg=null){
 /* =====================================================================
    BRAIN · the trained model (Step 2)
    ===================================================================== */
-const S = Object.assign({hornVol:80, team:'', blePrefix:'Cogno', strict:1, zone:70, trim:0, turn:70, speed:50, rot:false, mirror:false, flip:false, assist:true, practice:false, scan:'wide', qeSecs:.7, swapLR:false, invL:false, invR:false, backSteer:false}, LS.get('settings', {}));
+const S = Object.assign({hornVol:80, team:'', blePrefix:'Cogno', strict:1, zone:70, trim:0, turn:70, speed:50, rot:false, mirror:false, flip:false, assist:true, practice:false, scan:'wide', qeSecs:.7, swapLR:false, invL:false, invR:false, backSteer:false, pwmL:100, pwmR:100}, LS.get('settings', {}));
 const saveS = () => LS.set('settings', S);
 const Brain = {
   model:null, running:false, sent:null,

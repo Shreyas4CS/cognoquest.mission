@@ -138,6 +138,9 @@ function renderCalib(){
       ${Calib.asked === 'straight' && !run || (st && st !== 'ok') ? `<div class="calq"><span>It went…</span><button data-cal="drift" data-v="l">${icon('i-turnl')}to the left</button><button class="ok ${st === 'ok' ? 'on' : ''}" data-cal="drift" data-v="ok">straight</button><button data-cal="drift" data-v="r">to the right${icon('i-turnr')}</button></div>` : ''}
       <label class="field calsl"><span>Trim <output class="mono">${S.trim > 0 ? '+' : ''}${S.trim}</output></span><input type="range" data-cal="trim" min="-25" max="25" step="1" value="${S.trim}"></label>
       <small class="hint">Drifts left → the left wheel is slower, so trim goes up (+). Drifts right → trim goes down (−). Test again until it is straight.</small>
+      <div class="calsl2"><label class="field"><span>Left wheel power <output class="mono">${S.pwmL}%</output></span><input type="range" data-cal="pwmL" min="50" max="120" step="1" value="${S.pwmL}"></label>
+        <label class="field"><span>Right wheel power <output class="mono">${S.pwmR}%</output></span><input type="range" data-cal="pwmR" min="50" max="120" step="1" value="${S.pwmR}"></label></div>
+      <small class="hint" style="display:block;margin-top:.7rem">Still crooked with trim? Set the power (PWM) of each side of the motor driver: goes left → more left power or less right power.</small>
     </div>
     <div class="calc ${tu === 'ok' ? 'ok' : ''} ${run?.id === 'turn' ? 'run' : ''}">
       <div class="calh"><span class="cali">${icon('i-rot')}</span><div class="grow"><b>One-tap turn (Q / E)</b><small>The robot spins right for the turn time. Is it a quarter turn (90°)? “Change lane” and “Go around it” use this too.</small></div>
@@ -198,6 +201,7 @@ function calibEvents(){
     else if (k === 'secs'){ LS.set('calSecs', v); out.textContent = fmtS(v); }
     else if (k === 'trim'){ S.trim = v; saveS(); out.textContent = (v > 0 ? '+' : '') + v; syncTuning(); }
     else if (k === 'qe'){ S.qeSecs = v; saveS(); out.textContent = fmtS(v); syncTuning(); }
+    else if (k === 'pwmL' || k === 'pwmR'){ S[k] = v; saveS(); out.textContent = v + '%'; syncTuning(); }
     else if (k === 'tstr'){ S.turn = v; saveS(); out.textContent = v + '%'; syncTuning(); }
     setRange(el);
   });
@@ -208,5 +212,5 @@ function calibEvents(){
 /* keep the Tuning sliders on the Mission page in step */
 function syncTuning(){
   const set = (id, out, v, txt) => { const el = $('#' + id); if (!el) return; el.value = v; setRange(el); $('#' + out).textContent = txt; };
-  set('trim', 'trimOut', S.trim, (S.trim > 0 ? '+' : '') + S.trim); set('turn', 'turnOut', S.turn, S.turn + '%'); set('qeSecs', 'qeOut', S.qeSecs, fmtS(S.qeSecs));
+  set('trim', 'trimOut', S.trim, (S.trim > 0 ? '+' : '') + S.trim); set('turn', 'turnOut', S.turn, S.turn + '%'); set('qeSecs', 'qeOut', S.qeSecs, fmtS(S.qeSecs)); set('pwmL', 'pwmLOut', S.pwmL, S.pwmL + '%'); set('pwmR', 'pwmROut', S.pwmR, S.pwmR + '%');
 }

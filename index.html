@@ -443,6 +443,8 @@
           </div>
           <details class="more"><summary><svg class="i"><use href="#i-chev"/></svg>Tuning</summary>
             <div class="fgrid" style="margin-top:.6rem"><label class="field"><span>Trim (if it drifts) <output id="trimOut" class="mono">0</output></span><input type="range" id="trim" min="-25" max="25" step="1"></label><label class="field"><span>Turn strength <output id="turnOut" class="mono">70%</output></span><input type="range" id="turn" min="30" max="100" step="5"></label></div>
+            <div class="fgrid" style="margin-top:.6rem"><label class="field"><span>Left wheel power <output id="pwmLOut" class="mono">100%</output></span><input type="range" id="pwmL" min="50" max="120" step="1"></label><label class="field"><span>Right wheel power <output id="pwmROut" class="mono">100%</output></span><input type="range" id="pwmR" min="50" max="120" step="1"></label></div>
+            <small class="hint">The PWM of each side of the motor driver. Car goes to the left → more power left (or less right). Goes to the right → the opposite. Works for keys, conditions and Code. Above 100% helps only when the speed is below 100%.</small>
             <label class="field" style="margin-top:.6rem"><span>One-tap turn time (Q / E keys) <output id="qeOut" class="mono">0.7 s</output></span><input type="range" id="qeSecs" min="0.2" max="2" step="0.05"></label>
             <label class="field" style="margin-top:.6rem">Robot Bluetooth name starts with<input class="inp" id="blePrefix" maxlength="20"></label>
           </details>

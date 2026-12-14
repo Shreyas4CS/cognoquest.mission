@@ -306,7 +306,7 @@ $('#numrow').addEventListener('click', e => { const k = e.target.closest('[data-
 $('#kbd').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g){ e.preventDefault(); Page.set(g.dataset.go); } });
 $('#kbd').addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (!k) return; e.preventDefault(); if (k.dataset.k === 'stop'){ if (Rules.testing) Rules.clear(true); Drive.stopAll(); return; } try { k.setPointerCapture(e.pointerId); } catch {} Drive.press(k.dataset.k, true); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => $('#kbd').addEventListener(ev, e => { const k = e.target.closest?.('[data-k]'); if (k && k.dataset.k !== 'stop') Drive.press(k.dataset.k, false); }));
-for (const [id, key, out, fmt] of [['trim', 'trim', 'trimOut', v => (v > 0 ? '+' : '') + v], ['turn', 'turn', 'turnOut', v => v + '%']]){
+for (const [id, key, out, fmt] of [['trim', 'trim', 'trimOut', v => (v > 0 ? '+' : '') + v], ['turn', 'turn', 'turnOut', v => v + '%'], ['pwmL', 'pwmL', 'pwmLOut', v => v + '%'], ['pwmR', 'pwmR', 'pwmROut', v => v + '%']]){
   const el = $('#' + id); el.value = S[key]; setRange(el); $('#' + out).textContent = fmt(S[key]);
   el.addEventListener('input', () => { S[key] = +el.value; setRange(el); $('#' + out).textContent = fmt(S[key]); saveS(); Drive.update(); });
 }
