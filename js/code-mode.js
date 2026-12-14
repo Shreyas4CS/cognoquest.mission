@@ -181,7 +181,7 @@ const CSEditor = {
       let m;
       if ((m = LABEL_FN.exec(before))) return {from:ctx.pos - m[2].length, options:CodeMode.labels().map(l => ({label:l, type:'text', detail:'your object'})), validFor:/^[^"']*$/};
       if ((m = SENS_FN.exec(before))) return {from:ctx.pos - m[2].length, options:Object.keys(CS_SENSORS).map(k => ({label:k, type:'text', detail:CS_SENSORS[k].coded() ? CS_SENSORS[k].doc : 'not in Code yet'})), validFor:/^[^"']*$/};
-      if ((m = KEY_FN.exec(before))) return {from:ctx.pos - m[2].length, options:['w', 'a', 's', 'd', 'up', 'down', 'left', 'right', 'shift', 'h', 'b'].map(k => ({label:k, type:'text'})), validFor:/^[^"']*$/};
+      if ((m = KEY_FN.exec(before))) return {from:ctx.pos - m[2].length, options:['back', 'forward', 'left', 'right', 'up', 'down', 'w', 'a', 's', 'd', 'shift'].map(k => ({label:k, type:'text'})), validFor:/^[^"']*$/};
       const w = ctx.matchBefore(/[A-Za-z_]\w*/);
       if (!w || (w.from === w.to && !ctx.explicit)) return null;
       const call = (name) => (view, c, from, to) => { view.dispatch({changes:{from, to, insert:name + '()'}, selection:{anchor:from + name.length + 1}}); };
@@ -295,7 +295,10 @@ const CodeMode = {
     const preds = cur && res?.list ? res.list.filter(x => !x.c.bg).map(x => ({label:x.c.name, conf:x.p})) : [];
     if (cur && !preds.some(p => norm(p.label) === norm(cur.name))) preds.push({label:cur.name, conf:res?.conf || 0});
     const sensors = {}; for (const [k, s] of Object.entries(CS_SENSORS)){ const v = s.read(); if (v !== null && v !== undefined) sensors[k] = v; }
-    return {t, preds, keys:[...this.keys], sensors};
+    /* keys held on the keyboard AND on the on-screen buttons; also by what they do: key("back"), key("forward"), key("left"), key("right") */
+    const keys = new Set(this.keys), MV = {f:'forward', b:'back', l:'left', r:'right', fl:'forward', fr:'forward'}, AR = {ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right'};
+    for (const k of Drive.keys){ keys.add(AR[k] || String(k).toLowerCase()); const m = MV[Prog.move(k)]; if (m){ keys.add(m); if (m === 'back') keys.add('reverse'); } }
+    return {t, preds, keys:[...keys], sensors};
   },
   loop(){
     clearTimeout(this.timer);

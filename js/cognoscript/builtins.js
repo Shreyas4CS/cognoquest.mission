@@ -56,7 +56,7 @@
       fn: rt => rt.frame.topName || '' },
 
     /* ---- inputs ---- */
-    key: { min: 1, max: 1, group: 'Inputs', sig: 'key("w")', doc: 'true while that keyboard key is held down',
+    key: { min: 1, max: 1, group: 'Inputs', sig: 'key("w")', doc: 'true while that key is held (keyboard or on-screen button). Also by what it does: key("forward"), key("back"), key("left"), key("right")',
       fn: (rt, [k], line) => rt.frame.keys.has(String(str(k, 'key', line)).toLowerCase()) },
     sensor: { min: 1, max: 1, group: 'Inputs', sig: 'sensor("front")', doc: 'a robot sensor reading, e.g. distance in cm (null if there is no reading)',
       fn: (rt, [n], line) => {

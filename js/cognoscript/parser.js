@@ -233,7 +233,7 @@
         }
         if (n.name === 'sensor' && a?.type === 'Lit' && typeof a.v === 'string' && opts.sensors && !opts.sensors.map(s => s.toLowerCase()).includes(a.v.toLowerCase()))
           add(a, `"${a.v}" is not one of your sensors${opts.sensors.length ? ` (${opts.sensors.join(', ')})` : '. Add an ultrasonic sensor block in Step 2 · Code'}. It will read null.`, 'warning');
-        if (n.name === 'key' && a?.type === 'Lit' && typeof a.v === 'string' && a.v.length !== 1 && !['up', 'down', 'left', 'right', 'shift'].includes(a.v.toLowerCase()))
+        if (n.name === 'key' && a?.type === 'Lit' && typeof a.v === 'string' && a.v.length !== 1 && !['up', 'down', 'left', 'right', 'shift', 'space', 'forward', 'back', 'reverse'].includes(a.v.toLowerCase()))
           add(a, 'key() takes one key, e.g. key("w") or key("up")', 'warning');
         if (n.name === 'repeat') add(n, 'repeat is written as  repeat 3:  on its own line');
       }
